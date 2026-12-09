@@ -8,12 +8,21 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        disallow: ["/admin", "/admin/login", "/login", "/api"]
+        disallow: ["/admin", "/api"]
       },
       {
-        userAgent: ["GPTBot", "ChatGPT-User", "PerplexityBot", "ClaudeBot", "Google-Extended"],
+        userAgent: [
+          "GPTBot",
+          "OAI-SearchBot",
+          "ChatGPT-User",
+          "PerplexityBot",
+          "ClaudeBot",
+          "Claude-Web",
+          "Google-Extended",
+          "Applebot-Extended"
+        ],
         allow: "/",
-        disallow: ["/admin", "/admin/login", "/login", "/api"]
+        disallow: ["/admin", "/api"]
       }
     ],
     sitemap: `${host}/sitemap.xml`

@@ -7,30 +7,37 @@ import "./globals.css";
 const display = Bricolage_Grotesque({
   variable: "--font-display",
   subsets: ["latin"],
-  display: "swap"
+  display: "optional"
 });
 
 const body = Instrument_Sans({
   variable: "--font-body",
   subsets: ["latin"],
-  display: "swap"
+  display: "optional"
 });
 
 export const metadata: Metadata = {
   metadataBase: getSiteUrl(),
   title: {
-    default: "Trim Proof | Create and Check PDFs for Print",
+    default: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
     template: "%s | Trim Proof"
   },
   description:
-    "Create flyers, business cards and more with AI-assisted design and PDF/X preflight checks. Try a free watermarked demo; clean exports start at $12.",
+    "Create flyers, posters, brochures, business cards, postcards, and letterhead with AI-assisted artwork and deterministic PDF/X-1a preflight checks for bleed, crop marks, CMYK, 300 DPI, and embedded vector fonts. Free watermarked demo; clean exports start at $12.",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "32x32", type: "image/x-icon" },
+      { url: "/icon.svg", type: "image/svg+xml" }
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
+  },
   alternates: {
     canonical: "/"
   },
   openGraph: {
-    title: "Trim Proof | Create and Check PDFs for Print",
+    title: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
     description:
-      "Design your print piece, review its file checks, and export a clean PDF/X proof. Free watermarked demo, $12 single export, or $49/month for 15 exports.",
+      "Turn a print brief into a checked PDF/X-1a file with 0.125 in bleed, crop marks, CMYK ICC profiles, 300 DPI verification, and embedded vector text. Free watermarked demo, $12 single export, or $49/month for 15 exports.",
     url: "/",
     siteName: "Trim Proof",
     images: [
@@ -45,10 +52,14 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Trim Proof | Create and Check PDFs for Print",
+    title: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
     description:
-      "AI-assisted design with PDF/X file checks. Try a free watermarked demo; clean exports are $12 each or $49/month for 15 exports."
-  }
+      "AI-assisted print design with deterministic PDF/X-1a preflight checks. Try a free watermarked demo; clean exports are $12 each or $49/month for 15 exports.",
+    images: ["/trim-proof-workspace-concept.png"]
+  },
+  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION
+    ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } }
+    : {})
 };
 
 export default function RootLayout({

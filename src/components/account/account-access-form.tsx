@@ -4,6 +4,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Building2, Loader2, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { trackEventAndFlush } from "@/lib/analytics/events";
+import {
+  consumePostVerifyNextPath,
+  inferPrimaryUseCaseFromNextPath,
+  rememberPostVerifyNextPath
+} from "@/lib/auth/post-verify-redirect";
 
 type PlanInterest = "demo" | "single_export" | "pro";
 
@@ -63,6 +69,12 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
         return;
       }
       const result = (await response.json().catch(() => undefined)) as { message?: string } | undefined;
+      rememberPostVerifyNextPath(nextPath);
+      await trackEventAndFlush("sign_up", {
+        method: "email",
+        plan_interest: planInterest,
+        primary_use_case: payload.primaryUseCase
+      });
       setNotice(result?.message ?? "Check your email and verify your address before signing in.");
     } finally {
       setPending(false);
@@ -95,7 +107,7 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
           <option value="11-25">11-25 jobs</option>
           <option value="26-plus">26+ jobs</option>
         </SelectField>
-        <SelectField label="Primary use case" name="primaryUseCase">
+        <SelectField defaultValue={inferPrimaryUseCaseFromNextPath(nextPath)} label="Primary use case" name="primaryUseCase">
           <option value="business_cards">Business cards</option>
           <option value="flyers">Flyers</option>
           <option value="posters">Posters</option>
@@ -111,7 +123,17 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
         <input className="mt-1 h-4 w-4 rounded border-border accent-surface-ink" name="marketingConsent" type="checkbox" />
         <span>Email me Trim Proof product updates and print tips (optional).</span>
       </label>
-      <p className="text-sm leading-6 text-muted">Account verification and essential account emails are sent separately from product updates.</p>
+      <p className="text-sm leading-6 text-muted">
+        Account verification and essential account emails are sent separately from product updates. By creating an account, you agree to the{" "}
+        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/terms">
+          Terms of Service
+        </Link>{" "}
+        and{" "}
+        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/privacy">
+          Privacy Policy
+        </Link>
+        .
+      </p>
 
       {error ? <p className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
       {notice ? <p className="rounded-[8px] border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">{notice}</p> : null}
@@ -152,7 +174,13 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         setError(await parseError(response));
         return;
       }
-      window.location.assign(nextPath);
+      await trackEventAndFlush("login", { method: "email" });
+      let destination = nextPath;
+      const storedNext = consumePostVerifyNextPath();
+      if (storedNext && destination === "/app") {
+        destination = storedNext;
+      }
+      window.location.assign(destination);
     } finally {
       setPending(false);
     }
@@ -206,13 +234,28 @@ function Field({
   );
 }
 
-function SelectField({ children, label, name }: { children: React.ReactNode; label: string; name: string }) {
+function SelectField({
+  children,
+  defaultValue,
+  label,
+  name
+}: {
+  children: React.ReactNode;
+  defaultValue?: string;
+  label: string;
+  name: string;
+}) {
   const id = `account-${name}`;
 
   return (
     <div className="grid gap-1.5 text-sm font-semibold text-surface-ink">
       <label htmlFor={id}>{label}</label>
-      <select className="h-11 w-full rounded-[8px] border border-border bg-surface px-3 text-sm font-medium text-surface-ink outline-none transition focus:border-brand" id={id} name={name}>
+      <select
+        className="h-11 w-full rounded-[8px] border border-border bg-surface px-3 text-sm font-medium text-surface-ink outline-none transition focus:border-brand"
+        defaultValue={defaultValue}
+        id={id}
+        name={name}
+      >
         {children}
       </select>
     </div>

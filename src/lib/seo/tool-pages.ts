@@ -1,3 +1,9 @@
+export interface ToolSpecTable {
+  caption: string;
+  headers: string[];
+  rows: string[][];
+}
+
 export interface ToolPage {
   slug: string;
   title: string;
@@ -9,6 +15,7 @@ export interface ToolPage {
   checks: string[];
   steps: string[];
   relatedSlugs: string[];
+  specTable?: ToolSpecTable;
   sections: Array<{
     heading: string;
     body: string;
@@ -1901,12 +1908,12 @@ export const toolPages: ToolPage[] = [
   },
   {
     slug: "tri-fold-brochure-template",
-    title: "Tri-Fold Brochure Template for Print-Ready PDFs",
+    title: "Tri-Fold Brochure Template for Print-Ready PDFs (8.5 x 11 & 12 x 9 Panels)",
     metaDescription:
-      "Create a tri-fold brochure template proof with 8.5 x 11 setup, panels, bleed, safe margins, vector text, PDF/X, preflight, and paid clean downloads.",
+      "Create a tri-fold brochure template proof with 8.5 x 11 setup (3.6875 / 3.6875 / 3.625 in fold-in panels), 12 x 9 reference dimensions, 0.125 in bleed, vector text, and PDF/X-1a preflight.",
     h1: "Tri-fold brochure template for print-ready PDF proofs",
     answer:
-      "A good tri-fold brochure template should do more than open in Word or look polished on screen. For print, it should define the flat 8.5 x 11 inch landscape size, panel guides, 0.125 inch bleed, safe margins, embedded vector text, color workflow, crop marks when requested, PDF/X target, and preflight checks. Trim Proof generates a fresh brochure PDF proof from a structured brief instead of distributing one static downloadable template, free demo art is watermarked, clean production downloads are paid, and printer specifications still control final acceptance.",
+      "A good tri-fold brochure template should do more than open in Word or look polished on screen. For commercial print, a standard 8.5 x 11 inch US Letter tri-fold is designed flat at 11.0 x 8.5 inches landscape (11.25 x 8.75 inches / 3375 x 2625 px at 300 DPI with 0.125 inch bleed) using roll-fold panel compensation of 3.6875 in (front cover), 3.6875 in (back panel), and a slightly narrower 3.625 in (3-5/8 in) inner fold-in flap so the tucked panel closes flat without buckling—while an oversized 12 x 9 inch tri-fold (12.25 x 9.25 inches with bleed) folds into three ~4 x 9 inch rack-size panels (4.03125 / 4.03125 / 3.9375 in roll-fold or 4.0 / 4.0 / 4.0 in Z-fold). Trim Proof generates a fresh 11 x 8.5 inch brochure PDF proof from a structured brief instead of distributing one static downloadable template, free demo art is watermarked, clean production downloads are paid, and printer specifications still control final acceptance.",
     keywords: [
       "brochure template",
       "brochure templates",
@@ -1914,6 +1921,10 @@ export const toolPages: ToolPage[] = [
       "tri fold brochure templates",
       "trifold brochure template",
       "trifold brochure templates",
+      "blank tri fold brochure template",
+      "trifold brochure template pdf",
+      "tri fold brochure 8.5 x 11 template",
+      "12 x 9 brochure template",
       "free brochure template",
       "free tri fold brochure template",
       "brochure template PDF",
@@ -1921,9 +1932,10 @@ export const toolPages: ToolPage[] = [
       "tri fold brochure template word"
     ],
     intent:
-      "Use this page when a brochure template needs to become a checked print-ready PDF rather than a screen-only document, Word-only template, static download, or raster preview.",
+      "Use this page when a brochure template needs to become a checked print-ready PDF with accurate fold-in panel widths, 0.125 in bleed, and embedded vector copy rather than a screen-only document, Word-only template, static download, or raster preview.",
     checks: [
       "8.5 x 11 inch landscape tri-fold brochure starter profile",
+      "Roll-fold panel width compensation (3.6875 in / 3.6875 in / 3.625 in fold-in flap on 11 x 8.5 flat sheets)",
       "0.125 inch bleed on every side when artwork reaches the edge",
       "Panel guides and fold-safe placement for text and logos",
       "Embedded vector text instead of model-painted or flattened brochure copy",
@@ -1932,7 +1944,7 @@ export const toolPages: ToolPage[] = [
       "PDF/X-1a preflight for boxes, fonts, image DPI, and output status"
     ],
     steps: [
-      "Confirm the printer's brochure size, fold style, bleed, panel, color, and PDF requirements",
+      "Confirm the printer's brochure size, fold style (roll-fold vs Z-fold), bleed, panel widths, color, and PDF requirements",
       "Write the brochure brief with panel copy, headline, offer, brand direction, and contact details",
       "Generate the proof from the structured tri-fold brochure profile",
       "Review trim, bleed, panel, safe-area, and crop-mark guides",
@@ -1940,12 +1952,23 @@ export const toolPages: ToolPage[] = [
       "Run preflight and compare the report against the printer's specification",
       "Use advanced mode for the paid production PDF/X export when the proof is ready"
     ],
-    relatedSlugs: ["brochure-maker", "free-brochure-maker", "brochure-size-guide"],
+    relatedSlugs: ["brochure-maker", "free-brochure-maker", "brochure-size-guide", "rack-card-size-and-bleed-guide"],
+    specTable: {
+      caption: "Tri-Fold Brochure Template Dimensions & Roll-Fold Panel Compensation (300 DPI + Bleed)",
+      headers: ["Tri-Fold Format", "Flat Trim Size", "Full-Bleed PDF Size", "300 DPI Pixels", "Roll-Fold Panel Widths (Outer / Back / Tuck-In)", "Trim Proof Support"],
+      rows: [
+        ["US Letter Tri-Fold (8.5 x 11)", "11.00 x 8.50 in", "11.25 x 8.75 in (+0.125 in)", "3375 x 2625 px", "3.6875 in / 3.6875 in / 3.625 in", "Supported (`brochure` starter profile)"],
+        ["US Letter Z-Fold (Accordion)", "11.00 x 8.50 in", "11.25 x 8.75 in (+0.125 in)", "3375 x 2625 px", "3.667 in / 3.667 in / 3.667 in (equal)", "Supported (`11 x 8.5` flat canvas)"],
+        ["Oversized Rack Tri-Fold (12 x 9)", "12.00 x 9.00 in", "12.25 x 9.25 in (+0.125 in)", "3675 x 2775 px", "4.03125 in / 4.03125 in / 3.9375 in (or 4/4/4 Z-fold)", "Reference spec (use printer 12 x 9 template)"],
+        ["US Legal Tri-Fold (8.5 x 14)", "14.00 x 8.50 in", "14.25 x 8.75 in (+0.125 in)", "4275 x 2625 px", "4.6875 in / 4.6875 in / 4.625 in", "Reference spec (use printer 14 x 8.5 template)"],
+        ["International A4 Tri-Fold (DL Fit)", "297 x 210 mm", "303 x 216 mm (+3 mm)", "3579 x 2551 px", "100 mm / 100 mm / 97 mm", "Reference spec (use printer A4 template)"]
+      ]
+    },
     sections: [
       {
-        heading: "What a good tri-fold brochure template includes",
+        heading: "Why an 8.5 x 11 tri-fold uses 3.6875 / 3.6875 / 3.625 inch panels (and 12 x 9 panel math)",
         body:
-          "A good tri-fold brochure template has the correct flat size, clear front/back panel planning, enough bleed for edge-to-edge artwork, safe margins for fold and trim areas, readable hierarchy, embedded fonts or vector text, and a production export path. A screen preview is not enough if the finished PDF cannot prove those print requirements."
+          "Dividing an 11-inch sheet into three identical 3.667-inch panels works for an accordion Z-fold, but causes a classic letter/roll-fold brochure to telescope or buckle when the inside right flap tucks under the front cover. Commercial binderies make the two outer panels 3.6875 inches (3-11/16 in) wide and shave the inner tuck-in panel by 1/16 inch to 3.625 inches (3-5/8 in), totaling 11.000 inches. Similarly, an oversized 12 x 9 inch tri-fold brochure (12.25 x 9.25 in with 0.125 in bleed, folding down to fit standard 4 x 9 display racks) typically uses 4.03125 in / 4.03125 in / 3.9375 in panels for a roll-fold or three equal 4.00 in panels for a Z-fold—always verify your bindery's exact fold guide and keep text at least 0.125–0.25 in clear of every score line."
       },
       {
         heading: "Free template versus print-ready proof",
@@ -1964,6 +1987,16 @@ export const toolPages: ToolPage[] = [
       }
     ],
     faq: [
+      {
+        question: "What are the exact panel widths for an 8.5 x 11 tri-fold brochure template?",
+        answer:
+          "For a standard 11 x 8.5 inch landscape roll-fold (letter-fold) brochure, most commercial printers size the outside front cover at 3.6875 inches (3-11/16 in), the center back panel at 3.6875 inches, and the inner fold-in flap at 3.625 inches (3-5/8 in) so it tucks cleanly inside the fold without buckling. On the inside spread (left to right), the order reverses: 3.6875 in left, 3.6875 in center, and 3.625 in right fold-in panel. Always keep text at least 0.125–0.25 inches away from both fold lines."
+      },
+      {
+        question: "What are the dimensions and panels for a 12 x 9 tri-fold brochure template?",
+        answer:
+          "A 12 x 9 inch tri-fold brochure measures 12.0 x 9.0 inches flat (12.25 x 9.25 inches or 3675 x 2775 px at 300 DPI with 0.125 inch bleed) and folds down to approximately 4 x 9 inches so it fits standard rack pockets and #10 envelopes. Roll-fold templates typically use two ~4.03125 inch outer panels and one ~3.9375 inch inner tuck-in panel (or three equal 4.00 inch panels for a Z-fold). Trim Proof's starter brochure generator currently outputs 11 x 8.5 inch US Letter tri-fold proofs; use your printer's 12 x 9 fold template when ordering oversized 12 x 9 runs."
+      },
       {
         question: "Does Word have a tri-fold brochure template?",
         answer:
@@ -2030,6 +2063,17 @@ export const toolPages: ToolPage[] = [
       "Run preflight and compare the proof against the printer's file requirements"
     ],
     relatedSlugs: ["brochure-maker", "free-brochure-maker", "tri-fold-brochure-template"],
+    specTable: {
+      caption: "Standard Commercial Brochure Sizes, Full-Bleed Dimensions & Folded Widths (300 DPI)",
+      headers: ["Brochure Format", "Flat Trim Size", "Folded Size (Approx.)", "Full-Bleed PDF (+0.125 in / 3 mm)", "300 DPI Full-Bleed Pixels", "Trim Proof Support"],
+      rows: [
+        ["US Letter Tri-Fold (8.5 x 11)", "11.00 x 8.50 in", "~3.69 x 8.50 in", "11.25 x 8.75 in", "3375 x 2625 px", "Supported (`brochure` profile)"],
+        ["Oversized Tri-Fold (12 x 9)", "12.00 x 9.00 in", "~4.00 x 9.00 in (rack fit)", "12.25 x 9.25 in", "3675 x 2775 px", "Reference spec (vendor template)"],
+        ["US Legal Tri-Fold (8.5 x 14)", "14.00 x 8.50 in", "~4.69 x 8.50 in (3-panel)", "14.25 x 8.75 in", "4275 x 2625 px", "Reference spec (vendor template)"],
+        ["Tabloid Bi-Fold / Tri-Fold (11 x 17)", "17.00 x 11.00 in", "8.5 x 11 in (bi) / ~5.69 x 11 in (tri)", "17.25 x 11.25 in", "5175 x 3375 px", "Reference spec (vendor template)"],
+        ["International A4 Tri-Fold", "297 x 210 mm", "99–100 x 210 mm (DL)", "303 x 216 mm (+3 mm)", "3579 x 2551 px", "Reference spec (vendor template)"]
+      ]
+    },
     sections: [
       {
         heading: "Common brochure dimensions",
@@ -2349,6 +2393,8 @@ export const toolPages: ToolPage[] = [
       "postcard dimensions",
       "postcard sizes",
       "standard postcard size",
+      "small postcard size",
+      "postcard size photo dimensions",
       "postcard size in pixels",
       "postcard size inches",
       "postcard size with bleed"
@@ -2373,7 +2419,18 @@ export const toolPages: ToolPage[] = [
       "Export with the printer's requested crop marks, color workflow, and PDF/X standard",
       "Run preflight and compare the proof against the printer's file requirements"
     ],
-    relatedSlugs: ["postcard-maker", "free-postcard-maker", "postcard-pdf-template"],
+    relatedSlugs: ["postcard-maker", "free-postcard-maker", "postcard-pdf-template", "eddm-direct-mail-postcard-size-guide"],
+    specTable: {
+      caption: "Standard Postcard Dimensions, 300 DPI Pixels & USPS Mailing Rate Tiers",
+      headers: ["Postcard Format", "Finished Trim Size", "Full-Bleed PDF (+0.125 in)", "300 DPI Pixels (Trim / Bleed)", "USPS Postage Class (Trimmed)", "Trim Proof Support"],
+      rows: [
+        ["Standard Small Postcard (4 x 6)", "6.00 x 4.00 in", "6.25 x 4.25 in", "1800 x 1200 / 1875 x 1275 px", "Qualifies for First-Class Postcard rate", "Supported (`postcard` starter profile)"],
+        ["Max First-Class Card (4.25 x 6)", "6.00 x 4.25 in", "6.25 x 4.50 in", "1800 x 1275 / 1875 x 1350 px", "Max height/length for USPS Card rate", "Reference spec (vendor template)"],
+        ["Photo & Event Postcard (5 x 7)", "7.00 x 5.00 in", "7.25 x 5.25 in", "2100 x 1500 / 2175 x 1575 px", "Mails at First-Class Letter / Marketing rate", "Reference spec (vendor template)"],
+        ["Jumbo Direct-Mail Card (6 x 9)", "9.00 x 6.00 in", "9.25 x 6.25 in", "2700 x 1800 / 2775 x 1875 px", "First-Class Letter (up to 6.125 x 11.5 in)", "Reference spec (vendor template)"],
+        ["Oversized Mailer / EDDM (6.5 x 9)", "9.00 x 6.50 in", "9.25 x 6.75 in", "2700 x 1950 / 2775 x 2025 px", "Qualifies for USPS EDDM Retail (>6.125 in H)", "See EDDM Postcard Size Guide"]
+      ]
+    },
     sections: [
       {
         heading: "Common postcard sizes",
@@ -2585,56 +2642,73 @@ export const toolPages: ToolPage[] = [
   },
   {
     slug: "letterhead-format-guide",
-    title: "Letterhead Format Guide",
+    title: "Letterhead Format & Size Guide (US Letter 8.5 x 11 in vs A4 210 x 297 mm)",
     metaDescription:
-      "Use the proper letterhead format with standard size, margins, brand area, bleed, pixels, vector text, PDF/X export, and preflight checks.",
-    h1: "Letterhead format guide: size, margins, layout, and print-ready setup",
+      "Compare standard US Letter (8.5 x 11 in / 215.9 x 279.4 mm) vs International A4 (210 x 297 mm / 3 mm bleed) letterhead sizes, margins, 300 DPI pixels, Illustrator setup, and PDF/X checks.",
+    h1: "Letterhead format guide: US Letter vs A4 size, margins, bleed, and print-ready setup",
     pageType: "guide",
     answer:
-      "A proper letterhead format usually starts with US Letter size, 8.5 x 11 inches, or A4 size, 210 x 297 mm, when the printer or recipient expects an international format. Keep the logo, company name, address, phone, email, and website readable in the header or footer, leave enough open writing space for the letter body, and keep important content inside safe margins. At 300 DPI, an 8.5 x 11 inch letterhead is 2550 x 3300 px; with 0.125 inch bleed on every edge, the full-bleed file is 8.75 x 11.25 inches, or 2625 x 3375 px. Printer specifications still control the accepted size, bleed, crop marks, color workflow, PDF/X level, and delivery format.",
+      "A proper letterhead format usually starts with US Letter size, 8.5 x 11 inches (215.9 x 279.4 mm), in North America, or A4 size, 210 x 297 mm (8.27 x 11.69 inches), when the printer or recipient expects an international ISO 216 format. Keep the logo, company name, address, phone, email, and website readable in the header or footer, leave enough open writing space for the letter body, and keep important content inside safe margins. At 300 DPI, an 8.5 x 11 inch letterhead is 2550 x 3300 px (or 8.75 x 11.25 inches / 2625 x 3375 px with 0.125 inch bleed on every edge), whereas an A4 letterhead is 2480 x 3508 px at 300 DPI (or 216 x 303 mm / 2551 x 3579 px with a standard 3 mm bleed on every edge). Printer specifications still control the accepted size, bleed, crop marks, color workflow, PDF/X level, and delivery format.",
     keywords: [
       "letterhead format",
       "standard letterhead size",
       "letterhead paper size",
       "letterhead size",
+      "letterhead a4 size",
+      "a4 letterhead size",
+      "letterhead size a4",
+      "letterhead size in mm",
+      "letterhead size in inches",
+      "letterhead size in illustrator",
       "letterhead dimensions",
       "letterhead format size",
       "letterhead margins",
       "letterhead size in pixels"
     ],
     intent:
-      "Use this page when a business letterhead needs the right format, size, margins, brand placement, and print-ready PDF setup before it becomes stationery.",
+      "Use this page when a business letterhead needs exact US Letter (8.5 x 11 in) or International A4 (210 x 297 mm) dimensions, bleed math, Illustrator/PDF artboard setup, margins, and print-ready PDF checks before going to press.",
     checks: [
-      "US Letter 8.5 x 11 inch letterhead size",
-      "A4 210 x 297 mm reference for international letterhead",
+      "US Letter 8.5 x 11 inch letterhead size (215.9 x 279.4 mm) — Trim Proof starter profile",
+      "A4 210 x 297 mm (8.27 x 11.69 in) + 3 mm bleed (216 x 303 mm) reference for international letterhead",
       "Header or footer space for logo, business name, and contact details",
-      "Open writing area for the letter body",
-      "Safe margins for brand and correspondence text",
-      "2550 x 3300 px trimmed size at 300 DPI for raster artwork",
+      "Open writing area for the letter body (typically 0.75–1.0 in / 20–25 mm side margins)",
+      "Safe margins for brand and correspondence text (0.25 in / 6 mm minimum from trim)",
+      "2550 x 3300 px trimmed US Letter (2480 x 3508 px trimmed A4) at 300 DPI for raster artwork",
       "8.75 x 11.25 inch full-bleed file with 0.125 inch bleed when artwork reaches the edge",
       "Printer-requested crop marks, PDF/X level, color workflow, and delivery format"
     ],
     steps: [
-      "Choose US Letter or A4 before designing the letterhead",
+      "Choose US Letter (8.5 x 11 in) or International A4 (210 x 297 mm) before designing the letterhead",
       "Place the logo, business name, and contact details in a consistent header or footer",
       "Leave enough blank space for the actual letter content",
       "Keep important brand and contact text inside the safe margins",
-      "Add bleed only when artwork or color reaches the edge of the sheet",
+      "Add bleed (0.125 in in North America or 3 mm for A4) only when artwork or color reaches the edge of the sheet",
       "Keep final letterhead text as vector type or embedded fonts in the PDF",
       "Export with the printer's requested color workflow, crop marks, and PDF/X standard",
       "Run preflight and compare the proof against the printer's requirements"
     ],
-    relatedSlugs: ["letterhead-maker", "free-letterhead-maker", "letterhead-pdf-template"],
+    relatedSlugs: ["letterhead-maker", "free-letterhead-maker", "letterhead-pdf-template", "word-and-powerpoint-to-print-ready-pdf"],
+    specTable: {
+      caption: "US Letter vs International A4 & Executive Letterhead Dimensions (Inches, mm & 300 DPI Pixels)",
+      headers: ["Stationery Standard", "Trim Size (Inches)", "Trim Size (mm)", "Full-Bleed PDF Size", "300 DPI Pixels (Trim / Bleed)", "Safe & Body Margins"],
+      rows: [
+        ["US Letter (North America — Supported)", "8.50 x 11.00 in", "215.9 x 279.4 mm", "8.75 x 11.25 in (+0.125 in)", "2550 x 3300 / 2625 x 3375 px", "0.25 in print safe · 0.75–1.0 in typing"],
+        ["International A4 (ISO 216 UK / EU / APAC)", "8.27 x 11.69 in", "210.0 x 297.0 mm", "216.0 x 303.0 mm (+3.0 mm)", "2480 x 3508 / 2551 x 3579 px", "6 mm print safe · 20–25 mm typing"],
+        ["US Monarch / Executive Stationery", "7.25 x 10.50 in", "184.2 x 266.7 mm", "7.50 x 10.75 in (+0.125 in)", "2175 x 3150 / 2250 x 3225 px", "0.25 in print safe · 0.75 in typing"],
+        ["US Legal Official Stationery", "8.50 x 14.00 in", "215.9 x 355.6 mm", "8.75 x 14.25 in (+0.125 in)", "2550 x 4200 / 2625 x 4275 px", "0.25 in print safe · 1.0 in typing"],
+        ["Half-Letter / A5 Memo Pad", "5.50 x 8.50 in (A5: 5.83 x 8.27)", "139.7 x 215.9 mm (A5: 148 x 210)", "5.75 x 8.75 in (A5: 154 x 216 mm)", "1650 x 2550 / 1725 x 2625 px", "0.25 in (6 mm) print safe"]
+      ]
+    },
     sections: [
       {
         heading: "Proper letterhead format",
         body:
-          "A practical business letterhead format includes the company logo, company name, mailing address, phone number, email address, website, and any required legal or departmental details. Most designs place these in a header, footer, or restrained side treatment so the actual letter body still has enough open writing space."
+          "A practical business letterhead format includes the company logo, company name, mailing address, phone number, email address, website, and any required legal or departmental details. Most designs place these in a header (typically the top 1.25 to 1.75 inches / 32 to 45 mm), a clean footer (bottom 0.5 to 0.75 inches / 13 to 19 mm), or a restrained side column so the actual letter body still has generous open writing space."
       },
       {
-        heading: "Standard letterhead size and dimensions",
+        heading: "Standard letterhead size in inches, mm, and Adobe Illustrator setup",
         body:
-          "In the United States, standard letterhead usually uses US Letter size: 8.5 x 11 inches, or about 216 x 279 mm. International letterhead often uses A4: 210 x 297 mm, or about 8.27 x 11.69 inches. Match the format to the printer, recipient, and business document workflow."
+          "In the United States and Canada, standard letterhead uses US Letter size: 8.5 x 11 inches (215.9 x 279.4 mm, or 612 x 792 pt in Adobe Illustrator with 0.125 in Top/Bottom/Left/Right bleed). In the UK, Europe, Australia, and most international markets, standard letterhead uses ISO A4: 210 x 297 mm (8.27 x 11.69 inches, or 595.28 x 841.89 pt in Illustrator with 3 mm bleed on all four sides -> 216 x 303 mm full-bleed). Set Illustrator's Document Color Mode to CMYK, Raster Effects to High (300 ppi), and export with embedded vector fonts."
       },
       {
         heading: "Letterhead margins, bleed, and safe area",
@@ -2644,15 +2718,25 @@ export const toolPages: ToolPage[] = [
       {
         heading: "Letterhead pixels at 300 DPI",
         body:
-          "For raster artwork, multiply inches by 300. An 8.5 x 11 inch letterhead is 2550 x 3300 px after trim. If 0.125 inch bleed is added to every side, the full-bleed document becomes 8.75 x 11.25 inches, or 2625 x 3375 px. Final letterhead text should stay as vector type or embedded fonts instead of being flattened into a raster image."
+          "For raster artwork, multiply inches by 300. An 8.5 x 11 inch letterhead is 2550 x 3300 px after trim (8.75 x 11.25 inches or 2625 x 3375 px with 0.125 inch bleed), while an A4 (210 x 297 mm) letterhead is 2480 x 3508 px after trim (2551 x 3579 px with 3 mm bleed). Final letterhead text should stay as vector type or embedded fonts instead of being flattened into a raster image."
       },
       {
         heading: "Where Trim Proof fits",
         body:
-          "Trim Proof creates a fresh letterhead proof from a structured brief, keeps brand and contact text in the deterministic PDF layer, applies explicit page geometry, and checks the PDF/X export before production download. It does not replace Microsoft Word templates, repair every existing document, or guarantee acceptance by every printer."
+          "Trim Proof creates a fresh 8.5 x 11 inch US Letter letterhead proof from a structured brief, keeps brand and contact text in the deterministic PDF layer, applies explicit page geometry, and checks the PDF/X export before production download. It does not replace Microsoft Word templates, repair every existing document, or guarantee acceptance by every printer."
       }
     ],
     faq: [
+      {
+        question: "What is A4 letterhead size in mm, inches, and pixels?",
+        answer:
+          "Standard A4 letterhead measures 210 x 297 mm (8.27 x 11.69 inches). At 300 DPI, a trimmed A4 letterhead is 2480 x 3508 pixels. When header bars or accent graphics bleed off the edge of the sheet, add a standard 3 mm bleed on all four sides for a 216 x 303 mm full-bleed PDF (2551 x 3579 pixels at 300 DPI)."
+      },
+      {
+        question: "What letterhead size and bleed should I set in Adobe Illustrator?",
+        answer:
+          "For North American printing, set your Illustrator artboard to 8.5 x 11 inches with 0.125 in bleed on Top, Bottom, Left, and Right, CMYK Color Mode, and 300 ppi Raster Effects. For international A4 printing, set the artboard to 210 x 297 mm with 3 mm bleed on all four edges. Note that Trim Proof's generated letterhead profile currently outputs US Letter (8.5 x 11 in + 0.125 in bleed) PDF/X-1a proofs."
+      },
       {
         question: "What is the proper format for a letterhead?",
         answer:
@@ -2661,7 +2745,7 @@ export const toolPages: ToolPage[] = [
       {
         question: "What is the standard letterhead size?",
         answer:
-          "In the United States, standard letterhead size is usually 8.5 x 11 inches. International letterhead often uses A4, which is 210 x 297 mm, or about 8.27 x 11.69 inches."
+          "In the United States, standard letterhead size is usually 8.5 x 11 inches (215.9 x 279.4 mm). International letterhead often uses A4, which is 210 x 297 mm, or about 8.27 x 11.69 inches."
       },
       {
         question: "Can I make my own letterhead?",
@@ -2854,38 +2938,82 @@ export const toolPages: ToolPage[] = [
   },
   {
     slug: "pdfx-4-print-ready-pdf",
-    title: "PDF/X-4 Print-Ready PDF Guide",
+    title: "PDF/X-4 vs PDF/X-1a Print-Ready PDF Guide (Transparency, CMYK & RIPs)",
     metaDescription:
-      "Learn when PDF/X-4 matters, how it differs from PDF/X-1a, and how Trim Proof handles verified print-ready PDF/X exports today.",
-    h1: "PDF/X-4 for print-ready PDFs: what to know before export",
+      "Compare PDF/X-1a:2001 vs PDF/X-4 across live transparency flattening, CMYK vs ICC-managed RGB color spaces, RIP compatibility, and verified print-ready PDF/X preflight checks.",
+    h1: "PDF/X-4 vs PDF/X-1a for print-ready PDFs: transparency, color spaces, and RIP compatibility",
     pageType: "guide",
     answer:
-      "PDF/X-4 is a print exchange standard often used when a workflow can preserve live transparency and modern color management. Trim Proof's current live production UI exposes the verified PDF/X-1a export path; PDF/X-4 appears in the LayoutSpec model but should be enabled in production only after the conversion and preflight path is upgraded and verified.",
-    keywords: ["PDF/X-4", "PDF/X-1a", "PDF/X-4 print-ready PDF", "pdf x generator", "print ready PDF"],
-    intent: "Use this page when a printer, client, or search result mentions PDF/X-4 and you need to understand whether it is the right output target for a print-ready PDF.",
-    checks: ["Printer-requested PDF/X standard", "Transparency handling", "Output intent and color profile", "Embedded fonts", "TrimBox and BleedBox geometry", "Verified preflight result"],
-    steps: ["Read the printer's PDF/X requirement", "Check whether PDF/X-1a or PDF/X-4 is requested", "Confirm transparency and color workflow expectations", "Generate the proof through the verified export path", "Enable PDF/X-4 production only after conversion and preflight are verified"],
-    relatedSlugs: ["pdfx-1a-generator", "print-ready-pdf-generator", "pdf-preflight-checker"],
+      "PDF/X-1a:2001 (ISO 15930-1, PDF 1.3) and PDF/X-4 (ISO 15930-7, PDF 1.6) are the two dominant commercial print-exchange standards, and both require 100% embedded fonts, an ICC OutputIntent (GTS_PDFX), explicit TrimBox/ArtBox geometry, and zero encryption. The core difference is transparency and color binding: PDF/X-1a flattens all transparency and strictly allows only CMYK, Gray, and Spot colors for maximum universal compatibility across legacy PostScript and trade-printer RIPs, whereas PDF/X-4 preserves live transparency, drop shadows, and ICC-tagged RGB/Lab color spaces for late-binding conversion on modern Adobe PDF Print Engine (APPE) RIPs. Trim Proof's live production studio standardizes on verified PDF/X-1a:2001 export with automated preflight checks, and our free browser PDF Inspector below checks any PDF for GTS_PDFX OutputIntent metadata.",
+    keywords: [
+      "PDF/X-4",
+      "pdf x4",
+      "pdf x 4",
+      "pdf x1a vs x4",
+      "pdf/x-1a vs pdf/x-4",
+      "PDF/X-1a",
+      "PDF/X-4 print-ready PDF",
+      "pdf x generator",
+      "print ready PDF"
+    ],
+    intent:
+      "Use this technical comparison when a commercial printer, InDesign/Illustrator export preset, or prepress spec sheet mentions PDF/X-4 versus PDF/X-1a and you need to know how live transparency, color spaces, and RIP compatibility differ.",
+    checks: [
+      "Printer-requested PDF/X standard (PDF/X-1a:2001 early-bound CMYK vs PDF/X-4 live transparency)",
+      "Transparency handling (flattened in PDF/X-1a vs preserved live in PDF/X-4)",
+      "GTS_PDFX OutputIntent ICC profile (US Web Coated SWOP v2, GRACoL2013, or FOGRA39)",
+      "100% embedded vector fonts (mandatory in every PDF/X standard)",
+      "Explicit /TrimBox and /BleedBox page geometry",
+      "Zero password encryption, JavaScript, or audio/video annotations"
+    ],
+    steps: [
+      "Check your commercial printer's spec sheet first to see whether they specify PDF/X-1a:2001 or PDF/X-4",
+      "Choose PDF/X-1a:2001 when sending finished CMYK marketing collateral to general offset, trade, or web-to-print shops where universal RIP predictability matters most",
+      "Use PDF/X-4 from desktop layout software when a modern APPE-equipped printer explicitly requests unflattened drop shadows and late-bound ICC color management",
+      "Drop your existing PDF into the free browser-local PDF Preflight Inspector on this page to verify GTS_PDFX OutputIntent, TrimBox/BleedBox, fonts, and RGB vs CMYK streams",
+      "Generate a fresh checked PDF/X-1a:2001 proof in Trim Proof when you need verified CMYK output, 0.125 in bleed, and embedded vector typography"
+    ],
+    relatedSlugs: ["pdfx-1a-generator", "print-ready-pdf-generator", "pdf-preflight-checker", "rich-black-cmyk-print-guide"],
+    specTable: {
+      caption: "PDF/X-1a:2001 vs PDF/X-4 vs Standard Screen PDF — Prepress Technical Comparison",
+      headers: ["Technical Criterion", "PDF/X-1a:2001 (ISO 15930-1)", "PDF/X-4 (ISO 15930-7)", "Standard Screen PDF (Canva / Word / Figma)"],
+      rows: [
+        ["Base PDF Version", "PDF 1.3 (or 1.4 in PDF/X-1a:2003)", "PDF 1.6", "PDF 1.4–1.7 (unconstrained)"],
+        ["Live Transparency & Blend Modes", "Forbidden (flattened at export)", "Allowed (preserves live drop shadows & blends)", "Allowed (often causes white-box stitching lines on old RIPs)"],
+        ["Allowed Color Spaces", "CMYK, Grayscale & Spot colors only (no RGB)", "CMYK, Spot, Gray + ICC-tagged RGB / Lab", "Unprofiled DeviceRGB / sRGB by default"],
+        ["GTS_PDFX OutputIntent ICC Profile", "Mandatory (e.g., SWOP v2, GRACoL2013, FOGRA39)", "Mandatory", "Missing"],
+        ["Embedded Fonts & TrimBox", "100% embedded fonts + TrimBox/ArtBox required", "100% embedded fonts + TrimBox/ArtBox required", "Optional; frequently missing /BleedBox & /TrimBox"],
+        ["Commercial RIP Compatibility", "Universal (legacy PostScript + modern APPE RIPs)", "Modern Adobe PDF Print Engine (APPE) RIPs", "Unpredictable color shifts, missing bleed, font substitution"],
+        ["Trim Proof Support", "Verified live production export + 6-point preflight", "Detected in free browser PDF Inspector; not live generator output", "Diagnosed free in browser PDF Inspector above"]
+      ]
+    },
     sections: [
       {
-        heading: "PDF/X-4 versus PDF/X-1a",
+        heading: "PDF/X-1a vs PDF/X-4: why printers still ask for both",
         body:
-          "PDF/X-1a is more conservative and commonly flattens a print workflow toward predictable CMYK output. PDF/X-4 is newer and can preserve transparency and color-managed content when the print provider supports that workflow."
+          "PDF/X-1a:2001 forces 'early binding': every RGB photo is converted into your target CMYK ICC profile and every transparent drop shadow is flattened before the file leaves your computer, eliminating surprises on older PostScript RIPs and gang-run trade presses. PDF/X-4 supports 'late binding': it keeps live vector-over-raster transparency intact (avoiding hairlines from poor flattening) and lets modern Adobe PDF Print Engine (APPE) RIPs convert ICC-tagged RGB images directly to the press's exact calibrated profile at platemaking time."
       },
       {
-        heading: "Why verified export matters",
+        heading: "Why verified preflight matters more than a preset dropdown name",
         body:
-          "The label on a PDF is not enough. A production path should prove fonts, boxes, output intent, color workflow, image resolution, and PDF/X status through preflight before the file is sent."
+          "Choosing a 'High Quality Print' or PDF/X preset label is not enough if placed photos are only 110 DPI, small text was rasterized into pixels, or the document has zero 0.125 inch bleed outside the TrimBox. Trim Proof's production pipeline standardizes on verified PDF/X-1a:2001 and runs automated pdfinfo, pdffonts, and 300 DPI checks before unlocking any paid export."
       }
     ],
     faq: [
       {
-        question: "Should I use PDF/X-4 or PDF/X-1a?",
-        answer: "Use the standard requested by the printer. If no standard is specified, choose the output path your workflow can verify with preflight."
+        question: "What is the main difference between PDF/X-1a and PDF/X-4?",
+        answer:
+          "PDF/X-1a:2001 requires 100% flattened transparency and strictly permits only CMYK, grayscale, and spot colors, giving maximum compatibility across almost every commercial print shop. PDF/X-4 (based on PDF 1.6) permits live transparency and ICC-profiled RGB/Lab color spaces, which works best when your printer uses a modern Adobe PDF Print Engine (APPE) RIP and explicitly requests PDF/X-4."
       },
       {
-        question: "Does Trim Proof currently export PDF/X-4?",
-        answer: "The LayoutSpec can represent PDF/X-4, but the live production UI currently exposes the verified PDF/X-1a export path."
+        question: "Should I export PDF/X-1a or PDF/X-4 if my printer does not specify?",
+        answer:
+          "Always check your printer's file-upload guide first. When a traditional offset or trade printer simply asks for a 'CMYK print-ready PDF with bleed and embedded fonts,' PDF/X-1a:2001 is the most universally accepted baseline because CMYK separations are already resolved. When a shop explicitly asks for PDF/X-4 (common in European FOGRA39/FOGRA51 sheetfed and large-format workflows with complex drop shadows), supply PDF/X-4."
+      },
+      {
+        question: "Does Trim Proof currently export PDF/X-4 or PDF/X-1a?",
+        answer:
+          "Trim Proof's live production studio currently exports and preflight-verifies PDF/X-1a:2001 (with US Web Coated SWOP v2, GRACoL2013, or Coated FOGRA39 CMYK profiles). You can also drop any existing PDF/X-1a or PDF/X-4 file into the free browser-local PDF Preflight Inspector on this page to verify its GTS_PDFX OutputIntent, TrimBox, BleedBox, and embedded fonts."
       }
     ]
   },
@@ -2924,8 +3052,784 @@ export const toolPages: ToolPage[] = [
         answer: "Use the profile requested by the printer when available. If no profile is specified, choose the profile that matches the region and press workflow."
       }
     ]
+  },
+  {
+    slug: "what-is-bleed-in-printing",
+    title: "What Is Bleed in Printing? 0.125 in & 3mm Full-Bleed Guide",
+    metaDescription:
+      "Learn what bleed in printing means, how 0.125 inch (1/8 in) and 3mm full-bleed margins work, and how Trim Proof checks TrimBox, BleedBox, and safe zones.",
+    h1: "What is bleed in printing? 1/8 inch (0.125 in) and 3mm full-bleed setup explained",
+    pageType: "guide",
+    answer:
+      "Bleed in printing is extra background color or artwork that extends past the finished trim edge—most commonly 0.125 inch (1/8 inch, or ~3 mm) on every side—so commercial guillotine cutting leaves no accidental white paper slivers along the border. Trim Proof builds explicit PDF TrimBox and BleedBox geometry for supported starter products, with watermarked free demo proofs and paid clean PDF/X-1a exports; printer specifications still control final acceptance.",
+    keywords: [
+      "what is bleed in printing",
+      "bleed in printing",
+      "print bleed",
+      "full bleed printing",
+      "0.125 inch bleed",
+      "3mm bleed",
+      "trim box vs bleed box"
+    ],
+    intent:
+      "Use this guide when a commercial print shop asks for full-bleed artwork or rejects a PDF because background graphics stop at the finished page edge.",
+    checks: [
+      "0.125 inch (9 pt) bleed extending past all four trim edges on starter products",
+      "Explicit PDF TrimBox and BleedBox coordinates verified by pdfinfo",
+      "Safe-area margin keeping headlines, logos, and contact text away from the blade",
+      "Optional 0.45 pt hairline crop marks offset strictly outside the TrimBox",
+      "300 DPI effective raster resolution across the full-bleed canvas",
+      "PDF/X-1a preflight report confirming box geometry before paid download"
+    ],
+    steps: [
+      "Confirm your printer's required trim size and bleed allowance (typically 0.125 in in the US or 3 mm in metric workflows)",
+      "Extend background colors, photos, and rules all the way to the outer bleed edge—never add a white frame",
+      "Keep all critical text, QR codes, and logos inside the inner safe margin",
+      "Enable crop marks only if your printer requests them",
+      "Generate a watermarked demo proof in Trim Proof to inspect visible bleed, trim, and safe guides before paying for a clean PDF/X-1a export"
+    ],
+    relatedSlugs: ["add-bleed-to-pdf-online", "add-crop-marks-to-pdf", "business-card-bleed-size", "print-ready-pdf-generator"],
+    specTable: {
+      caption: "Standard US Full-Bleed Print Dimensions (0.125 in Bleed on All 4 Sides)",
+      headers: ["Print Format", "Finished Trim Size", "Full-Bleed File Size (+0.25 in)", "Full-Bleed Pixels @ 300 DPI", "Default Safe Margin"],
+      rows: [
+        ["Business Card", "3.5 x 2.0 in", "3.75 x 2.25 in", "1125 x 675 px", "0.125 in inside trim"],
+        ["Postcard", "6.0 x 4.0 in", "6.25 x 4.25 in", "1875 x 1275 px", "0.125 in inside trim"],
+        ["US Letter Flyer", "8.5 x 11.0 in", "8.75 x 11.25 in", "2625 x 3375 px", "0.25 in inside trim"],
+        ["Tabloid Poster", "11.0 x 17.0 in", "11.25 x 17.25 in", "3375 x 5175 px", "0.50 in inside trim"],
+        ["Tri-Fold Brochure", "11.0 x 8.5 in", "11.25 x 8.75 in", "3375 x 2625 px", "0.25 in + fold clearance"],
+        ["Corporate Letterhead", "8.5 x 11.0 in", "8.75 x 11.25 in", "2625 x 3375 px", "0.25 in inside trim"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why printers require bleed even on precision cutters",
+        body:
+          "Commercial presses print multiple pieces on oversized parent sheets and stack-cut hundreds of sheets under a hydraulic guillotine. Mechanical paper shift of even 1/32 inch exposes raw white paper stock if artwork stops right at the trim line. Extending backgrounds 0.125 inch past every edge gives the bindery clean ink tolerance."
+      },
+      {
+        heading: "TrimBox versus BleedBox versus Safe Area",
+        body:
+          "A print-ready PDF stores distinct page boxes: MediaBox (full sheet including slug and crop marks), BleedBox (trim plus 0.125 in bleed on each side), and TrimBox (the final cut dimensions). The safe area sits inside the TrimBox so names, prices, and phone numbers never look crowded or clipped. Trim Proof verifies all three boxes automatically during preflight."
+      },
+      {
+        heading: "How Trim Proof handles full-bleed proofs",
+        body:
+          "Trim Proof generates new checked proofs for supported starter products rather than stretching arbitrary existing PDFs. Free demo mode renders watermarked artwork with visible bleed, trim, and safe overlays; a $12 export credit or $49/month Pro plan unlocks the unwatermarked PDF/X-1a file once preflight passes."
+      }
+    ],
+    faq: [
+      {
+        question: "How much bleed is 1/8 inch in decimals and pixels?",
+        answer: "One-eighth of an inch equals 0.125 inches (9 PDF points). Because bleed is added to top, bottom, left, and right, you add 0.25 inches total to both width and height—which equals 75 extra pixels in each dimension at 300 DPI."
+      },
+      {
+        question: "What does 3mm bleed mean compared to 0.125 inch?",
+        answer: "3 mm (0.1181 inches) is the standard metric bleed used in European, UK, and ISO A-series print workflows, while 0.125 inch (3.175 mm) is standard across North American commercial printers. Always match the exact bleed requested by your print vendor."
+      },
+      {
+        question: "What does full bleed mean?",
+        answer: "Full bleed means ink or imagery touches at least one finished edge of the printed piece with zero white margin, requiring artwork to extend into the bleed zone and be trimmed off after printing."
+      }
+    ]
+  },
+  {
+    slug: "rich-black-cmyk-print-guide",
+    title: "Rich Black CMYK vs 100% Black (K): Print Formulas & Ink Limits",
+    metaDescription:
+      "Compare Rich Black CMYK formulas (60/40/40/100) versus 100% K pure black for body text, total ink coverage limits, and CMYK vs RGB PDF/X-1a export checks.",
+    h1: "Rich black CMYK vs 100% K black: print formulas, body-text rules, and PDF/X output",
+    pageType: "guide",
+    answer:
+      "Rich black in CMYK printing combines 100% Black (K) with supporting Cyan, Magenta, and Yellow ink—commonly C60 M40 Y40 K100 (240% total ink coverage)—to produce a deep, saturated black on large backgrounds, whereas small body text and thin rules should stay 100% K (C0 M0 Y0 K100) to avoid 4-plate registration blur. Trim Proof pairs explicit CMYK ICC profiles (SWOP, GRACoL2013, FOGRA39) with deterministic vector typography and PDF/X-1a conversion; always confirm your printer's preferred rich-black build and total area coverage limit.",
+    keywords: [
+      "rich black cmyk",
+      "cmyk rich black formula",
+      "rich black vs 100k black",
+      "cmyk vs rgb",
+      "cmyk vs rgb for print",
+      "rgb vs cmyk printing",
+      "total ink coverage cmyk"
+    ],
+    intent:
+      "Use this guide when black backgrounds print washed-out dark gray, when small black text looks fuzzy from four-color registration, or when converting RGB screen colors to CMYK print profiles.",
+    checks: [
+      "Explicit CMYK ICC output intent (US Web Coated SWOP v2, GRACoL2013, or FOGRA39)",
+      "Deterministic vector text layer kept sharp instead of rasterized into background pixels",
+      "Total ink coverage kept below typical press limits (240%–300% depending on coated vs uncoated stock)",
+      "Ghostscript CMYK PDF/X-1a conversion verified during preflight",
+      "300 DPI minimum placed raster resolution",
+      "TrimBox and BleedBox geometry preserved across dark full-bleed backgrounds"
+    ],
+    steps: [
+      "Check your printer's spec sheet for their recommended rich-black CMYK build and maximum total ink limit (TAC/TIL)",
+      "Use rich black only on large solid fills, hero panels, and bold display headlines—never on small body copy below 12 pt",
+      "Keep fine body text, barcodes, and thin hairlines at 0/0/0/100 pure black or high-contrast single-ink values",
+      "Select the matching ICC output profile (USWebCoatedSWOP, GRACoL2013, or FOGRA39) in Trim Proof",
+      "Run preflight and inspect the PDF/X-1a proof before ordering a press run"
+    ],
+    relatedSlugs: ["pdf-to-cmyk-converter", "rgb-to-cmyk-pdf", "pdfx-1a-generator", "canva-cmyk-print-quality"],
+    specTable: {
+      caption: "Common Commercial CMYK Black Builds & Use Cases",
+      headers: ["Black Build Name", "Cyan (C)", "Magenta (M)", "Yellow (Y)", "Black (K)", "Total Ink (TAC)", "Best Print Use Case"],
+      rows: [
+        ["Standard Rich Black", "60%", "40%", "40%", "100%", "240%", "Coated flyers, posters, cards & solid dark backgrounds"],
+        ["Cool Rich Black", "60%", "0%", "0%", "100%", "160%", "Crisp cool-toned dark panels with fast drying"],
+        ["Warm Rich Black", "30%", "60%", "30%", "100%", "220%", "Hospitality, luxury & warm editorial backgrounds"],
+        ["Pure Key Black (100% K)", "0%", "0%", "0%", "100%", "100%", "Body text, fine serif type, rules & QR/barcodes"],
+        ["Registration Black (Avoid!)", "100%", "100%", "100%", "100%", "400%", "Press crop marks ONLY — causes severe ink set-off on art"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why RGB #000000 causes surprises on press",
+        body:
+          "On an OLED or LCD monitor, hex #000000 emits zero light and looks pitch black. On a printing press, 100% K toner or offset ink alone absorbs most light but can appear charcoal-gray in large solid areas, while naive RGB-to-CMYK conversions of #000000 can push total ink above 300% and cause wet sheets to stick together (brick/set-off)."
+      },
+      {
+        heading: "Why body text should never use 4-color rich black",
+        body:
+          "When 8 pt contact text on a business card is printed using all four CMYK plates, even a 0.05 mm plate misalignment produces colored cyan or magenta halos around every letter. Keeping small vector type crisp and separating creative artwork from deterministic PDF typography prevents muddy small type."
+      }
+    ],
+    faq: [
+      {
+        question: "What is the standard CMYK code for rich black?",
+        answer: "The most widely accepted commercial offset and digital rich black is C=60, M=40, Y=40, K=100 (240% total ink), which produces a neutral deep black while staying safely under 280%–300% coated-stock ink limits. Always verify if your specific printer prefers a custom build such as 40/30/30/100."
+      },
+      {
+        question: "Why should I never use 100/100/100/100 CMYK black?",
+        answer: "C100 M100 Y100 K100 equals 400% total ink coverage—reserved strictly for tiny exterior registration marks. Printing 400% ink on artwork saturates paper fibers, smears on rollers, and causes sheets to stick together."
+      },
+      {
+        question: "What is the difference between CMYK and RGB for printing?",
+        answer: "RGB is an additive light model (Red, Green, Blue) for screens, while CMYK is a subtractive ink model (Cyan, Magenta, Yellow, Key/Black) for physical paper. Exporting through an ICC profile such as US Web Coated SWOP v2 or GRACoL2013 translates colors predictably for commercial presses."
+      }
+    ]
+  },
+  {
+    slug: "vistaprint-and-moo-business-card-size-bleed",
+    title: "VistaPrint, MOO & GotPrint Business Card Size & Bleed Guide",
+    metaDescription:
+      "Compare VistaPrint (3.61 x 2.11 in / 1083 x 633 px), MOO (3.66 x 2.16 in), and standard 0.125 in commercial business card bleed dimensions (3.75 x 2.25 in).",
+    h1: "VistaPrint, MOO, and commercial business card sizes, bleed, and 300 DPI pixel specs",
+    pageType: "guide",
+    answer:
+      "Standard US business cards finish at 3.5 x 2.0 inches (88.9 x 50.8 mm), but full-bleed upload dimensions differ by printer: standard commercial offset printers (and Trim Proof's starter business-card profile) use 0.125 inch bleed per side for a 3.75 x 2.25 inch (1125 x 675 px at 300 DPI) file, whereas VistaPrint's web uploader uses 3.61 x 2.11 inches (1083 x 633 px) and MOO US standard cards use 3.66 x 2.16 inches (1098 x 648 px). Always check your chosen printer's exact upload template before final production.",
+    keywords: [
+      "vistaprint business card size",
+      "vistaprint business card dimensions",
+      "vistaprint bleed size",
+      "moo business card size",
+      "moo business card template",
+      "gotprint business card template",
+      "standard business card bleed"
+    ],
+    intent:
+      "Use this comparison guide when uploading a business card PDF to VistaPrint, MOO, GotPrint, UPrinting, or a local commercial offset shop and you need to understand why bleed pixel sizes differ.",
+    checks: [
+      "3.5 x 2.0 inch finished US business-card TrimBox",
+      "0.125 inch commercial bleed (3.75 x 2.25 in / 1125 x 675 px @ 300 DPI) in Trim Proof's starter profile",
+      "Inner safe area keeping names, titles, emails, and phone numbers clear of trim drift",
+      "Embedded vector fonts for razor-sharp 7 pt–10 pt contact details",
+      "CMYK PDF/X-1a conversion and preflight verification",
+      "Crop marks toggled On for trade/local printers or Off when online uploaders forbid marks"
+    ],
+    steps: [
+      "Check whether your print vendor expects standard 0.125 in commercial bleed (3.75 x 2.25 in) or a proprietary uploader canvas",
+      "Verify whether the vendor wants crop marks turned OFF (most automated web uploaders crop directly to BleedBox without marks)",
+      "Keep all contact text and logos well inside the safe zone (at least 0.125 in–0.15 in inside the 3.5 x 2.0 in trim edge)",
+      "Generate a watermarked demo proof in Trim Proof to verify typography hierarchy and preflight checks",
+      "Unlock a clean $12 PDF/X-1a export (with crop marks On or Off) and review the vendor's online proof preview before ordering"
+    ],
+    relatedSlugs: ["business-card-size-guide", "business-card-bleed-size", "business-card-pixel-size", "ai-business-card-generator"],
+    specTable: {
+      caption: "US Business Card Upload Specifications Across Major Printers (300 DPI)",
+      headers: ["Printer / Workflow", "Finished Trim Size", "Full-Bleed Upload Size", "Pixels @ 300 DPI", "Safe Area", "Crop Marks Recommendation"],
+      rows: [
+        ["Standard Commercial / GotPrint / Printivity / Trim Proof", "3.50 x 2.00 in", "3.75 x 2.25 in (0.125 in bleed)", "1125 x 675 px", "3.25 x 1.75 in", "Check shop spec (On or Off)"],
+        ["VistaPrint US Standard Card", "3.50 x 2.00 in", "3.61 x 2.11 in (~0.055 in bleed)", "1083 x 633 px", "3.36 x 1.86 in", "Turn crop marks OFF"],
+        ["MOO US Standard Business Card", "3.50 x 2.00 in", "3.66 x 2.16 in (0.08 in bleed)", "1098 x 648 px", "3.34 x 1.84 in", "Turn crop marks OFF"],
+        ["MOO Original (UK/MOO Size)", "3.30 x 2.16 in", "3.46 x 2.32 in (0.08 in bleed)", "1039 x 697 px", "3.14 x 2.00 in", "Not a 3.5 x 2 US card"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why online print uploaders reject PDFs with crop marks",
+        body:
+          "Local offset print shops often request crop marks so bindery operators can align parent sheets visually. Automated web-to-print uploaders like VistaPrint and MOO impose thousands of cards gang-run via software—if crop marks sit inside the uploaded image area, they can print on the card corners! In Trim Proof's advanced export settings, you can toggle Crop Marks Off in one click."
+      },
+      {
+        heading: "Trim Proof's 3.5 x 2.0 inch business card profile",
+        body:
+          "Trim Proof is an independent software studio (unaffiliated with VistaPrint, MOO, or GotPrint) that generates standard 3.5 x 2.0 inch trim business-card PDFs with 0.125 inch industry-standard bleed, embedded vector contact typography, and PDF/X-1a preflight checks. Always inspect your vendor's live proof preview before approving a print run."
+      }
+    ],
+    faq: [
+      {
+        question: "Why is VistaPrint's full-bleed pixel size 1083 x 633 instead of 1125 x 675?",
+        answer: "Standard commercial prepress adds 0.125 inch bleed on every side (3.75 x 2.25 in = 1125 x 675 px at 300 DPI), whereas VistaPrint's web template uses a smaller ~0.055 inch bleed per side (3.61 x 2.11 in = 1083 x 633 px). Keeping text safely inside 3.25 x 1.75 in protects your layout across workflows, though you should always verify alignment in VistaPrint's uploader preview."
+      },
+      {
+        question: "Should I turn crop marks off when uploading to an online printer?",
+        answer: "Usually yes for self-serve consumer uploaders (such as VistaPrint or MOO), which tell customers not to include printer marks, and often yes or optional for trade printers that read PDF TrimBox/BleedBox metadata directly. Trim Proof lets you toggle crop marks On or Off before exporting."
+      },
+      {
+        question: "Does Trim Proof print or ship physical business cards?",
+        answer: "No. Trim Proof generates and preflight-checks the print-ready PDF/X-1a file (free watermarked demo, $12 single clean export, or $49/month Pro) that you then upload or send to the commercial printer of your choice."
+      }
+    ]
+  },
+  {
+    slug: "embed-fonts-in-pdf-for-print",
+    title: "How to Embed Fonts in a PDF for Printing (Vector Type Guide)",
+    metaDescription:
+      "Why printers require embedded fonts in print-ready PDFs, embedded vector fonts vs outlined text vs rasterized AI text, and how pdffonts preflight verifies embedding.",
+    h1: "Embed fonts in a PDF for printing: prevent missing glyphs and blurry raster text",
+    pageType: "guide",
+    answer:
+      "Embedding fonts in a print PDF bundles the exact vector glyph outlines inside the file so the printer's RIP (Raster Image Processor) renders every character identically even if the print shop does not own your typeface. PDF/X-1a requires 100% of used fonts to be embedded; Trim Proof embeds real vector fonts in its deterministic PDF layer and verifies every font row via pdffonts preflight before unlocking paid downloads.",
+    keywords: [
+      "embed fonts in pdf",
+      "how to embed fonts in pdf",
+      "embed fonts pdf",
+      "outline fonts pdf",
+      "check fonts in pdf",
+      "pdf/x-1a embedded fonts",
+      "vector text for printing"
+    ],
+    intent:
+      "Use this guide when a print shop rejects your PDF for unembedded fonts, when Courier/Arial unexpectedly replaces your brand headline, or when AI image generators produce blurry misspelled raster text.",
+    checks: [
+      "Every used typeface embedded (emb = yes) as verified by pdffonts inspection",
+      "Deliverable text kept as crisp resolution-independent vector curves, never flattened into 72 DPI pixels",
+      "PDF/X-1a:2001 compliance enforcing strict font embedding",
+      "Text block bounding boxes checked so copy does not overflow past safe margins",
+      "TrimBox and BleedBox geometry preserved",
+      "Full preflight JSON evidence downloadable alongside the proof"
+    ],
+    steps: [
+      "Avoid generating headlines or phone numbers inside pure AI raster image tools, which bake fuzzy pixels instead of fonts",
+      "Compose all readable copy in a deterministic PDF/vector layer using licensed embeddable fonts",
+      "Export through a PDF/X-1a workflow that forces font subset embedding",
+      "Inspect the output with pdffonts (or Acrobat Preflight / Trim Proof's automated preflight gate) to confirm every font reports embedded = yes",
+      "Verify kerning, line breaks, and safe-zone clearance on the final proof before sending to press"
+    ],
+    relatedSlugs: ["pdf-preflight-checker", "pdfx-1a-generator", "print-ready-pdf-generator", "prepress-checklist"],
+    sections: [
+      {
+        heading: "Embedded vector fonts versus outlined text versus rasterized text",
+        body:
+          "Embedded fonts keep text searchable, lightweight, and hinted for crisp Platesetter imaging at 2400+ DPI. Outlining fonts (converting type to raw vector paths) removes font dependencies but can slightly thicken small stems and disables text selection. Rasterizing text—common in browser screenshots and raw AI image generators—turns sharp letterforms into stair-stepped halftone dots at small sizes."
+      },
+      {
+        heading: "How Trim Proof verifies font embedding automatically",
+        body:
+          "Trim Proof never asks an image model to render your phone number or pricing copy. Background art is generated separately, deterministic vector typography is embedded directly into the PDF master, and preflight executes pdffonts on the converted PDF/X-1a file. If any font fails to embed, production download stays locked and your export credit is preserved."
+      }
+    ],
+    faq: [
+      {
+        question: "How do I check if fonts are embedded in a PDF?",
+        answer: "In Adobe Acrobat, press Ctrl+D / Cmd+D (Document Properties -> Fonts) and confirm every listed font says '(Embedded)' or '(Embedded Subset)'. On Linux/macOS or automated servers, running `pdffonts file.pdf` shows an `emb` column that must read `yes` for every row—which is the exact check Trim Proof runs during preflight."
+      },
+      {
+        question: "Does PDF/X-1a automatically require embedded fonts?",
+        answer: "Yes. Under the ISO 15930-1 (PDF/X-1a) standard, a file cannot pass compliance if any referenced font is unembedded."
+      },
+      {
+        question: "Can Trim Proof embed missing fonts into an existing Word or third-party PDF?",
+        answer: "No. Trim Proof is not a universal repair utility for external PDFs; it generates fresh print-ready PDF/X-1a proofs from briefs for supported starter products (flyers, posters, brochures, business cards, postcards, and letterhead) with embedded vector fonts built in."
+      }
+    ]
+  },
+  {
+    slug: "print-resolution-300-dpi-guide",
+    title: "300 DPI Print Resolution Guide & Effective PDF Image DPI Math",
+    metaDescription:
+      "Understand 300 DPI print resolution, how effective placed DPI is calculated in a PDF, exact 300 DPI pixel dimensions for cards, flyers, posters, and brochures.",
+    h1: "300 DPI print resolution guide: pixel math and effective PDF image DPI checks",
+    pageType: "guide",
+    answer:
+      "300 DPI (dots/pixels per inch at final printed dimensions) is the commercial printing standard for sharp continuous-tone photos and raster artwork viewed at reading distance. Effective DPI equals an image's pixel width divided by its placed width in inches on the page—ignoring meaningless metadata headers. Trim Proof generates high-resolution artwork and enforces a 300 DPI effective raster floor during preflight before any paid PDF/X-1a export is consumed.",
+    keywords: [
+      "300 dpi",
+      "print resolution",
+      "check pdf dpi",
+      "check pdf resolution",
+      "300 dpi pixel dimensions",
+      "effective dpi print",
+      "8.5 x 11 pixels 300 dpi"
+    ],
+    intent:
+      "Use this guide when an online printer warns about low-resolution artwork, when a 72 DPI web PNG looks pixelated on paper, or when you need exact 300 DPI pixel dimensions for standard US print formats.",
+    checks: [
+      "Effective placed DPI >= 300 DPI calculated from actual pixel count divided by placed physical inches",
+      "Full-bleed canvas dimensions (trim + 0.25 in) accounted for in pixel math",
+      "Vector typography kept resolution-independent (sharp at 2400+ DPI platesetter output)",
+      "CMYK output profile applied via Ghostscript PDF/X-1a pipeline",
+      "TrimBox and BleedBox verified by pdfinfo",
+      "Export credit protected if any placed raster slot drops below the 300 DPI floor"
+    ],
+    steps: [
+      "Multiply your full-bleed physical width and height in inches by 300 to find the required source pixel dimensions",
+      "Never upscale a tiny 400 px web logo to 2400 px and assume it becomes print-sharp—upscaling adds pixels without adding detail",
+      "Keep logos, headlines, and body copy as embedded vector elements rather than raster images",
+      "Check effective placed DPI at 100% physical print size rather than trusting an image file's EXIF/DPI tag",
+      "Run Trim Proof preflight to record exact `widthPx x heightPx over inches = effective DPI` evidence in the preflight report"
+    ],
+    relatedSlugs: ["pdf-preflight-checker", "business-card-pixel-size", "flyer-size-guide", "poster-size-guide"],
+    specTable: {
+      caption: "Exact 300 DPI Pixel Chart (Trim Only vs Full 0.125 in Bleed)",
+      headers: ["Print Product", "Trim Size (Inches)", "Trim Pixels @ 300 DPI", "Full-Bleed Size (Inches)", "Full-Bleed Pixels @ 300 DPI"],
+      rows: [
+        ["Business Card", "3.5 x 2.0 in", "1050 x 600 px", "3.75 x 2.25 in", "1125 x 675 px"],
+        ["Postcard (Standard)", "6.0 x 4.0 in", "1800 x 1200 px", "6.25 x 4.25 in", "1875 x 1275 px"],
+        ["Flyer / Letterhead", "8.5 x 11.0 in", "2550 x 3300 px", "8.75 x 11.25 in", "2625 x 3375 px"],
+        ["Tri-Fold Brochure (Flat)", "11.0 x 8.5 in", "3300 x 2550 px", "11.25 x 8.75 in", "3375 x 2625 px"],
+        ["Tabloid Poster", "11.0 x 17.0 in", "3300 x 5100 px", "11.25 x 17.25 in", "3375 x 5175 px"],
+        ["Large Poster (Reference)", "18.0 x 24.0 in", "5400 x 7200 px", "18.25 x 24.25 in", "5475 x 7275 px"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why changing '72 DPI to 300 DPI' in image metadata does nothing",
+        body:
+          "A 600 x 300 pixel PNG placed across a 6 x 3 inch flyer banner prints at exactly 100 effective DPI (600 / 6 = 100), regardless of whether its metadata header says 72 DPI or 300 DPI. Print preflight tools—including Trim Proof—measure effective DPI by dividing real pixel dimensions by placed physical inches on the PDF page."
+      },
+      {
+        heading: "How Trim Proof enforces the 300 DPI floor",
+        body:
+          "Trim Proof's LayoutSpec schema rejects asset slots configured below 300 DPI, generates fallback deterministic print assets at 600 DPI, and computes effective placed DPI for every artwork slot during preflight. Free demo proofs are watermarked; clean production PDF/X-1a exports unlock with a $12 credit or $49/month Pro subscription."
+      }
+    ],
+    faq: [
+      {
+        question: "How many pixels is 8.5 x 11 at 300 DPI?",
+        answer: "An 8.5 x 11 inch US Letter page is 2550 x 3300 pixels at 300 DPI without bleed, or 2625 x 3375 pixels (8.75 x 11.25 inches) when including a standard 0.125 inch bleed on all four sides."
+      },
+      {
+        question: "Is 150 DPI ever acceptable for printing?",
+        answer: "For handheld pieces like business cards, postcards, brochures, and flyers, 150 DPI looks noticeably soft and printers expect 300 DPI. Large-format banners or posters viewed from 6+ feet away sometimes use 150–200 DPI, though Trim Proof's 11 x 17 poster profile maintains the full 300 DPI standard."
+      },
+      {
+        question: "How do I check the DPI of images inside an existing PDF?",
+        answer: "Tools like Adobe Acrobat Pro (Output Preview / Object Inspector / Preflight) or `pdfimages -list` from Poppler report the pixel dimensions and effective PPI of embedded raster streams inside a PDF."
+      }
+    ]
+  },
+  {
+    slug: "eddm-direct-mail-postcard-size-guide",
+    title: "Direct Mail & USPS EDDM Postcard Size & Bleed Guide",
+    metaDescription:
+      "Compare standard direct-mail postcard sizes (4 x 6, 5 x 7, 6 x 9) versus USPS Every Door Direct Mail (EDDM) flat dimensions (6.5 x 9, 6 x 11, 8.5 x 11) and bleed setup.",
+    h1: "Direct mail and USPS EDDM postcard sizes: mailing rules, bleed, and print-ready PDFs",
+    pageType: "guide",
+    answer:
+      "Direct-mail postcards follow two distinct USPS rule sets: First-Class Mail postcard rates cover cards from 3.5 x 5 inches up to 4.25 x 6 inches (including standard 6 x 4 inch postcards), whereas USPS Every Door Direct Mail (EDDM-Retail) requires Marketing Mail Flats where at least one dimension exceeds 6.125 inches high or 11.5 inches long (popular print sizes include 6.25 x 9, 6.5 x 9, 6.5 x 12, and 8.5 x 11 inches). Trim Proof currently generates checked 6 x 4 inch (6.25 x 4.25 in full-bleed) starter postcard PDF/X-1a proofs and 8.5 x 11 flyer layouts; always verify USPS Domestic Mail Manual rules, indicia placement, and printer templates before printing.",
+    keywords: [
+      "eddm postcard size",
+      "eddm postcard dimensions",
+      "every door direct mail sizes",
+      "eddm postcard template",
+      "direct mail postcard size",
+      "6x9 postcard size",
+      "6x11 postcard size",
+      "4x6 direct mail postcard"
+    ],
+    intent:
+      "Use this guide when planning a local direct-mail or USPS EDDM print campaign and you need to confirm which dimensions qualify for First-Class Card rates versus EDDM Flats—plus bleed and address-panel clearance.",
+    checks: [
+      "Distinguish standard 6 x 4 in First-Class postcards (supported starter profile) from oversized EDDM Flats",
+      "0.125 inch full-bleed margin on all four edges (6.25 x 4.25 in / 1875 x 1275 px @ 300 DPI for 6 x 4 cards)",
+      "Clear white/light address, barcode, and postage indicia zones per USPS layout rules",
+      "Embedded vector offer headlines, promo codes, phone numbers, and return addresses",
+      "CMYK output profile and PDF/X-1a preflight verification",
+      "Paper caliper/thickness verification (minimum 0.007 in for postcards; EDDM flats > 0.009 in) confirmed directly with your print vendor"
+    ],
+    steps: [
+      "Decide whether you are mailing a targeted address list at First-Class postcard postage (4 x 6 in) or saturating carrier routes via USPS EDDM Flats (e.g., 6.5 x 9 in or 8.5 x 11 in)",
+      "Confirm the exact EDDM Retail indicia text, facing slip, and clear address/barcode zone requirements with USPS or your mail-house printer",
+      "Add 0.125 inch bleed on all four edges and keep critical offer details inside the safe margin",
+      "For standard 6 x 4 inch direct-mail postcards, create a free Trim Proof demo proof to inspect bleed, safe margins, vector text, and preflight checks",
+      "Have your mail-service provider or local USPS Business Mail Entry Unit review final mailpiece compliance before printing thousands of pieces"
+    ],
+    relatedSlugs: ["postcard-size-guide", "postcard-maker", "postcard-pdf-template", "what-is-bleed-in-printing"],
+    specTable: {
+      caption: "Direct Mail Postcard vs USPS EDDM Size Reference (300 DPI + 0.125 in Bleed)",
+      headers: ["Mail Category", "Common Trim Size", "Full-Bleed PDF Size", "300 DPI Pixels", "Qualifies for EDDM?", "Trim Proof Starter Profile"],
+      rows: [
+        ["Standard Postcard (First-Class Card Rate)", "6.0 x 4.0 in", "6.25 x 4.25 in", "1875 x 1275 px", "No (too small for EDDM Flat)", "Supported (`postcard` profile)"],
+        ["Oversized First-Class Card Max", "6.0 x 4.25 in", "6.25 x 4.50 in", "1875 x 1350 px", "No (under 6.125 in height)", "Use custom printer template"],
+        ["Popular EDDM Retail Postcard", "9.0 x 6.5 in", "9.25 x 6.75 in", "2775 x 2025 px", "Yes (height > 6.125 in)", "Use custom printer template"],
+        ["Jumbo EDDM Postcard", "12.0 x 6.5 in", "12.25 x 6.75 in", "3675 x 2025 px", "Yes (length > 11.5 in & height > 6.125 in)", "Use custom printer template"],
+        ["Full-Sheet EDDM Mailer", "8.5 x 11.0 in", "8.75 x 11.25 in", "2625 x 3375 px", "Yes (when printed on 0.009 in+ cardstock)", "8.5 x 11 geometry supported (`flyer`)"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why a 4 x 6 postcard is rejected for USPS EDDM",
+        body:
+          "One of the costliest direct-mail mistakes is printing 5,000 standard 4 x 6 postcards for an Every Door Direct Mail drop. USPS EDDM requires Marketing Mail Flats: the piece must be more than 10.5 inches long OR more than 6.125 inches high OR more than 0.25 inches thick (and no larger than 15 x 12 x 0.75 inches). A 4 x 6 postcard is great for targeted stamped/metered customer lists, while 6.5 x 9 or 8.5 x 11 cardstock flats fit EDDM."
+      },
+      {
+        heading: "Bounded scope: what Trim Proof generates vs what your mail house verifies",
+        body:
+          "Trim Proof generates checked 6 x 4 inch single-sheet postcard proofs and 8.5 x 11 flyer proofs with PDF/X-1a preflight, embedded vector copy, and 0.125 inch bleed. Trim Proof is not a printing or mailing vendor and does not certify USPS machinability, postage rates, or EDDM indicia compliance—always verify final artwork with USPS and your commercial mail printer."
+      }
+    ],
+    faq: [
+      {
+        question: "What is the minimum size for an EDDM postcard?",
+        answer: "To qualify as a USPS Marketing Mail Flat for Every Door Direct Mail (EDDM), a rectangular mailpiece must exceed at least one letter-size maximum: greater than 6.125 inches high, OR greater than 11.5 inches long (with >10.5 in length often cited alongside flat thickness/flexibility rules—6.25 x 9 in and 6.5 x 9 in are the safest standard minimum EDDM print sizes), and at least 0.009 inches thick on most flat specs. Always confirm current USPS DMM standards before printing."
+      },
+      {
+        question: "Does Trim Proof support 6 x 4 direct-mail postcards?",
+        answer: "Yes. Trim Proof's starter postcard profile produces a 6 x 4 inch trim (6.25 x 4.25 inch full-bleed) PDF/X-1a proof with embedded vector offer text, 300 DPI checks, and preflight validation. Free demo proofs are watermarked; clean downloads use a $12 export credit or $49/month Pro subscription."
+      },
+      {
+        question: "Can Trim Proof guarantee USPS or mail-house acceptance?",
+        answer: "No. Postal regulations, barcode clear zones, paper stock caliper, and mail-house templates change and vary by vendor. Always have your commercial printer or mail house approve the final proof before production."
+      }
+    ]
+  },
+  {
+    slug: "rack-card-size-and-bleed-guide",
+    title: "Rack Card Size, Dimensions & Bleed Guide (4 x 9 in @ 300 DPI)",
+    metaDescription:
+      "Standard 4 x 9 inch rack card dimensions, 4.25 x 9.25 inch full-bleed PDF setup, 1275 x 2775 px at 300 DPI, #10 envelope fit, and top-pocket headline rules.",
+    h1: "Rack card size and bleed guide: 4 x 9 inch dimensions, 300 DPI pixels, and #10 envelope fit",
+    pageType: "guide",
+    answer:
+      "The standard US commercial rack card trim size is 4.0 x 9.0 inches (101.6 x 228.6 mm), which equals 1200 x 2700 pixels at 300 DPI. Adding an industry-standard 0.125 inch bleed on all four edges creates a 4.25 x 9.25 inch full-bleed PDF (1275 x 2775 pixels at 300 DPI), with critical copy kept inside a 3.75 x 8.75 inch safe area and the primary headline placed in the top 2.0 to 2.5 inches so it remains visible inside hotel, clinic, and retail display pockets. Trim Proof currently generates checked starter PDF/X-1a proofs for 11 x 8.5 inch tri-fold brochures (which fold to ~3.67 x 8.5 inches for standard rack pockets), 8.5 x 11 flyers, and 6 x 4 postcards; use your print vendor's 4.25 x 9.25 inch template for flat single-panel 4 x 9 rack cards.",
+    keywords: [
+      "rack card size",
+      "rack card dimensions",
+      "standard rack card size",
+      "4x9 rack card template",
+      "rack card bleed size",
+      "rack card size in pixels",
+      "4 x 9 print dimensions"
+    ],
+    intent:
+      "Use this specification guide when setting up a 4 x 9 inch promotional rack card, tourism display card, service menu, or #10 business-envelope stuffer for commercial printing.",
+    checks: [
+      "4.0 x 9.0 inch finished rack card TrimBox (1200 x 2700 px @ 300 DPI)",
+      "4.25 x 9.25 inch full-bleed BleedBox (+0.125 in bleed per side = 1275 x 2775 px @ 300 DPI)",
+      "3.75 x 8.75 inch safe zone (0.125 in–0.25 in inset) keeping pricing, QR codes, and phone numbers clear of guillotine drift",
+      "Top 2.0–2.5 inch display-pocket visibility zone for brand logo and primary value proposition",
+      "100% embedded vector fonts and 300 DPI placed raster image floor",
+      "CMYK PDF/X-1a output profile matched to your commercial print shop"
+    ],
+    steps: [
+      "Confirm whether your piece is a flat 4.0 x 9.0 inch single-panel rack card or an 11.0 x 8.5 inch tri-fold brochure (~3.67 x 8.5 in folded) sitting in the same 4-inch literature pocket",
+      "Set full-bleed canvas dimensions to 4.25 x 9.25 inches (1275 x 2775 px at 300 DPI) and extend background photography all the way to the outer bleed edge",
+      "Place your boldest headline and logo within the top 2.25 inches so stacked display pockets do not hide your hook",
+      "Drop your exported PDF into the free in-browser PDF Preflight Inspector on this page to verify BleedBox, TrimBox, and embedded fonts",
+      "If a tri-fold rack brochure, 8.5 x 11 flyer, or 6 x 4 postcard fits your campaign, generate a checked PDF/X-1a proof directly in Trim Proof"
+    ],
+    relatedSlugs: ["tri-fold-brochure-template", "brochure-size-guide", "what-is-bleed-in-printing", "pdf-preflight-checker"],
+    specTable: {
+      caption: "Rack Card & Display-Pocket Format Comparison (300 DPI + 0.125 in Bleed)",
+      headers: ["Print Format", "Finished Trim Size", "Full-Bleed PDF Size", "300 DPI Pixels", "Fits #10 Envelope?", "Trim Proof Support"],
+      rows: [
+        ["Standard Commercial Rack Card", "4.00 x 9.00 in", "4.25 x 9.25 in", "1275 x 2775 px", "Yes (4.125 x 9.5 in #10)", "Inspect PDF on page / vendor template"],
+        ["Compact Rack / Slim Jim Card", "3.50 x 8.50 in", "3.75 x 8.75 in", "1125 x 2625 px", "Yes (generous clearance)", "Inspect PDF on page / vendor template"],
+        ["Tri-Fold Brochure (Folded Rack Fit)", "11.0 x 8.5 in flat (~3.67 x 8.5 folded)", "11.25 x 8.75 in", "3375 x 2625 px", "Yes (standard #10 insert)", "Supported (`brochure` profile)"],
+        ["Half-Page Vertical Handout", "4.25 x 11.00 in", "4.50 x 11.25 in", "1350 x 3375 px", "No (11 in height)", "Inspect PDF on page / vendor template"],
+        ["Direct-Mail Postcard", "6.00 x 4.00 in", "6.25 x 4.25 in", "1875 x 1275 px", "Fits A6 / mailed standalone", "Supported (`postcard` profile)"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why 4 x 9 rack cards double as #10 envelope mail inserts",
+        body:
+          "A standard US #10 business envelope measures 4.125 x 9.5 inches. Because a finished 4.0 x 9.0 inch rack card slides into a #10 envelope without folding—though thick 14 pt or 16 pt cardstock requires verifying automated inserter tolerances—hospitality, healthcare, and home-service brands routinely print one run for both lobby display racks and invoice mailings."
+      },
+      {
+        heading: "Bounded scope: flat 4 x 9 rack cards vs Trim Proof starter formats",
+        body:
+          "Trim Proof does not sell physical printing and currently offers six starter PDF/X-1a generation profiles: business cards (3.5 x 2), postcards (6 x 4), flyers (8.5 x 11), posters (11 x 17), tri-fold brochures (11 x 8.5 flat / ~3.67 x 8.5 folded), and letterhead (8.5 x 11). You can audit any 4 x 9 rack card PDF immediately with the free browser inspector above, or build a rack-ready tri-fold brochure proof in Trim Proof."
+      }
+    ],
+    faq: [
+      {
+        question: "What is the standard rack card size in inches and pixels?",
+        answer: "Standard US rack card trim size is 4 x 9 inches (1200 x 2700 pixels at 300 DPI). With a standard 0.125 inch bleed on every edge, your print-ready PDF should measure 4.25 x 9.25 inches (1275 x 2775 pixels at 300 DPI)."
+      },
+      {
+        question: "Does a 4 x 9 rack card fit in a #10 business envelope?",
+        answer: "Yes, a 4.0 x 9.0 inch card fits physically inside a standard 4.125 x 9.5 inch #10 envelope, though high-speed mechanical mail inserters often prefer slightly narrower inserts (such as 3.875 x 8.875 in or a folded 11 x 8.5 tri-fold brochure at ~3.67 x 8.5 in). Confirm clearance with your mail house before ordering."
+      },
+      {
+        question: "Can I check my 4 x 9 rack card PDF for bleed and embedded fonts here?",
+        answer: "Yes. Drop your exported PDF into the free browser-local PDF Preflight Inspector on this page to verify whether TrimBox, 0.125 in BleedBox, embedded vector fonts, and PDF/X OutputIntent are present without uploading your file to a server."
+      }
+    ]
+  },
+  {
+    slug: "door-hanger-size-and-bleed-guide",
+    title: "Door Hanger Size, Die-Cut Hole & Bleed Guide (300 DPI)",
+    metaDescription:
+      "Standard door hanger sizes (3.5 x 8.5, 4.25 x 11, and 5.5 x 17 in), 0.125 in full-bleed pixel math at 300 DPI, and doorknob die-cut hole safety clearance.",
+    h1: "Door hanger size and bleed guide: dimensions, 300 DPI pixels, and die-cut hole clearance",
+    pageType: "guide",
+    answer:
+      "The two most common US commercial door hanger sizes are 3.5 x 8.5 inches (3.75 x 8.75 in full-bleed / 1125 x 2625 px at 300 DPI) and 4.25 x 11.0 inches (4.50 x 11.25 in full-bleed / 1350 x 3375 px at 300 DPI). In addition to a 0.125 inch outer bleed and 0.125–0.25 inch inner safe margin, door hangers require keeping headlines, logos, and QR codes clear of the top die-cut doorknob hole (typically a 1.25 to 1.50 inch circle centered ~0.75–1.0 inch from the top trim edge with an access slit). Trim Proof does not generate custom die-cut dielines or sell printed door hangers; always align die-cut artwork to your print vendor's exact dieline template and inspect your exported PDF locally with the preflight tool on this page.",
+    keywords: [
+      "door hanger size",
+      "door hanger dimensions",
+      "standard door hanger size",
+      "door hanger template dimensions",
+      "4.25 x 11 door hanger size",
+      "3.5 x 8.5 door hanger bleed"
+    ],
+    intent:
+      "Use this guide when preparing local home-service, real-estate, municipal, or political door hanger PDFs so die-cut doorknob punches and outer guillotines never slice through your headline or phone number.",
+    checks: [
+      "0.125 inch full-bleed extension beyond all four outer trim edges",
+      "Top die-cut knob hole (1.25–1.50 in diameter) + slit + 0.25 in collar kept 100% free of text and logos",
+      "300 DPI effective resolution across background photos (1350 x 3375 px for 4.25 x 11 full-bleed)",
+      "100% embedded vector fonts for street numbers, promo codes, and phone numbers",
+      "Non-printing vendor dieline spot-color layer removed or set to non-printing per shop instructions",
+      "CMYK PDF/X-1a conversion to prevent muddy four-color black body text"
+    ],
+    steps: [
+      "Download the exact die-cut PDF/AI template from the commercial printer producing your door hangers (hole center and slit angles vary by die!)",
+      "Extend background colors 0.125 inches past the outer cut line AND all the way across the doorknob hole so no white ring shows around the punch",
+      "Keep all readable copy below the top ~2.25–2.50 inches (or outside a 0.25 inch safety ring around the vendor's knob circle and slit)",
+      "Delete or hide the vendor's visible template guide layer before exporting your print PDF unless the shop explicitly uses a named spot dieline",
+      "Drop your exported PDF into the free browser PDF Inspector on this page to confirm bleed dimensions, font embedding, and color streams"
+    ],
+    relatedSlugs: ["flyer-size-guide", "eddm-direct-mail-postcard-size-guide", "what-is-bleed-in-printing", "pdf-preflight-checker"],
+    specTable: {
+      caption: "Standard US Door Hanger Dimensions & 300 DPI Bleed Reference",
+      headers: ["Door Hanger Style", "Finished Trim Size", "Full-Bleed PDF Size", "300 DPI Pixels", "Typical Knob Hole Zone", "Common Use Case"],
+      rows: [
+        ["Standard Compact Hanger", "3.50 x 8.50 in", "3.75 x 8.75 in", "1125 x 2625 px", "Top 2.0–2.25 in center", "HVAC, lawn care, hotel DND"],
+        ["Marketing Half-Sheet Hanger", "4.25 x 11.00 in", "4.50 x 11.25 in", "1350 x 3375 px", "Top 2.25–2.50 in center", "Roofing, solar, local campaigns"],
+        ["Narrow Rip-Card Hanger", "3.50 x 11.00 in", "3.75 x 11.25 in", "1125 x 3375 px", "Top 2.25 in + bottom perf", "Coupons / tear-off business card"],
+        ["Jumbo Event / Service Hanger", "5.50 x 17.00 in", "5.75 x 17.25 in", "1725 x 5175 px", "Top 2.50–2.75 in center", "Multi-service menus & maps"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Two classic door hanger prepress mistakes: forgetting hole bleed and leaving the guide line on",
+        body:
+          "First, designers often leave a white circle where the doorknob hole will be punched—if the mechanical die shifts by even 1/16 inch, a crescent of unprinted white cardstock shows around the knob. Always run your background color solidly across the hole area and let the steel rule die punch it out! Second, leaving the printer's cyan/magenta dieline visible on your flattened artwork layer causes the dashed circle and slit line to print literally onto every hanger."
+      },
+      {
+        heading: "When to use a vendor dieline vs Trim Proof's flat flyer and postcard profiles",
+        body:
+          "Because steel-rule doorknob dies differ between trade printers (1.25 in vs 1.5 in hole, angled vs vertical slit, optional bottom perforation), Trim Proof does not guess die-cut coordinates. For flat neighborhood leave-behinds and mailers—such as 8.5 x 11 flyers or 6 x 4 postcards—you can generate a checked PDF/X-1a proof directly in Trim Proof."
+      }
+    ],
+    faq: [
+      {
+        question: "What is the most popular door hanger size?",
+        answer: "3.5 x 8.5 inches and 4.25 x 11 inches are the two industry standards in North America. 3.5 x 8.5 inches is economical for high-volume neighborhood canvassing, while 4.25 x 11 inches (half of an 8.5 x 11 sheet widthwise) provides generous room for service checklists, photos, and offers."
+      },
+      {
+        question: "How big is the hole on a standard door hanger?",
+        answer: "Most commercial steel-rule dies punch a 1.25 inch or 1.50 inch diameter hole positioned roughly 0.5 to 0.75 inches below the top edge, connected to the side or top by a slit. Always use your specific printer's dieline PDF so your headline clears both the hole and slit."
+      },
+      {
+        question: "Does Trim Proof print door hangers or create die-cut templates?",
+        answer: "No. Trim Proof is web software for checked flat PDF/X-1a print proofs across 6 starter formats (flyers, posters, tri-fold brochures, business cards, postcards, and letterhead)—plus the free browser-based PDF Preflight Inspector on this page to audit your exported files."
+      }
+    ]
+  },
+  {
+    slug: "figma-to-cmyk-print-ready-pdf",
+    title: "How to Export Figma to a CMYK Print-Ready PDF (Bleed & PDF/X Guide)",
+    metaDescription:
+      "Why native Figma PDF exports lack CMYK ICC profiles, BleedBox/TrimBox metadata, and embedded fonts—plus exact 72-unit frame math and PDF/X-1a print handoff options.",
+    h1: "Figma to CMYK print-ready PDF: frame math, bleed, fonts, and PDF/X-1a handoff",
+    pageType: "guide",
+    answer:
+      "Figma is a screen-first sRGB vector tool whose native 'Export -> PDF' produces an RGB PDF 1.4/1.7 file without CMYK ICC profiles, without separate /TrimBox and /BleedBox metadata, and often with outlined curves instead of embedded fonts. In Figma, 1 physical inch equals 72 frame units (so a 3.5 x 2.0 in business card with 0.125 in bleed is a 270 x 162 px frame, while embedded photos must be exported/sourced at 4.1667x = 300 DPI). You can drop any Figma PDF into the free in-browser PDF Inspector below to see exactly what boxes and color streams it contains, or generate a native CMYK PDF/X-1a proof with embedded vector fonts directly in Trim Proof.",
+    keywords: [
+      "figma to print ready pdf",
+      "figma cmyk",
+      "figma bleed and crop marks",
+      "figma export pdf for print",
+      "figma business card print",
+      "figma pdf/x-1a",
+      "convert figma pdf to cmyk"
+    ],
+    intent:
+      "Use this technical workflow guide when a product designer or startup founder builds a business card, flyer, poster, or postcard in Figma and the commercial printer asks for CMYK PDF/X-1a with 0.125 in bleed and embedded fonts.",
+    checks: [
+      "Figma frame sized at 72 units per physical inch including +0.125 in bleed per side (+18 units total width and height)",
+      "Placed raster photos sized at >= 300 pixels per printed inch (4.1667x Figma frame units)",
+      "Separate /TrimBox and /BleedBox metadata required by automated commercial print RIPs",
+      "CMYK ICC conversion (US Web Coated SWOP v2, GRACoL2013, or FOGRA39) replacing unprofiled sRGB",
+      "100% pure K black (0/0/0/100) for small body text rather than 4-color converted RGB black",
+      "PDF/X-1a:2001 compliance and embedded vector font verification"
+    ],
+    steps: [
+      "Size your Figma frame in PDF points (inches x 72): e.g., 270 x 162 for a full-bleed 3.75 x 2.25 in business card, or 630 x 810 for an 8.75 x 11.25 in US Letter flyer",
+      "Ensure any raster photo inside the frame has at least inches x 300 real source pixels (e.g., 1125 x 675 px for a full-bleed business card)",
+      "Drop your Figma PDF export into the free browser-local PDF Preflight Inspector on this page to audit its MediaBox, TrimBox, BleedBox, fonts, and RGB streams",
+      "For commercial offset runs demanding PDF/X-1a, CMYK ICC profiles, and explicit TrimBox/BleedBox, convert through desktop prepress software or generate a checked proof in Trim Proof",
+      "Toggle crop marks On for local offset print shops or Off for automated uploaders like VistaPrint and MOO"
+    ],
+    relatedSlugs: ["pdf-preflight-checker", "canva-print-ready-pdf", "rich-black-cmyk-print-guide", "pdfx-1a-generator"],
+    specTable: {
+      caption: "Figma Frame Units (72 pt/in) vs 300 DPI Raster Pixels & Prepress Requirements",
+      headers: ["Print Piece", "Trim Size", "Figma Frame w/ 0.125 in Bleed (72x)", "Required Raster Image Pixels (300 DPI)", "Native Figma PDF Gap"],
+      rows: [
+        ["Business Card", "3.5 x 2.0 in", "270 x 162 units", "1125 x 675 px (4.17x)", "sRGB only, no /TrimBox or /BleedBox"],
+        ["Postcard", "6.0 x 4.0 in", "450 x 306 units", "1875 x 1275 px (4.17x)", "sRGB only, 4-color converted black text"],
+        ["US Letter Flyer / Letterhead", "8.5 x 11.0 in", "630 x 810 units", "2625 x 3375 px (4.17x)", "No PDF/X-1a OutputIntent"],
+        ["Tri-Fold Brochure", "11.0 x 8.5 in", "810 x 630 units", "3375 x 2625 px (4.17x)", "No /TrimBox, manual fold-panel math"],
+        ["Tabloid Poster", "11.0 x 17.0 in", "810 x 1242 units", "3375 x 5175 px (4.17x)", "Heavy outlined vector file size, sRGB"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why '300x' sizing in Figma makes giant 4-foot PDFs!",
+        body:
+          "A frequent Figma-to-print mistake is creating a business card frame at 1125 x 675 'pixels' in Figma and clicking Export PDF. Because PDF treats 1 Figma unit as 1 PDF point (1/72 inch), a 1125 x 675 frame exports as a massive 15.625 x 9.375 inch poster! Keep the Figma frame at 72 units per inch (270 x 162 units for a 3.75 x 2.25 in full-bleed card) while placing high-resolution 1125 x 675 px images inside that 270 x 162 frame."
+      },
+      {
+        heading: "Bounded scope: auditing Figma PDFs vs generating fresh Trim Proof PDF/X-1a files",
+        body:
+          "Trim Proof does not import `.fig` files or repair arbitrary third-party Figma PDFs. Use our free in-browser PDF Preflight Inspector on this page to verify the exact inch dimensions, boxes, fonts, and RGB streams of any Figma export—or use Trim Proof's workspace to compose fresh flyers, posters, tri-fold brochures, business cards, postcards, and letterhead directly into checked CMYK PDF/X-1a packages."
+      }
+    ],
+    faq: [
+      {
+        question: "Does Figma support CMYK or PDF/X-1a natively?",
+        answer: "No. Figma's native canvas and PDF exporter operate in sRGB/Display P3 without CMYK ICC output profiles or PDF/X-1a conformance tags. Commercial offset printers either convert RGB files automatically on their RIP (which can shift saturated colors and turn black body copy into 4-color rich black) or require a true CMYK PDF/X-1a file."
+      },
+      {
+        question: "Why did my Figma PDF export at 15.6 x 9.4 inches instead of 3.5 x 2 inches?",
+        answer: "Figma's PDF exporter maps 1 frame pixel to 1 PDF point (72 points = 1 inch). Typing 300-DPI pixel numbers (1050 x 600 or 1125 x 675) as your frame dimensions makes the physical PDF 4.1667x too large. Divide 300-DPI pixels by 4.1667 (or multiply physical inches by 72) to size Figma frames for PDF export."
+      },
+      {
+        question: "Can I inspect my Figma PDF right here without creating an account?",
+        answer: "Yes. Drop your exported PDF into the free browser-local PDF Preflight Inspector above—it checks physical inch dimensions (catching the 4.17x frame-size bug immediately!), TrimBox/BleedBox tags, fonts, and RGB image streams locally on your device."
+      }
+    ]
+  },
+  {
+    slug: "word-and-powerpoint-to-print-ready-pdf",
+    title: "Word & PowerPoint to Print-Ready PDF Guide (Bleed, Fonts & CMYK)",
+    metaDescription:
+      "How to avoid white borders, missing fonts, 220 PPI downsampled images, and RGB color shifts when saving Microsoft Word or PowerPoint flyers and letterhead to PDF for print.",
+    h1: "Word and PowerPoint to print-ready PDF: fixing bleed, font embedding, and image resolution",
+    pageType: "guide",
+    answer:
+      "Microsoft Word and PowerPoint export screen-oriented RGB PDFs fixed to standard trim dimensions (such as 8.5 x 11.0 inches with zero bleed), compress placed images down to 150–220 PPI by default, and omit /BleedBox, /TrimBox, crop marks, and CMYK PDF/X-1a OutputIntents. To prepare an Office document for commercial printing, you must disable image compression, set a custom page size +0.25 inches wider and taller (e.g., 8.75 x 11.25 in) if background graphics touch the edge, and enable ISO 19005-1 / font embedding—or generate a fresh checked flyer, letterhead, brochure, poster, or business-card PDF/X-1a proof in Trim Proof.",
+    keywords: [
+      "convert word to print ready pdf",
+      "word flyer template print",
+      "powerpoint to print ready pdf",
+      "microsoft word bleed for printing",
+      "embed fonts word pdf",
+      "save word as cmyk pdf"
+    ],
+    intent:
+      "Use this troubleshooting guide when an office manager, marketer, or founder laid out a flyer, letterhead, or handout in Word or PowerPoint and the commercial print shop flagged missing bleed, low-DPI images, or unembedded fonts.",
+    checks: [
+      "Custom page dimensions enlarged by +0.25 in (8.75 x 11.25 in for an 8.5 x 11 flyer) whenever color touches the edge",
+      "Office automatic 220 PPI image downsampling turned OFF ('Do not compress images in file' + High fidelity)",
+      "All used fonts embedded in the exported PDF (note: some cloud/restricted fonts refuse embedding)",
+      "0.25 inch+ safe margin from the finished trim line (0.375 in from the outer 8.75 x 11.25 bleed edge)",
+      "Awareness that Office exports RGB colors rather than profiled CMYK PDF/X-1a",
+      "Local preflight verification via the free browser PDF Inspector on this page"
+    ],
+    steps: [
+      "In Word or PowerPoint, open File -> Options -> Advanced -> Image Size and Quality and check 'Do not compress images in file' with Default resolution set to 'High fidelity'",
+      "If any banner or background reaches the paper edge, set a custom page/slide size of 8.75 x 11.25 inches (for 8.5 x 11 finished trim) and move margins inward by an extra 0.125 inches",
+      "When exporting to PDF, enable 'Bitmap text when fonts may not be embedded' or verify font embedding—avoid proprietary system fonts that block embedding",
+      "Drop your exported PDF into the free browser-local PDF Preflight Inspector on this page to check exact page inches, BleedBox, and unembedded fonts",
+      "When a print shop requires true CMYK PDF/X-1a with exterior crop marks and verified TrimBox/BleedBox, build a fresh proof from your brief in Trim Proof"
+    ],
+    relatedSlugs: ["flyer-pdf-template", "letterhead-pdf-template", "embed-fonts-in-pdf-for-print", "pdf-preflight-checker"],
+    specTable: {
+      caption: "Microsoft Word / PowerPoint PDF Export vs Commercial Print Shop Requirements",
+      headers: ["Print Check", "Default Word / PowerPoint PDF", "Office Workaround", "Trim Proof PDF/X-1a Studio"],
+      rows: [
+        ["Page Bleed (+0.125 in)", "None (8.50 x 11.00 in clip / white border)", "Manual custom 8.75 x 11.25 in page size", "Automatic /TrimBox + /BleedBox metadata"],
+        ["Crop Marks", "Not supported natively", "None (risks shop scaling errors)", "1-click exterior 0.45 pt crop marks On/Off"],
+        ["Image Resolution", "Downsampled to 150–220 PPI by default", "Enable 'Do not compress / High fidelity'", "Enforced >= 300 DPI placed raster gate"],
+        ["Font Embedding", "Partial; restricted fonts silently omitted", "Check font embedding options + inspect", "100% embedded vector fonts verified via pdffonts"],
+        ["Color & Standard", "sRGB only, standard PDF 1.5/1.7", "No native CMYK ICC or PDF/X-1a", "Ghostscript CMYK ICC -> ISO PDF/X-1a:2001"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why desktop-printer Word flyers fail on commercial offset presses",
+        body:
+          "Office printers leave a 0.16–0.25 inch white grip margin around an 8.5 x 11 sheet, whereas commercial print shops print oversized parent sheets and guillotine-cut through ink so color reaches the edge cleanly. When you send an 8.5 x 11 Word PDF without bleed, the shop must either leave a white border, shrink/stretch your page slightly (distorting margins), or reject the file."
+      },
+      {
+        heading: "Bounded scope: inspect existing Office PDFs free or generate fresh proofs",
+        body:
+          "Trim Proof does not accept `.docx` or `.pptx` uploads or repair existing Office PDFs. You can drop any PDF exported from Word or PowerPoint into our free browser-local PDF Inspector above to diagnose dimensions and font embedding immediately, or paste your copy into Trim Proof to generate a checked flyer, letterhead, tri-fold brochure, poster, postcard, or business-card PDF/X-1a proof."
+      }
+    ],
+    faq: [
+      {
+        question: "Can Microsoft Word or PowerPoint export a CMYK PDF/X-1a file?",
+        answer: "Not natively. Word and PowerPoint work in RGB color space and export standard RGB PDFs (or PDF/A archival files), without CMYK ICC OutputIntents or separate /TrimBox and /BleedBox metadata."
+      },
+      {
+        question: "How do I add a 0.125 inch bleed in PowerPoint or Word?",
+        answer: "Because neither app has a dedicated bleed box setting, set a Custom Page/Slide Size that adds 0.25 inches to both width and height (for example, 8.75 x 11.25 inches for an 8.5 x 11 flyer, or 6.25 x 4.25 inches for a 6 x 4 postcard) and keep all text at least 0.375 inches inside the outer canvas edge. Tell your printer the PDF is sized with bleed included and no crop marks."
+      },
+      {
+        question: "How can I check if Word actually embedded my fonts in the PDF?",
+        answer: "Drop your saved PDF into the free Instant PDF Bleed, Box, Font & PDF/X Inspector on this page—it parses the PDF font dictionaries directly in your browser and flags any unembedded font streams immediately."
+      }
+    ]
   }
 ];
+
+const PDF_INSPECTOR_SLUGS = new Set<string>([
+  "pdf-preflight-checker",
+  "what-is-bleed-in-printing",
+  "add-bleed-to-pdf-online",
+  "add-crop-marks-to-pdf",
+  "canva-print-ready-pdf",
+  "canva-cmyk-print-quality",
+  "canva-bleed-and-crop-marks",
+  "figma-to-cmyk-print-ready-pdf",
+  "word-and-powerpoint-to-print-ready-pdf",
+  "embed-fonts-in-pdf-for-print",
+  "print-resolution-300-dpi-guide",
+  "rich-black-cmyk-print-guide",
+  "pdf-to-cmyk-converter",
+  "rgb-to-cmyk-pdf",
+  "pdfx-1a-generator",
+  "pdfx-4-print-ready-pdf",
+  "prepress-checklist",
+  "online-pdf-prepress-tools",
+  "print-ready-pdf-generator",
+  "print-ready-artwork",
+  "vistaprint-and-moo-business-card-size-bleed",
+  "rack-card-size-and-bleed-guide",
+  "door-hanger-size-and-bleed-guide",
+  "eddm-direct-mail-postcard-size-guide"
+]);
+
+export function shouldShowPdfInspector(slug: string): boolean {
+  return PDF_INSPECTOR_SLUGS.has(slug);
+}
+
+export type InferredProductSlug = "business_card" | "flyer" | "poster" | "brochure" | "postcard" | "letterhead";
+
+export function inferProductForToolSlug(slug: string): InferredProductSlug | undefined {
+  if (slug.includes("business-card") || slug.includes("vistaprint")) return "business_card";
+  if (slug.includes("poster")) return "poster";
+  if (slug.includes("brochure")) return "brochure";
+  if (slug.includes("postcard") || slug.includes("eddm")) return "postcard";
+  if (slug.includes("letterhead")) return "letterhead";
+  if (slug.includes("flyer")) return "flyer";
+  return undefined;
+}
 
 export function getToolPage(slug: string) {
   return toolPages.find((page) => page.slug === slug);

@@ -4,7 +4,8 @@ import type { NextConfig } from "next";
 const securityHeaders = [
   {
     key: "Content-Security-Policy",
-    value: "base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+    value:
+      "base-uri 'self'; form-action 'self' https://billing.stripe.com https://checkout.stripe.com; frame-ancestors 'none'; object-src 'none'"
   },
   { key: "Permissions-Policy", value: "camera=(), geolocation=(), microphone=(), payment=(self), usb=()" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
@@ -16,6 +17,7 @@ const securityHeaders = [
 const nextConfig = (phase: string): NextConfig => ({
   output: phase === PHASE_DEVELOPMENT_SERVER ? undefined : "standalone",
   poweredByHeader: false,
+  htmlLimitedBots: /.*/,
   experimental: {
     serverActions: {
       bodySizeLimit: "8mb"

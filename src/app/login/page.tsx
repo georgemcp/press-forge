@@ -11,6 +11,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Sign In",
   description: "Sign in to Trim Proof before running demo proofs or paid PDF/X exports.",
+  alternates: {
+    canonical: "/login"
+  },
   robots: {
     index: false,
     follow: false
@@ -20,6 +23,8 @@ export const metadata: Metadata = {
 interface LoginPageProps {
   searchParams: Promise<{
     next?: string;
+    verified?: string;
+    check_email?: string;
   }>;
 }
 
@@ -61,6 +66,16 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             <h2 className="font-display text-2xl font-bold text-surface-ink">Sign in</h2>
             <p className="mt-1 text-sm leading-6 text-muted">Use the account you created before starting the proof workspace.</p>
           </div>
+          {params.verified === "1" ? (
+            <p className="mb-4 rounded-[8px] border border-success/30 bg-success/10 px-3 py-2.5 text-sm font-semibold text-success">
+              Email verified. Sign in below to enter your Trim Proof workspace.
+            </p>
+          ) : null}
+          {params.check_email === "1" ? (
+            <p className="mb-4 rounded-[8px] border border-brand/30 bg-brand-soft px-3 py-2.5 text-sm font-semibold text-brand">
+              Check your inbox and click the verification link before signing in.
+            </p>
+          ) : null}
           <LoginForm nextPath={nextPath} />
         </section>
       </div>

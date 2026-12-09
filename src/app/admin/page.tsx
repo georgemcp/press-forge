@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Admin Center",
-  description: "Trim Proof business management center for revenue, accounts, subscriptions, usage, and readiness."
+  description: "Trim Proof business management center for revenue, accounts, subscriptions, usage, and readiness.",
+  robots: {
+    index: false,
+    follow: false
+  }
 };
 
 interface AdminPageProps {

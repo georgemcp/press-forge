@@ -70,6 +70,33 @@ async function runOrderWrite(
   return "failed";
 }
 
+function userSubscriptionStatusForStripe(status?: Stripe.Subscription.Status | string | null): "active" | "past_due" | "canceled" {
+  if (status === "active" || status === "trialing") {
+    return "active";
+  }
+  if (status === "past_due" || status === "unpaid") {
+    return "past_due";
+  }
+  return "canceled";
+}
+
+async function syncUserSubscriptionStatusByCustomer(
+  supabase: SupabaseClient,
+  customerId: string | undefined,
+  status: "active" | "past_due" | "canceled"
+) {
+  if (!customerId) {
+    return;
+  }
+  const { error } = await supabase
+    .from("users")
+    .update({ subscription_status: status })
+    .eq("stripe_customer_id", customerId);
+  if (error) {
+    throw new Error(error.message);
+  }
+}
+
 async function handleLifecycleEvent(supabase: SupabaseClient, event: Stripe.Event) {
   if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
     const session = event.data.object;
@@ -85,16 +112,20 @@ async function handleLifecycleEvent(supabase: SupabaseClient, event: Stripe.Even
     const subscriptionId = invoiceSubscriptionId(invoice);
     if (subscriptionId) {
       await updateExportOrdersBySubscriptionId(supabase, subscriptionId, "paid", { reactivate: true });
+      await syncUserSubscriptionStatusByCustomer(supabase, stripeObjectId(invoice.customer), "active");
     }
   } else if (event.type === "invoice.payment_failed") {
     const invoice = event.data.object;
     const subscriptionId = invoiceSubscriptionId(invoice);
     if (subscriptionId) {
       await updateExportOrdersBySubscriptionId(supabase, subscriptionId, "expired");
+      await syncUserSubscriptionStatusByCustomer(supabase, stripeObjectId(invoice.customer), "past_due");
     }
   } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const subscription = event.data.object;
     await updateExportOrdersBySubscriptionId(supabase, subscription.id, exportOrderStatusForSubscription(subscription.status));
+    const targetUserStatus = event.type === "customer.subscription.deleted" ? "canceled" : userSubscriptionStatusForStripe(subscription.status);
+    await syncUserSubscriptionStatusByCustomer(supabase, stripeObjectId(subscription.customer), targetUserStatus);
   }
 }
 
@@ -171,6 +202,7 @@ export async function POST(request: Request) {
             checkout_mode: session.mode,
             session_id: numericSessionId(session.metadata?.ga_session_id),
             page_path: session.metadata?.page_path,
+            traffic_origin: session.metadata?.traffic_origin,
             items: [
               {
                 item_id: entitlement === "subscription" ? "trimproof_pro_monthly" : "trimproof_export_credit",

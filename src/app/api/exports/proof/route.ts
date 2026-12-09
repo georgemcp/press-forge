@@ -33,14 +33,15 @@ const proofRequestSchema = z.object({
   analytics: z.object({
     gaClientId: z.string().max(120).optional(),
     gaSessionId: z.string().max(120).optional(),
-    pagePath: z.string().max(240).optional()
+    pagePath: z.string().max(240).optional(),
+    trafficSource: z.string().max(80).optional()
   }).optional()
 });
 
 export async function POST(request: Request) {
   const account = await getAccountSessionFromCookies();
   if (!account) {
-    return NextResponse.json({ error: "Create an account before generating a Press Forge demo or export." }, { status: 401 });
+    return NextResponse.json({ error: "Create an account before generating a Trim Proof demo or export." }, { status: 401 });
   }
 
   const rateLimit = checkRateLimit({
@@ -209,6 +210,7 @@ export async function POST(request: Request) {
           production_download_locked: !manifest.canDownloadProductionFiles,
           entitlement: paidSession?.entitlement ?? "dummy",
           page_path: payload.analytics?.pagePath,
+          traffic_origin: payload.analytics?.trafficSource,
           session_id: numericSessionId(payload.analytics?.gaSessionId)
         }
       }).catch(() => ({
@@ -218,7 +220,7 @@ export async function POST(request: Request) {
         reason: "Server analytics request failed."
       }));
       if (analytics.status === "failed") {
-        console.error("Press Forge server analytics event failed", {
+        console.error("Trim Proof server analytics event failed", {
           event: "proof_export_completed",
           provider: analytics.provider,
           reason: analytics.reason

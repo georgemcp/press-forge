@@ -14,6 +14,7 @@ describe("SEO sitemap", () => {
     expect(urls).toContain(`${origin}/tools`);
     expect(urls).toContain(`${origin}/pricing`);
     expect(urls).toContain(`${origin}/privacy`);
+    expect(urls).toContain(`${origin}/terms`);
     expect(urls).not.toContain(`${origin}/signup`);
     expect(urls).not.toContain(`${origin}/app`);
 

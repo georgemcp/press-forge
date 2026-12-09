@@ -29,9 +29,20 @@ import {
 } from "lucide-react";
 import { PRINT_PROFILES, PRODUCT_PROFILES, type PrintProfileId, type ProductType } from "@/lib/print/constants";
 import type { LayoutSpec } from "@/lib/print/layout-spec";
-import type { PreflightReport } from "@/lib/print/preflight";
 import type { BriefEnhancementResult } from "@/lib/ai/brief-enhancer";
-import { trackEvent } from "@/lib/analytics/events";
+import {
+  workspaceReducer,
+  type ChatMessage,
+  type CheckoutMode,
+  type DesignVariation,
+  type PaidSession,
+  type PdfxLevel,
+  type ProofApiResponse,
+  type SavedDesignSummary,
+  type UploadedFile,
+  type WorkspaceMode
+} from "@/lib/print/workspace-state";
+import { trackEvent, trackEventAndFlush } from "@/lib/analytics/events";
 import { getAnalyticsAttribution } from "@/lib/analytics/attribution";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
@@ -40,206 +51,9 @@ interface PressForgeWorkspaceProps {
   accountEmail: string;
   checkoutSessionId?: string;
   checkoutState?: string;
+  initialBrief?: string;
   initialSpec: LayoutSpec;
   initialMode?: WorkspaceMode;
-}
-
-interface ProofApiResponse {
-  mode: WorkspaceMode;
-  report: PreflightReport;
-  productionDownloadLocked?: boolean;
-  demoArtWatermarked?: boolean;
-  downloadUrl?: string;
-  sourceUrl?: string;
-  svgUrl?: string;
-  reportUrl?: string;
-  previewUrl?: string;
-  assetUrls?: Array<{
-    slotId: string;
-    provider: "openai" | "gemini" | "recraft" | "deterministic";
-    url: string;
-    previewUrl?: string;
-    effectiveDpi: number;
-  }>;
-  analytics?: {
-    status: "sent" | "skipped" | "failed";
-    configured: boolean;
-    provider: "ga4_measurement_protocol";
-    reason?: string;
-  };
-}
-
-
-interface UploadedFile {
-  id: string;
-  name: string;
-  url: string;
-  size: number;
-  contentType: string;
-  createdAt?: string;
-}
-
-interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
-}
-
-interface DesignVariation {
-  id: string;
-  layoutSpec: LayoutSpec;
-  designRationale: string;
-  iteration: number;
-  proof?: ProofApiResponse;
-}
-
-type CheckoutMode = "payment" | "subscription";
-type WorkspaceMode = "dummy" | "advanced";
-type PdfxLevel = LayoutSpec["pdfxLevel"];
-type LeftPanelTab = "brief" | "uploads" | "specs";
-
-interface PaidSession {
-  id: string;
-  entitlement: "export_credit" | "subscription";
-}
-
-interface WorkspaceState {
-  mode: WorkspaceMode;
-  brief: string;
-  enhancedBrief: BriefEnhancementResult | null;
-  productType: ProductType;
-  printProfile: PrintProfileId;
-  pdfxLevel: PdfxLevel;
-  cropMarks: boolean;
-  spec: LayoutSpec;
-  proof: ProofApiResponse | undefined;
-  error: string | undefined;
-  checkoutPending: CheckoutMode | undefined;
-  accessPending: boolean;
-  portalPending: boolean;
-  accessMessage: string | undefined;
-  paidSession: PaidSession | undefined;
-  sessionPending: boolean;
-  isPending: boolean;
-  isEnhancing: boolean;
-  isGenerating: boolean;
-  uploadedFiles: UploadedFile[];
-  designVariations: DesignVariation[];
-  chatMessages: ChatMessage[];
-  activeVariationId: string | null;
-  designRationale: string | null;
-  leftPanelTab: LeftPanelTab;
-  enhanceError: string | null;
-  chatError: string | null;
-  isChatPending: boolean;
-  savedDesigns: SavedDesignSummary[];
-  currentDesignId: string | null;
-  isSaving: boolean;
-  isLoadingDesigns: boolean;
-  saveMessage: string | null;
-}
-
-interface SavedDesignSummary {
-  id: string;
-  name: string;
-  productType: string;
-  updatedAt: string;
-}
-
-type WorkspaceAction =
-  | { type: "SET_MODE"; mode: WorkspaceMode }
-  | { type: "SET_BRIEF"; brief: string }
-  | { type: "SET_ENHANCED_BRIEF"; enhancedBrief: BriefEnhancementResult }
-  | { type: "SET_PRODUCT_TYPE"; productType: ProductType }
-  | { type: "SET_PRINT_PROFILE"; printProfile: PrintProfileId }
-  | { type: "SET_PDFX_LEVEL"; pdfxLevel: PdfxLevel }
-  | { type: "SET_CROP_MARKS"; cropMarks: boolean }
-  | { type: "SET_SPEC"; spec: LayoutSpec }
-  | { type: "SET_PROOF"; proof: ProofApiResponse | undefined }
-  | { type: "SET_ERROR"; error: string | undefined }
-  | { type: "SET_CHECKOUT_PENDING"; checkoutPending: CheckoutMode | undefined }
-  | { type: "SET_ACCESS_PENDING"; accessPending: boolean }
-  | { type: "SET_PORTAL_PENDING"; portalPending: boolean }
-  | { type: "SET_ACCESS_MESSAGE"; accessMessage: string | undefined }
-  | { type: "SET_PAID_SESSION"; paidSession: PaidSession | undefined }
-  | { type: "SET_SESSION_PENDING"; sessionPending: boolean }
-  | { type: "SET_IS_PENDING"; isPending: boolean }
-  | { type: "SET_IS_ENHANCING"; isEnhancing: boolean }
-  | { type: "SET_IS_GENERATING"; isGenerating: boolean }
-  | { type: "ADD_UPLOADED_FILE"; file: UploadedFile }
-  | { type: "REMOVE_UPLOADED_FILE"; fileId: string }
-  | { type: "SET_UPLOADED_FILES"; files: UploadedFile[] }
-  | { type: "ADD_DESIGN_VARIATION"; variation: DesignVariation }
-  | { type: "SET_DESIGN_VARIATIONS"; variations: DesignVariation[] }
-  | { type: "ADD_CHAT_MESSAGE"; message: ChatMessage }
-  | { type: "SET_CHAT_MESSAGES"; messages: ChatMessage[] }
-  | { type: "SET_ACTIVE_VARIATION"; variationId: string | null }
-  | { type: "SET_DESIGN_RATIONALE"; rationale: string | null }
-  | { type: "SET_LEFT_PANEL_TAB"; tab: LeftPanelTab }
-  | { type: "SET_ENHANCE_ERROR"; error: string | null }
-  | { type: "SET_CHAT_ERROR"; error: string | null }
-  | { type: "SET_IS_CHAT_PENDING"; isChatPending: boolean }
-  | { type: "UPDATE_VARIATION_PROOF"; variationId: string; proof: ProofApiResponse }
-  | { type: "SET_SAVED_DESIGNS"; designs: SavedDesignSummary[] }
-  | { type: "SET_CURRENT_DESIGN_ID"; id: string | null }
-  | { type: "SET_IS_SAVING"; isSaving: boolean }
-  | { type: "SET_IS_LOADING_DESIGNS"; isLoading: boolean }
-  | { type: "SET_SAVE_MESSAGE"; message: string | null };
-
-function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
-  switch (action.type) {
-    case "SET_MODE": return { ...state, mode: action.mode };
-    case "SET_BRIEF": return { ...state, brief: action.brief };
-    case "SET_ENHANCED_BRIEF": return { ...state, enhancedBrief: action.enhancedBrief };
-    case "SET_PRODUCT_TYPE": return { ...state, productType: action.productType };
-    case "SET_PRINT_PROFILE": return { ...state, printProfile: action.printProfile };
-    case "SET_PDFX_LEVEL": return { ...state, pdfxLevel: action.pdfxLevel };
-    case "SET_CROP_MARKS": return { ...state, cropMarks: action.cropMarks };
-    case "SET_SPEC": return { ...state, spec: action.spec, proof: undefined };
-    case "SET_PROOF": return { ...state, proof: action.proof };
-    case "SET_ERROR": return { ...state, error: action.error };
-    case "SET_CHECKOUT_PENDING": return { ...state, checkoutPending: action.checkoutPending };
-    case "SET_ACCESS_PENDING": return { ...state, accessPending: action.accessPending };
-    case "SET_PORTAL_PENDING": return { ...state, portalPending: action.portalPending };
-    case "SET_ACCESS_MESSAGE": return { ...state, accessMessage: action.accessMessage };
-    case "SET_PAID_SESSION": return { ...state, paidSession: action.paidSession };
-    case "SET_SESSION_PENDING": return { ...state, sessionPending: action.sessionPending };
-    case "SET_IS_PENDING": return { ...state, isPending: action.isPending };
-    case "SET_IS_ENHANCING": return { ...state, isEnhancing: action.isEnhancing };
-    case "SET_IS_GENERATING": return { ...state, isGenerating: action.isGenerating };
-    case "ADD_UPLOADED_FILE": return { ...state, uploadedFiles: [...state.uploadedFiles, action.file] };
-    case "REMOVE_UPLOADED_FILE": return { ...state, uploadedFiles: state.uploadedFiles.filter(f => f.id !== action.fileId) };
-    case "SET_UPLOADED_FILES": return { ...state, uploadedFiles: action.files };
-    case "ADD_DESIGN_VARIATION": return { ...state, designVariations: [...state.designVariations, action.variation] };
-    case "SET_DESIGN_VARIATIONS": return { ...state, designVariations: action.variations };
-    case "ADD_CHAT_MESSAGE": return { ...state, chatMessages: [...state.chatMessages, action.message] };
-    case "SET_CHAT_MESSAGES": return { ...state, chatMessages: action.messages };
-    case "SET_ACTIVE_VARIATION": return { ...state, activeVariationId: action.variationId };
-    case "SET_DESIGN_RATIONALE": return { ...state, designRationale: action.rationale };
-    case "SET_LEFT_PANEL_TAB": return { ...state, leftPanelTab: action.tab };
-    case "SET_ENHANCE_ERROR": return { ...state, enhanceError: action.error };
-    case "SET_CHAT_ERROR": return { ...state, chatError: action.error };
-    case "SET_IS_CHAT_PENDING": return { ...state, isChatPending: action.isChatPending };
-    case "UPDATE_VARIATION_PROOF":
-      return {
-        ...state,
-        designVariations: state.designVariations.map(v =>
-          v.id === action.variationId ? { ...v, proof: action.proof } : v
-        ),
-        proof: action.proof,
-      };
-    case "SET_SAVED_DESIGNS":
-      return { ...state, savedDesigns: action.designs };
-    case "SET_CURRENT_DESIGN_ID":
-      return { ...state, currentDesignId: action.id };
-    case "SET_IS_SAVING":
-      return { ...state, isSaving: action.isSaving };
-    case "SET_IS_LOADING_DESIGNS":
-      return { ...state, isLoadingDesigns: action.isLoading };
-    case "SET_SAVE_MESSAGE":
-      return { ...state, saveMessage: action.message };
-    default:
-      return state;
-  }
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -248,12 +62,13 @@ export function PressForgeWorkspace({
   accountEmail,
   checkoutSessionId,
   checkoutState,
+  initialBrief,
   initialMode = "dummy",
   initialSpec,
 }: PressForgeWorkspaceProps) {
   const [state, dispatch] = useReducer(workspaceReducer, {
     mode: initialMode,
-    brief: "Create a premium business card for a modern tech startup. Clean, minimalist design with bold typography.",
+    brief: initialBrief ?? "Create a premium business card for a modern tech startup. Clean, minimalist design with bold typography.",
     enhancedBrief: null,
     productType: initialSpec.productType,
     printProfile: initialSpec.printProfile,
@@ -392,13 +207,14 @@ export function PressForgeWorkspace({
       const res = await fetch(`/api/designs?id=${encodeURIComponent(designId)}`);
       const data = await res.json() as { design?: { layoutSpec: LayoutSpec; brief: string; enhancedBrief: BriefEnhancementResult | null; designRationale: string | null; productType: string; referenceImageUrls: string[] }; error?: string };
       if (data.design) {
-        dispatch({ type: "SET_SPEC", spec: data.design.layoutSpec });
-        dispatch({ type: "SET_BRIEF", brief: data.design.brief || state.brief });
-        if (data.design.enhancedBrief) dispatch({ type: "SET_ENHANCED_BRIEF", enhancedBrief: data.design.enhancedBrief });
-        if (data.design.designRationale) dispatch({ type: "SET_DESIGN_RATIONALE", rationale: data.design.designRationale });
-        dispatch({ type: "SET_PRODUCT_TYPE", productType: (data.design.productType as ProductType) || state.productType });
-        dispatch({ type: "SET_CURRENT_DESIGN_ID", id: designId });
-        dispatch({ type: "SET_SAVE_MESSAGE", message: "Design loaded." });
+        dispatch({
+          type: "LOAD_SAVED_DESIGN",
+          id: designId,
+          spec: data.design.layoutSpec,
+          brief: data.design.brief || state.brief,
+          enhancedBrief: data.design.enhancedBrief ?? null,
+          designRationale: data.design.designRationale ?? null
+        });
         trackEvent("design_generation_completed", { action: "load" });
       } else {
         dispatch({ type: "SET_ERROR", error: data.error || "Failed to load design." });
@@ -591,7 +407,11 @@ export function PressForgeWorkspace({
         dispatch({ type: "SET_PAID_SESSION", paidSession: undefined });
       }
 
-      trackEvent("proof_export_completed", { mode: state.mode, status: payload.report.status });
+      trackEvent(
+        "proof_export_completed",
+        { mode: state.mode, status: payload.report.status, product_type: spec.productType },
+        { skipGtag: payload.analytics?.status === "sent" }
+      );
     } catch (error) {
       dispatch({ type: "SET_ERROR", error: error instanceof Error ? error.message : "Proof generation failed." });
     } finally {
@@ -717,18 +537,18 @@ export function PressForgeWorkspace({
     dispatch({ type: "SET_ERROR", error: undefined });
     dispatch({ type: "SET_ACCESS_MESSAGE", accessMessage: undefined });
     dispatch({ type: "SET_CHECKOUT_PENDING", checkoutPending: mode });
-    trackEvent("checkout_started", { mode });
     try {
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ mode, email: accountEmail.toLowerCase(), analytics: getAnalyticsAttribution() }),
       });
-      const payload = await response.json().catch(() => undefined) as { url?: string; error?: string } | undefined;
+      const payload = await response.json().catch(() => undefined) as { url?: string; error?: string; analytics?: { status?: string } } | undefined;
       if (!response.ok || !payload?.url) {
         dispatch({ type: "SET_ERROR", error: payload?.error ?? "Stripe checkout could not start." });
         return;
       }
+      await trackEventAndFlush("checkout_started", { mode }, { skipGtag: payload.analytics?.status === "sent" });
       window.location.href = payload.url;
     } finally {
       dispatch({ type: "SET_CHECKOUT_PENDING", checkoutPending: undefined });
@@ -779,6 +599,7 @@ export function PressForgeWorkspace({
         dispatch({ type: "SET_ERROR", error: payload?.error ?? "Subscription management could not start." });
         return;
       }
+      await trackEventAndFlush("subscription_portal_started", { entitlement: "subscription" });
       window.location.href = payload.url;
     } finally {
       dispatch({ type: "SET_PORTAL_PENDING", portalPending: false });
@@ -796,22 +617,39 @@ export function PressForgeWorkspace({
       <div className="mx-auto flex min-h-[calc(100vh-1rem)] max-w-[1600px] flex-col overflow-hidden rounded-[8px] border border-border bg-surface shadow-[0_20px_70px_oklch(0.18_0.02_252_/_0.12)] xl:h-full">
         {/* Header */}
         <header className="flex min-h-14 shrink-0 flex-col gap-2 border-b border-border bg-surface px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
+          <Link className="flex items-center gap-3" href="/">
             <div className="grid h-9 w-9 place-items-center rounded-[8px] bg-surface-ink text-white">
               <Box aria-hidden className="h-4 w-4" />
             </div>
             <div>
               <h1 className="font-display text-lg font-bold text-surface-ink">Trim Proof</h1>
-              <p className="text-xs font-medium text-muted">AI-powered print design studio</p>
+              <p className="text-xs font-medium text-muted">Print-ready PDF/X preflight studio</p>
             </div>
-          </div>
+          </Link>
           <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted sm:gap-3">
-            <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">GPT Image 2</span>
-            <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">Nano Banana Pro</span>
+            <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">{PRODUCT_PROFILES[state.productType].label}</span>
+            <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">Vector Text</span>
             <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">{state.spec.pdfxLevel}</span>
+            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/tools">
+              Print guides
+            </Link>
             <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/privacy">
               Privacy
             </Link>
+            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/terms">
+              Terms
+            </Link>
+            <button
+              className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink"
+              type="button"
+              onClick={() => {
+                void fetch("/api/auth/logout", { method: "POST" }).finally(() => {
+                  window.location.assign("/");
+                });
+              }}
+            >
+              Sign out
+            </button>
           </div>
         </header>
 
@@ -819,8 +657,13 @@ export function PressForgeWorkspace({
         {state.error ? (
           <div className="shrink-0 border-b border-danger/30 bg-danger/10 px-4 py-2 text-sm font-semibold text-danger flex items-center justify-between">
             <span>{state.error}</span>
-            <button onClick={() => dispatch({ type: "SET_ERROR", error: undefined })} className="text-danger/70 hover:text-danger">
-              <X className="h-4 w-4" />
+            <button
+              aria-label="Dismiss error"
+              className="rounded-[4px] p-1 text-danger hover:bg-danger/15"
+              onClick={() => dispatch({ type: "SET_ERROR", error: undefined })}
+              type="button"
+            >
+              <X aria-hidden className="h-4 w-4" />
             </button>
           </div>
         ) : null}
@@ -832,7 +675,7 @@ export function PressForgeWorkspace({
         {/* Main content */}
         <div className="flex min-h-0 flex-1 flex-col overflow-visible xl:flex-row xl:overflow-hidden">
           {/* LEFT PANEL: Brief Studio + Uploads + Specs */}
-          <aside className="flex w-full shrink-0 flex-col overflow-hidden bg-surface-strong/75 xl:w-[340px]">
+          <aside aria-label="Brief, uploads, and print specifications" className="flex w-full shrink-0 flex-col overflow-hidden bg-surface-strong/75 xl:w-[340px]">
             {/* Tabs */}
             <div className="flex shrink-0 border-b border-border">
               {([
@@ -842,14 +685,16 @@ export function PressForgeWorkspace({
               ] as const).map(([tab, label, Icon]) => (
                 <button
                   key={tab}
+                  aria-pressed={state.leftPanelTab === tab}
                   className={`flex flex-1 items-center justify-center gap-1.5 px-3 py-2.5 text-xs font-semibold transition ${
                     state.leftPanelTab === tab
-                      ? "border-b-2 border-accent text-accent bg-accent/5"
+                      ? "border-b-2 border-accent bg-surface text-accent"
                       : "text-muted hover:text-surface-ink"
                   }`}
                   onClick={() => dispatch({ type: "SET_LEFT_PANEL_TAB", tab })}
+                  type="button"
                 >
-                  <Icon className="h-3.5 w-3.5" />
+                  <Icon aria-hidden className="h-3.5 w-3.5" />
                   {label}
                 </button>
               ))}
@@ -861,8 +706,11 @@ export function PressForgeWorkspace({
                 <div className="space-y-3 p-3">
                   {/* Brief textarea */}
                   <div>
-                    <label className="text-xs font-semibold uppercase text-muted">Design Brief</label>
+                    <label className="text-xs font-semibold uppercase text-muted" htmlFor="workspace-design-brief">
+                      Design Brief
+                    </label>
                     <textarea
+                      id="workspace-design-brief"
                       value={state.brief}
                       onChange={(e) => dispatch({ type: "SET_BRIEF", brief: e.target.value })}
                       className="mt-1 h-[clamp(5rem,14vh,7rem)] w-full resize-none rounded-[8px] border border-border bg-surface p-3 text-sm leading-5 text-surface-ink shadow-sm focus:border-accent focus:outline-none"
@@ -875,11 +723,12 @@ export function PressForgeWorkspace({
                     className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] bg-accent px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
                     disabled={state.isEnhancing || state.brief.trim().length < 3}
                     onClick={handleEnhanceBrief}
+                    type="button"
                   >
                     {state.isEnhancing ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                     ) : (
-                      <Wand2 className="h-4 w-4" />
+                      <Wand2 aria-hidden className="h-4 w-4" />
                     )}
                     {state.isEnhancing ? "Enhancing..." : "Enhance with AI"}
                   </button>
@@ -890,10 +739,10 @@ export function PressForgeWorkspace({
 
                   {/* Enhanced brief results */}
                   {state.enhancedBrief ? (
-                    <div className="space-y-3 rounded-[8px] border border-accent/30 bg-accent/5 p-3">
+                    <div className="space-y-3 rounded-[8px] border border-accent/30 bg-surface p-3">
                       <div className="flex items-center gap-2">
-                        <Lightbulb className="h-4 w-4 text-accent" />
-                        <h3 className="font-display text-sm font-semibold text-accent">AI Enhancement</h3>
+                        <Lightbulb aria-hidden className="h-4 w-4 text-accent" />
+                        <h2 className="font-display text-sm font-semibold text-accent">AI Enhancement</h2>
                       </div>
 
                       <div className="space-y-2 text-xs">
@@ -941,11 +790,12 @@ export function PressForgeWorkspace({
                       className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
                       disabled={state.isGenerating}
                       onClick={handleGenerateDesign}
+                      type="button"
                     >
                       {state.isGenerating ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                       ) : (
-                        <Play className="h-4 w-4" />
+                        <Play aria-hidden className="h-4 w-4" />
                       )}
                       {state.isGenerating ? "Generating..." : "Generate Design"}
                     </button>
@@ -956,7 +806,7 @@ export function PressForgeWorkspace({
               {state.leftPanelTab === "uploads" && (
                 <div className="space-y-3 p-3">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-display text-sm font-semibold text-surface-ink">Reference Images</h3>
+                    <h2 className="font-display text-sm font-semibold text-surface-ink">Reference Images</h2>
                     <span className="text-xs text-muted">{state.uploadedFiles.length} files</span>
                   </div>
                   <p className="text-xs text-muted">Upload logos, brand assets, or inspiration images. The AI will use these to inform the design.</p>
@@ -965,11 +815,13 @@ export function PressForgeWorkspace({
                   <button
                     className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-2 border-dashed border-border bg-surface px-4 text-sm font-semibold text-muted transition hover:border-accent hover:text-accent"
                     onClick={() => fileInputRef.current?.click()}
+                    type="button"
                   >
-                    <Upload className="h-4 w-4" />
+                    <Upload aria-hidden className="h-4 w-4" />
                     Upload Image
                   </button>
                   <input
+                    aria-label="Upload reference image"
                     ref={fileInputRef}
                     className="hidden"
                     type="file"
@@ -1001,17 +853,19 @@ export function PressForgeWorkspace({
                             <div className="text-[10px] text-muted">{(file.size / 1024).toFixed(0)} KB</div>
                           </div>
                           <button
+                            aria-label={`Delete ${file.name}`}
                             className="shrink-0 rounded-[4px] p-1 text-muted hover:bg-danger/10 hover:text-danger"
                             onClick={() => handleDeleteUpload(file.id)}
+                            type="button"
                           >
-                            <Trash2 className="h-3.5 w-3.5" />
+                            <Trash2 aria-hidden className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       ))}
                     </div>
                   ) : (
                     <div className="rounded-[8px] border border-border bg-surface p-6 text-center">
-                      <ImagePlus className="mx-auto h-8 w-8 text-muted/40" />
+                      <ImagePlus aria-hidden className="mx-auto h-8 w-8 text-muted/40" />
                       <p className="mt-2 text-xs text-muted">No images uploaded yet</p>
                     </div>
                   )}
@@ -1022,15 +876,19 @@ export function PressForgeWorkspace({
                 <div className="space-y-3 p-3">
                   {/* Product type */}
                   <div>
-                    <label className="text-xs font-semibold uppercase text-muted">Product</label>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div id="workspace-product-heading" className="text-xs font-semibold uppercase text-muted">
+                      Product
+                    </div>
+                    <div aria-labelledby="workspace-product-heading" className="mt-2 grid grid-cols-2 gap-2" role="group">
                       {(Object.keys(PRODUCT_PROFILES) as ProductType[]).map((product) => (
                         <button
                           key={product}
+                          aria-pressed={state.productType === product}
                           className={`rounded-[8px] border px-3 py-1.5 text-left text-xs font-semibold ${
                             state.productType === product ? "border-brand bg-brand-soft text-brand" : "border-border bg-surface text-muted"
                           }`}
                           onClick={() => dispatch({ type: "SET_PRODUCT_TYPE", productType: product })}
+                          type="button"
                         >
                           {PRODUCT_PROFILES[product].label}
                         </button>
@@ -1040,15 +898,19 @@ export function PressForgeWorkspace({
 
                   {/* Proof mode */}
                   <div>
-                    <label className="text-xs font-semibold uppercase text-muted">Proof mode</label>
-                    <div className="mt-2 grid grid-cols-2 gap-2">
+                    <div id="workspace-proof-mode-heading" className="text-xs font-semibold uppercase text-muted">
+                      Proof mode
+                    </div>
+                    <div aria-labelledby="workspace-proof-mode-heading" className="mt-2 grid grid-cols-2 gap-2" role="group">
                       {(["dummy", "advanced"] as const).map((mode) => (
                         <button
                           key={mode}
+                          aria-pressed={state.mode === mode}
                           className={`rounded-[8px] border px-3 py-1.5 text-left text-xs font-semibold ${
-                            state.mode === mode ? "border-accent bg-accent/10 text-accent" : "border-border bg-surface text-muted"
+                            state.mode === mode ? "border-accent bg-surface text-accent" : "border-border bg-surface text-muted"
                           }`}
                           onClick={() => dispatch({ type: "SET_MODE", mode })}
+                          type="button"
                         >
                           {mode === "dummy" ? "Dummy proof" : "Advanced"}
                         </button>
@@ -1059,10 +921,13 @@ export function PressForgeWorkspace({
                   {/* Advanced settings */}
                   {state.mode === "advanced" ? (
                     <div className="rounded-[8px] border border-brand/30 bg-brand-soft/60 p-3 space-y-2">
-                      <h3 className="font-display text-sm font-semibold text-brand">Advanced export</h3>
+                      <h2 className="font-display text-sm font-semibold text-brand">Advanced export</h2>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted">PDF/X target</label>
+                        <label className="text-xs font-semibold uppercase text-muted" htmlFor="workspace-pdfx-target">
+                          PDF/X target
+                        </label>
                         <select
+                          id="workspace-pdfx-target"
                           className="mt-1 h-8 w-full rounded-[8px] border border-border bg-surface px-2 text-xs font-semibold text-surface-ink"
                           value={state.pdfxLevel}
                           onChange={(e) => dispatch({ type: "SET_PDFX_LEVEL", pdfxLevel: e.target.value as PdfxLevel })}
@@ -1071,8 +936,11 @@ export function PressForgeWorkspace({
                         </select>
                       </div>
                       <div>
-                        <label className="text-xs font-semibold uppercase text-muted">Output profile</label>
+                        <label className="text-xs font-semibold uppercase text-muted" htmlFor="workspace-output-profile">
+                          Output profile
+                        </label>
                         <select
+                          id="workspace-output-profile"
                           className="mt-1 h-8 w-full rounded-[8px] border border-border bg-surface px-2 text-xs font-semibold text-surface-ink"
                           value={state.printProfile}
                           onChange={(e) => dispatch({ type: "SET_PRINT_PROFILE", printProfile: e.target.value as PrintProfileId })}
@@ -1085,9 +953,10 @@ export function PressForgeWorkspace({
                       <button
                         aria-pressed={state.cropMarks}
                         className={`flex h-8 w-full items-center justify-between rounded-[8px] border px-3 text-xs font-semibold ${
-                          state.cropMarks ? "border-success bg-success/10 text-success" : "border-border bg-surface text-muted"
+                          state.cropMarks ? "border-success bg-surface text-success" : "border-border bg-surface text-muted"
                         }`}
                         onClick={() => dispatch({ type: "SET_CROP_MARKS", cropMarks: !state.cropMarks })}
+                        type="button"
                       >
                         <span>Crop marks</span>
                         <span>{state.cropMarks ? "On" : "Off"}</span>
@@ -1097,7 +966,7 @@ export function PressForgeWorkspace({
 
                   {/* Current layout summary */}
                   <div className="rounded-[8px] border border-border bg-surface p-2.5">
-                    <h3 className="mb-2 font-display text-sm font-semibold">Layout Spec</h3>
+                    <h2 className="mb-2 font-display text-sm font-semibold text-surface-ink">Layout Spec</h2>
                     <div className="space-y-1.5 text-xs">
                       <div className="flex justify-between">
                         <span className="text-muted">Text blocks</span>
@@ -1128,21 +997,21 @@ export function PressForgeWorkspace({
           />
 
           {/* RIGHT PANEL: AI Chat + Export */}
-          <aside className="flex w-full shrink-0 flex-col overflow-hidden bg-surface-strong/75 xl:w-[380px]">
+          <aside aria-label="Design chat, preflight export, and billing" className="flex w-full shrink-0 flex-col overflow-hidden bg-surface-strong/75 xl:w-[380px]">
             {/* Design Variations */}
             {state.designVariations.length > 0 ? (
               <div className="shrink-0 border-b border-border p-3">
-                <h3 className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-surface-ink">
-                  <Palette className="h-4 w-4 text-accent" />
+                <h2 className="mb-2 flex items-center gap-2 font-display text-sm font-semibold text-surface-ink">
+                  <Palette aria-hidden className="h-4 w-4 text-accent" />
                   Designs ({state.designVariations.length})
-                </h3>
+                </h2>
                 <div className="flex gap-2 overflow-x-auto">
                   {state.designVariations.map((v) => (
                     <button
                       key={v.id}
                       className={`shrink-0 rounded-[8px] border px-3 py-1.5 text-xs font-semibold transition ${
                         state.activeVariationId === v.id
-                          ? "border-accent bg-accent/10 text-accent"
+                          ? "border-accent bg-surface text-accent"
                           : "border-border bg-surface text-muted hover:text-surface-ink"
                       }`}
                       onClick={() => {
@@ -1151,6 +1020,7 @@ export function PressForgeWorkspace({
                         dispatch({ type: "SET_DESIGN_RATIONALE", rationale: v.designRationale });
                         if (v.proof) dispatch({ type: "SET_PROOF", proof: v.proof });
                       }}
+                      type="button"
                     >
                       v{v.iteration}
                     </button>
@@ -1162,7 +1032,7 @@ export function PressForgeWorkspace({
             {/* AI Chat Panel */}
             <div className="flex min-h-0 flex-1 flex-col border-b border-border">
               <div className="flex shrink-0 items-center gap-2 border-b border-border px-4 py-2.5">
-                <MessageSquare className="h-4 w-4 text-accent" />
+                <MessageSquare aria-hidden className="h-4 w-4 text-accent" />
                 <h2 className="font-display text-sm font-semibold text-surface-ink">Design Chat</h2>
                 <span className="text-[10px] text-muted">Ask AI to tweak your design</span>
               </div>
@@ -1171,11 +1041,11 @@ export function PressForgeWorkspace({
               <div className="min-h-0 flex-1 overflow-auto p-3 space-y-2">
                 {state.chatMessages.length === 0 ? (
                   <div className="rounded-[8px] border border-border bg-surface p-4 text-center">
-                    <MessageSquare className="mx-auto h-6 w-6 text-muted/40" />
+                    <MessageSquare aria-hidden className="mx-auto h-6 w-6 text-muted/40" />
                     <p className="mt-2 text-xs text-muted">
                       Chat with the AI designer to refine your layout.
                     </p>
-                    <p className="mt-1 text-[10px] text-muted/60">
+                    <p className="mt-1 text-[10px] text-muted">
                       Try: &quot;Make the logo bigger&quot;, &quot;Change to a dark theme&quot;, &quot;Add more white space&quot;
                     </p>
                   </div>
@@ -1183,7 +1053,7 @@ export function PressForgeWorkspace({
                   state.chatMessages.map((msg, i) => {
                     const bubbleClass =
                       msg.role === "user"
-                        ? "ml-8 bg-accent/10 border border-accent/20 text-surface-ink"
+                        ? "ml-8 bg-surface border border-accent/30 text-surface-ink"
                         : "mr-8 bg-surface border border-border text-surface-ink";
                     return (
                     <div
@@ -1200,7 +1070,7 @@ export function PressForgeWorkspace({
                 )}
                 {state.isChatPending ? (
                   <div className="mr-8 rounded-[8px] bg-surface border border-border p-2.5 text-xs text-muted">
-                    <Loader2 className="mr-2 inline h-3 w-3 animate-spin" />
+                    <Loader2 aria-hidden className="mr-2 inline h-3 w-3 animate-spin" />
                     AI is thinking...
                   </div>
                 ) : null}
@@ -1213,17 +1083,20 @@ export function PressForgeWorkspace({
               <form onSubmit={handleChatSubmit} className="shrink-0 border-t border-border p-3">
                 <div className="flex gap-2">
                   <input
+                    aria-label="Ask AI to refine your design"
+                    id="workspace-chat-input"
                     ref={chatInputRef}
                     className="h-9 flex-1 rounded-[8px] border border-border bg-surface px-3 text-xs text-surface-ink placeholder:text-muted focus:border-accent focus:outline-none"
                     placeholder='e.g. "Make the logo bigger and use warmer colors"'
                     disabled={state.isChatPending}
                   />
                   <button
+                    aria-label="Send design chat message"
                     className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] bg-accent text-white transition hover:opacity-90 disabled:opacity-60"
                     disabled={state.isChatPending}
                     type="submit"
                   >
-                    {state.isChatPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+                    {state.isChatPending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Send aria-hidden className="h-4 w-4" />}
                   </button>
                 </div>
               </form>
@@ -1236,20 +1109,47 @@ export function PressForgeWorkspace({
                 className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-semibold text-white transition hover:opacity-90 disabled:opacity-60"
                 disabled={state.isPending}
                 onClick={() => handleGenerateProof()}
+                type="button"
               >
-                {state.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Play className="h-4 w-4" />}
+                {state.isPending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Play aria-hidden className="h-4 w-4" />}
                 {advancedLocked ? "Unlock export first" : currentProof ? "Regenerate proof" : "Generate press proof"}
               </button>
 
-              {/* Download */}
+              {/* Download deliverables */}
               {currentProof?.downloadUrl ? (
                 <a
                   className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-4 text-sm font-semibold text-surface-ink hover:bg-surface-strong"
+                  download
                   href={currentProof.downloadUrl}
                 >
-                  <Download className="h-4 w-4" />
+                  <Download aria-hidden className="h-4 w-4" />
                   Download PDF/X proof
                 </a>
+              ) : null}
+
+              {currentProof?.sourceUrl || currentProof?.svgUrl ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {currentProof.sourceUrl ? (
+                    <a
+                      className="flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-xs font-semibold text-surface-ink hover:bg-surface-strong"
+                      download
+                      href={currentProof.sourceUrl}
+                    >
+                      <Download aria-hidden className="h-3.5 w-3.5" />
+                      Download source PDF
+                    </a>
+                  ) : null}
+                  {currentProof.svgUrl ? (
+                    <a
+                      className="flex h-9 items-center justify-center gap-1.5 rounded-[8px] border border-border bg-surface px-2.5 text-xs font-semibold text-surface-ink hover:bg-surface-strong"
+                      download
+                      href={currentProof.svgUrl}
+                    >
+                      <Download aria-hidden className="h-3.5 w-3.5" />
+                      Download SVG master
+                    </a>
+                  ) : null}
+                </div>
               ) : null}
 
               {currentProof?.productionDownloadLocked ? (
@@ -1286,23 +1186,24 @@ export function PressForgeWorkspace({
 
               {/* Save Design */}
               <button
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-2 border-accent/30 bg-accent/5 px-4 text-sm font-semibold text-accent transition hover:bg-accent/10 disabled:opacity-50"
+                className="flex h-10 w-full items-center justify-center gap-2 rounded-[8px] border-2 border-accent/40 bg-surface px-4 text-sm font-semibold text-accent transition hover:bg-accent/5 disabled:opacity-50"
                 disabled={state.isSaving}
                 onClick={handleSaveDesign}
+                type="button"
               >
-                {state.isSaving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+                {state.isSaving ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <Save aria-hidden className="h-4 w-4" />}
                 {state.currentDesignId ? "Update saved design" : "Save design to account"}
               </button>
               {state.saveMessage ? (
-                <div className="rounded-[6px] bg-accent/10 px-2 py-1 text-[10px] font-semibold text-accent">{state.saveMessage}</div>
+                <div className="rounded-[6px] border border-accent/30 bg-surface px-2 py-1 text-[10px] font-semibold text-accent">{state.saveMessage}</div>
               ) : null}
 
               {/* My Designs */}
               {state.savedDesigns.length > 0 ? (
                 <div className="rounded-[8px] border border-border bg-surface p-2.5 space-y-1.5">
                   <div className="flex items-center gap-2">
-                    <FolderOpen className="h-4 w-4 text-muted" />
-                    <h3 className="font-display text-sm font-semibold text-surface-ink">My Designs</h3>
+                    <FolderOpen aria-hidden className="h-4 w-4 text-muted" />
+                    <h2 className="font-display text-sm font-semibold text-surface-ink">My Designs</h2>
                     <span className="text-[10px] text-muted">({state.savedDesigns.length})</span>
                   </div>
                   <div className="max-h-[180px] overflow-auto space-y-1">
@@ -1311,27 +1212,30 @@ export function PressForgeWorkspace({
                         key={design.id}
                         className={`flex items-center gap-2 rounded-[6px] px-2 py-1.5 text-xs transition cursor-pointer ${
                           state.currentDesignId === design.id
-                            ? "bg-accent/10 border border-accent/20"
+                            ? "bg-surface-strong border border-accent/30"
                             : "hover:bg-surface-strong border border-transparent"
                         }`}
                       >
                         <button
                           className="flex-1 text-left min-w-0"
                           onClick={() => handleLoadDesign(design.id)}
+                          type="button"
                         >
                           <div className="truncate font-semibold text-surface-ink">{design.name}</div>
                           <div className="flex items-center gap-2 mt-0.5">
                             <span className="text-[10px] text-muted">{PRODUCT_PROFILES[design.productType as ProductType]?.label || design.productType}</span>
-                            <Clock className="h-2.5 w-2.5 text-muted/50" />
-                            <span className="text-[10px] text-muted/60">{new Date(design.updatedAt).toLocaleDateString()}</span>
+                            <Clock aria-hidden className="h-2.5 w-2.5 text-muted" />
+                            <span className="text-[10px] text-muted">{new Date(design.updatedAt).toLocaleDateString()}</span>
                           </div>
                         </button>
                         <button
-                          className="shrink-0 rounded-[4px] p-1 text-muted/40 hover:bg-danger/10 hover:text-danger"
+                          aria-label={`Delete ${design.name}`}
+                          className="shrink-0 rounded-[4px] p-1 text-muted hover:bg-danger/10 hover:text-danger"
                           onClick={(e) => { e.stopPropagation(); handleDeleteDesign(design.id); }}
                           title="Delete design"
+                          type="button"
                         >
-                          <Trash2 className="h-3 w-3" />
+                          <Trash2 aria-hidden className="h-3 w-3" />
                         </button>
                       </div>
                     ))}
@@ -1339,7 +1243,7 @@ export function PressForgeWorkspace({
                 </div>
               ) : state.isLoadingDesigns ? (
                 <div className="rounded-[8px] border border-border bg-surface p-3 text-center text-xs text-muted">
-                  <Loader2 className="mx-auto h-4 w-4 animate-spin mb-1" />
+                  <Loader2 aria-hidden className="mx-auto h-4 w-4 animate-spin mb-1" />
                   Loading designs...
                 </div>
               ) : null}
@@ -1347,8 +1251,8 @@ export function PressForgeWorkspace({
               {/* Billing */}
               <div className="rounded-[8px] border border-border bg-surface p-2.5 space-y-2">
                 <div className="flex items-center gap-2">
-                  <WalletCards className="h-4 w-4 text-brand" />
-                  <h3 className="font-display text-sm font-semibold text-surface-ink">Billing</h3>
+                  <WalletCards aria-hidden className="h-4 w-4 text-brand" />
+                  <h2 className="font-display text-sm font-semibold text-surface-ink">Billing</h2>
                 </div>
                 <div className="text-xs font-semibold text-surface-ink">{accountEmail}</div>
                 <div className="grid grid-cols-2 gap-2">
@@ -1356,23 +1260,26 @@ export function PressForgeWorkspace({
                     className="h-8 rounded-[8px] border border-brand/30 bg-brand-soft text-xs font-semibold text-brand transition hover:bg-brand/10 disabled:opacity-50"
                     disabled={!!state.checkoutPending}
                     onClick={() => startCheckout("payment")}
+                    type="button"
                   >
-                    {state.checkoutPending === "payment" ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : "Buy credit"}
+                    {state.checkoutPending === "payment" ? <Loader2 aria-hidden className="mx-auto h-3.5 w-3.5 animate-spin" /> : "Buy credit · $12"}
                   </button>
                   <button
                     className="h-8 rounded-[8px] border border-surface-ink/20 bg-surface-ink text-xs font-semibold text-white transition hover:opacity-90 disabled:opacity-50"
                     disabled={!!state.checkoutPending}
                     onClick={() => startCheckout("subscription")}
+                    type="button"
                   >
-                    {state.checkoutPending === "subscription" ? <Loader2 className="mx-auto h-3.5 w-3.5 animate-spin" /> : "Start Pro"}
+                    {state.checkoutPending === "subscription" ? <Loader2 aria-hidden className="mx-auto h-3.5 w-3.5 animate-spin" /> : "Start Pro · $49/mo"}
                   </button>
                 </div>
                 <button
                   className="h-8 w-full rounded-[8px] border border-border bg-surface text-xs font-semibold text-muted transition hover:text-surface-ink disabled:opacity-50"
                   disabled={state.accessPending}
                   onClick={sendAccessLink}
+                  type="button"
                 >
-                  {state.accessPending ? <Loader2 className="mr-2 inline h-3 w-3 animate-spin" /> : <Mail className="mr-1.5 inline h-3 w-3" />}
+                  {state.accessPending ? <Loader2 aria-hidden className="mr-2 inline h-3 w-3 animate-spin" /> : <Mail aria-hidden className="mr-1.5 inline h-3 w-3" />}
                   Send access link
                 </button>
                 {state.accessMessage ? (
@@ -1383,8 +1290,9 @@ export function PressForgeWorkspace({
                     className="h-8 w-full rounded-[8px] border border-border bg-surface text-xs font-semibold text-muted transition hover:text-surface-ink disabled:opacity-50"
                     disabled={state.portalPending}
                     onClick={manageSubscription}
+                    type="button"
                   >
-                    {state.portalPending ? <Loader2 className="mr-2 inline h-3 w-3 animate-spin" /> : <Settings className="mr-1.5 inline h-3 w-3" />}
+                    {state.portalPending ? <Loader2 aria-hidden className="mr-2 inline h-3 w-3 animate-spin" /> : <Settings aria-hidden className="mr-1.5 inline h-3 w-3" />}
                     Manage subscription
                   </button>
                 ) : null}

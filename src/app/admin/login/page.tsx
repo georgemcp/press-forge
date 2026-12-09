@@ -8,7 +8,11 @@ import { ADMIN_SESSION_COOKIE, isAdminAuthConfigured, verifyAdminSessionValue } 
 
 export const metadata: Metadata = {
   title: "Admin Login",
-  description: "Protected Trim Proof management center login."
+  description: "Protected Trim Proof management center login.",
+  robots: {
+    index: false,
+    follow: false
+  }
 };
 
 export default async function AdminLoginPage() {

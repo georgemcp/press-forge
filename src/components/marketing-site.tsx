@@ -1,8 +1,4 @@
-"use client";
-
-import Image from "next/image";
 import Link from "next/link";
-import { useState } from "react";
 import {
   ArrowRight,
   CheckCircle2,
@@ -13,32 +9,44 @@ import {
   SearchCheck,
   ShieldCheck,
   Sparkles,
+  TableProperties,
   WalletCards
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { trackEvent } from "@/lib/analytics/events";
-import { getAnalyticsAttribution } from "@/lib/analytics/attribution";
+import { EmailCapture, TrackedCtaLink } from "@/components/marketing-client";
+import { PdfPreflightInspector } from "@/components/pdf-preflight-inspector";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 const answerBlocks = [
   {
     question: "What does Trim Proof do?",
     answer:
-      "Trim Proof helps you design flyers, posters, brochures, business cards, postcards, and letterhead. Describe what you need, review the design, and check its size, fonts, image resolution, and PDF/X format before downloading a paid export."
+      "Trim Proof turns plain-English briefs for flyers, posters, brochures, business cards, postcards, and letterhead into print-ready PDF/X-1a proofs. AI can assist with background artwork upstream, while deterministic prepress code sets exact TrimBox and BleedBox dimensions, embeds vector typography, converts colors through CMYK ICC profiles, verifies a 300 DPI raster floor, and generates a preflight report before export."
   },
   {
     question: "What can I try for free?",
     answer:
-      "Create a free account to generate a sample proof with watermarked artwork and a file-check report. No payment is needed for the demo. A clean production download requires a $12 export credit or Trim Proof Pro."
+      "Create a free account to run watermarked demo proofs across all 6 supported print formats and inspect the full preflight report, visible trim line, 0.125 inch bleed margin, and safe-area guides. No credit card is required for demo mode. Unwatermarked production PDF/X-1a downloads require a $12 single export credit or Trim Proof Pro."
   },
   {
-    question: "What does Trim Proof Pro include?",
+    question: "What does Trim Proof Pro include versus a $12 export credit?",
     answer:
-      "Pro costs $49 per month and includes 15 clean PDF/X exports per billing month. A single export credit costs $12 with no subscription. Both paid options include the same file checks."
+      "A single export credit costs $12 one-time with no subscription and unlocks one clean PDF/X-1a proof package (PDF/X-1a file, source PDF, SVG master, and preflight report). Trim Proof Pro costs $49 per month and includes 15 clean PDF/X-1a exports per billing month across all supported products. In both tiers, your allowance is spent only after all preflight checks pass."
   },
   {
-    question: "Will my printer accept the file?",
+    question: "How is Trim Proof different from Canva, Figma, or raw AI image generators?",
     answer:
-      "Trim Proof checks common print-file requirements and shows the results in a preflight report. Your printer may have specific size, color, or finishing requirements, so compare the proof with their specifications and review the design before ordering a print run."
+      "Screen-first design tools and raw AI image models often flatten small contact text into blurry pixels, omit explicit PDF BleedBox/TrimBox metadata, or export unprofiled RGB colors. Trim Proof keeps final deliverable text as real embedded vector fonts and enforces PDF/X-1a, CMYK output profiles (US Web Coated SWOP v2, GRACoL2013, FOGRA39), optional exterior crop marks, and 300 DPI checks in code."
+  },
+  {
+    question: "Will my commercial printer accept the exported PDF?",
+    answer:
+      "Trim Proof verifies core ISO PDF/X-1a file-structure checks—page boxes, embedded fonts, CMYK conversion, and 300 DPI placed resolution—and lets you toggle crop marks On for local offset shops or Off for online uploaders such as VistaPrint and MOO. Because individual printers enforce vendor-specific templates and paper rules, always compare the proof against your printer's specifications before ordering a press run."
+  },
+  {
+    question: "Does Trim Proof sell physical printing or repair third-party PDFs?",
+    answer:
+      "No. Trim Proof is software for generating and preflight-checking new print-ready PDF/X-1a files for supported starter products—not a physical print shop, mailing house, client-annotation suite, or universal repair tool for arbitrary existing PDFs."
   }
 ];
 
@@ -60,11 +68,24 @@ const printGuides = [
   { label: "Free brochure maker", href: "/tools/free-brochure-maker" },
   { label: "Tri-fold brochure template", href: "/tools/tri-fold-brochure-template" },
   { label: "Brochure size", href: "/tools/brochure-size-guide" },
+  { label: "What is bleed in printing", href: "/tools/what-is-bleed-in-printing" },
+  { label: "Rich black CMYK guide", href: "/tools/rich-black-cmyk-print-guide" },
+  { label: "VistaPrint & MOO card bleed", href: "/tools/vistaprint-and-moo-business-card-size-bleed" },
+  { label: "Embed fonts in PDF", href: "/tools/embed-fonts-in-pdf-for-print" },
+  { label: "300 DPI print resolution", href: "/tools/print-resolution-300-dpi-guide" },
+  { label: "EDDM & direct mail postcard size", href: "/tools/eddm-direct-mail-postcard-size-guide" },
+  { label: "Rack card size & bleed (4 x 9)", href: "/tools/rack-card-size-and-bleed-guide" },
+  { label: "Door hanger size & bleed", href: "/tools/door-hanger-size-and-bleed-guide" },
+  { label: "Figma to CMYK print-ready PDF", href: "/tools/figma-to-cmyk-print-ready-pdf" },
+  { label: "Word & PowerPoint to print PDF", href: "/tools/word-and-powerpoint-to-print-ready-pdf" },
   { label: "Print ready PDF", href: "/tools/print-ready-pdf-generator" },
   { label: "Print-ready artwork", href: "/tools/print-ready-artwork" },
   { label: "Convert PDF to CMYK", href: "/tools/pdf-to-cmyk-converter" },
+  { label: "RGB to CMYK PDF", href: "/tools/rgb-to-cmyk-pdf" },
   { label: "Add bleed to PDF online", href: "/tools/add-bleed-to-pdf-online" },
+  { label: "Add crop marks to PDF", href: "/tools/add-crop-marks-to-pdf" },
   { label: "PDF preflight checker", href: "/tools/pdf-preflight-checker" },
+  { label: "PDF/X-1a generator", href: "/tools/pdfx-1a-generator" },
   { label: "PDF/X-4", href: "/tools/pdfx-4-print-ready-pdf" },
   { label: "Canva print quality", href: "/tools/canva-cmyk-print-quality" },
   { label: "Canva print ready PDF", href: "/tools/canva-print-ready-pdf" },
@@ -77,6 +98,7 @@ const printGuides = [
   { label: "Business card size", href: "/tools/business-card-size-guide" },
   { label: "Business card pixel size", href: "/tools/business-card-pixel-size" },
   { label: "Business card bleed size", href: "/tools/business-card-bleed-size" },
+  { label: "Business card PDF template", href: "/tools/business-card-pdf-template" },
   { label: "Flyer PDF template", href: "/tools/flyer-pdf-template" },
   { label: "Postcard maker", href: "/tools/postcard-maker" },
   { label: "Free postcard maker", href: "/tools/free-postcard-maker" },
@@ -88,20 +110,123 @@ const printGuides = [
   { label: "Letterhead template", href: "/tools/letterhead-pdf-template" }
 ];
 
-const proofMetrics = [
-  ["Print sizes", "6 formats"],
-  ["Bleed", "0.125 in"],
-  ["Images", "300 DPI check"],
-  ["Text", "Embedded fonts"],
-  ["Color", "CMYK / ICC"],
-  ["Output", "PDF/X-1a"]
-];
+const formatSpecs = [
+  {
+    id: "business_card",
+    name: "Business Cards",
+    trim: "3.5 x 2.0 in",
+    bleed: "3.75 x 2.25 in",
+    pixels: "1125 x 675 px",
+    safe: "0.125 in",
+    guideHref: "/tools/ai-business-card-generator",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dbusiness_card"
+  },
+  {
+    id: "flyer",
+    name: "US Letter Flyers",
+    trim: "8.5 x 11.0 in",
+    bleed: "8.75 x 11.25 in",
+    pixels: "2625 x 3375 px",
+    safe: "0.25 in",
+    guideHref: "/tools/ai-flyer-generator",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dflyer"
+  },
+  {
+    id: "poster",
+    name: "Tabloid Posters",
+    trim: "11.0 x 17.0 in",
+    bleed: "11.25 x 17.25 in",
+    pixels: "3375 x 5175 px",
+    safe: "0.50 in",
+    guideHref: "/tools/poster-maker",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dposter"
+  },
+  {
+    id: "brochure",
+    name: "Tri-Fold Brochures",
+    trim: "11.0 x 8.5 in",
+    bleed: "11.25 x 8.75 in",
+    pixels: "3375 x 2625 px",
+    safe: "0.25 in + folds",
+    guideHref: "/tools/brochure-maker",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dbrochure"
+  },
+  {
+    id: "postcard",
+    name: "Direct-Mail Postcards",
+    trim: "6.0 x 4.0 in",
+    bleed: "6.25 x 4.25 in",
+    pixels: "1875 x 1275 px",
+    safe: "0.125 in",
+    guideHref: "/tools/postcard-maker",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dpostcard"
+  },
+  {
+    id: "letterhead",
+    name: "Corporate Letterhead",
+    trim: "8.5 x 11.0 in",
+    bleed: "8.75 x 11.25 in",
+    pixels: "2625 x 3375 px",
+    safe: "0.25 in",
+    guideHref: "/tools/letterhead-maker",
+    demoHref: "/signup?intent=demo&next=%2Fapp%3Fproduct%3Dletterhead"
+  }
+] as const;
+
+const comparisonRows = [
+  [
+    "Deliverable text quality",
+    "Often rasterized into pixels by raw AI image tools or unembedded on export",
+    "Crisp vector fonts, but requires licensed desktop fonts & manual setup",
+    "100% embedded vector fonts verified via automated pdffonts preflight"
+  ],
+  [
+    "BleedBox & TrimBox metadata",
+    "Frequently missing or exported as a flat single-box PDF",
+    "Manual document bleed & PDF preset configuration",
+    "Deterministic 0.125 in BleedBox, TrimBox & MediaBox verified via pdfinfo"
+  ],
+  [
+    "CMYK & ICC output profiles",
+    "Screen RGB by default or limited paid CMYK export",
+    "Full ICC profile control with steep prepress learning curve",
+    "Ghostscript CMYK PDF/X-1a conversion (SWOP v2, GRACoL2013, FOGRA39)"
+  ],
+  [
+    "Placed 300 DPI image gate",
+    "Allows low-res web graphics to export silently",
+    "Manual Links / Preflight panel inspection required",
+    "Blocks below-300-DPI production exports & preserves your paid credit"
+  ],
+  [
+    "Crop marks for shop vs uploader",
+    "All-or-nothing marks that can print on VistaPrint/MOO corners",
+    "Manual Marks & Bleeds dialog per vendor",
+    "1-click Crop Marks On/Off toggle keeping 0.45 pt marks outside TrimBox"
+  ]
+] as const;
 
 const workflowCards: Array<[string, string, LucideIcon]> = [
-  ["01 Describe", "Choose a print format and describe your business, message, and style.", Sparkles],
-  ["02 Design", "Review the artwork and text, then adjust the design in your workspace.", Layers3],
-  ["03 Check", "Review the preflight report for print size, bleed, fonts, image resolution, and PDF/X format.", Ruler],
-  ["04 Export", "Use a paid credit or Pro export to download a clean PDF/X file after its checks pass.", ShieldCheck]
+  [
+    "01 Describe & Select Format",
+    "Pick business cards, flyers, posters, tri-fold brochures, postcards, or letterhead and describe your brand, copy, and visual tone.",
+    Sparkles
+  ],
+  [
+    "02 Compose Vector + Art",
+    "AI assists with creative background imagery while deterministic code places crisp vector headlines, contact details, and safe margins.",
+    Layers3
+  ],
+  [
+    "03 Verify 6-Point Preflight",
+    "Inspect TrimBox, BleedBox, PDF/X-1a subtype, pdffonts embedding, CMYK ICC conversion, and 300 DPI effective resolution.",
+    Ruler
+  ],
+  [
+    "04 Download Clean PDF/X-1a",
+    "Unlock an unwatermarked PDF/X-1a, source PDF, SVG master, and JSON preflight report—credits spend only after checks pass.",
+    ShieldCheck
+  ]
 ];
 
 const pricingPlans = [
@@ -110,43 +235,103 @@ const pricingPlans = [
     name: "Free demo",
     price: "$0",
     cadence: "with a free account",
-    body: "See how a sample proof looks and review its file checks before you buy an export.",
+    body: "Generate watermarked sample proofs across all 6 formats and inspect the full preflight report before buying an export.",
     cta: "Try the free demo",
     href: "/signup?intent=demo&next=/app",
-    features: ["Watermarked sample artwork", "File-check report included", "No clean production download"]
+    highlighted: false,
+    features: [
+      "Watermarked sample artwork across 6 print formats",
+      "Visible trim, 0.125 in bleed & safe-zone overlays",
+      "Full 6-point PDF/X preflight report included",
+      "Production PDF/X download remains locked"
+    ]
   },
   {
     id: "export",
     name: "Export credit",
     price: "$12",
-    cadence: "per export",
-    body: "For a single print job. Buy one credit to generate and download one clean PDF/X proof.",
-    cta: "Choose one export",
+    cadence: "one-time per export",
+    body: "Ideal for a single print run. Buy one credit to unlock one clean, unwatermarked PDF/X-1a production package.",
+    cta: "Choose one export ($12)",
     href: "/signup?intent=single_export&next=/app%3Fmode%3Dadvanced",
-    features: ["One clean PDF/X-1a export", "File checks and CMYK conversion", "No subscription"]
+    highlighted: true,
+    features: [
+      "1 clean unwatermarked PDF/X-1a:2001 export",
+      "Includes source PDF, SVG master & JSON preflight report",
+      "SWOP v2, GRACoL2013, or FOGRA39 CMYK conversion",
+      "Credit spent only after all preflight checks pass"
+    ]
   },
   {
     id: "pro",
     name: "Trim Proof Pro",
     price: "$49",
-    cadence: "per month",
-    body: "For recurring print work. Get 15 clean PDF/X exports each billing month.",
-    cta: "Choose Pro",
+    cadence: "per month ($3.27/export)",
+    body: "Built for teams, marketers, and agencies shipping recurring flyers, cards, posters, brochures, and mailers.",
+    cta: "Start Trim Proof Pro",
     href: "/signup?intent=pro&next=/app%3Fmode%3Dadvanced",
-    features: ["15 exports per billing month", "Same file checks as single exports", "Monthly subscription"]
+    highlighted: false,
+    features: [
+      "15 clean PDF/X-1a exports per billing month",
+      "All 6 starter formats + Crop Marks On/Off control",
+      "Failed preflight checks never consume an export",
+      "Self-serve Stripe Customer Portal management"
+    ]
   }
-];
+] as const;
+
+const livePreflightRows = [
+  ["TrimBox & BleedBox", "252 x 144 pt · 270 x 162 pt (+0.125 in)", "PASS"],
+  ["PDF/X Compliance", "ISO 15930-1 (PDF/X-1a:2001)", "PASS"],
+  ["Font Embedding", "BricolageGrotesque, InstrumentSans (emb=yes)", "PASS"],
+  ["Effective Raster DPI", "600 DPI placed (floor >= 300 DPI)", "PASS"],
+  ["CMYK Output Intent", "US Web Coated (SWOP) v2 ICC", "PASS"],
+  ["Allowance Protection", "Credit locked until preflight passes", "READY"]
+] as const;
 
 function JsonLd() {
   const schema = {
     "@context": "https://schema.org",
     "@graph": [
       {
+        "@type": "WebSite",
+        "@id": "https://trimproof.com/#website",
+        name: "Trim Proof",
+        url: "https://trimproof.com/",
+        inLanguage: "en-US",
+        description:
+          "Print-ready PDF/X-1a generator and deterministic prepress preflight studio for flyers, posters, brochures, business cards, postcards, and letterhead.",
+        publisher: {
+          "@id": "https://trimproof.com/#organization"
+        }
+      },
+      {
         "@type": "Organization",
         "@id": "https://trimproof.com/#organization",
         name: "Trim Proof",
         url: "https://trimproof.com/",
-        sameAs: []
+        logo: "https://trimproof.com/apple-touch-icon.png",
+        email: "support@trimproof.com",
+        description:
+          "Trim Proof is an independent US web software platform for creating print-ready PDF/X-1a proofs with deterministic bleed, crop marks, CMYK ICC profiles, embedded vector typography, and preflight checks.",
+        disambiguatingDescription:
+          "Independent US print-ready PDF/X prepress web software at trimproof.com; unaffiliated with Trimproof Limited (Irish coated vinyl and upholstery fabrics company).",
+        contactPoint: [
+          {
+            "@type": "ContactPoint",
+            contactType: "customer support",
+            email: "support@trimproof.com",
+            availableLanguage: ["English"]
+          }
+        ],
+        knowsAbout: [
+          "Print-ready PDF/X-1a generation",
+          "PDF preflight verification",
+          "CMYK ICC color profiles",
+          "Print bleed and crop marks",
+          "Embedded vector typography",
+          "300 DPI print resolution"
+        ]
       },
       {
         "@type": "SoftwareApplication",
@@ -154,8 +339,19 @@ function JsonLd() {
         name: "Trim Proof",
         applicationCategory: "DesignApplication",
         operatingSystem: "Web",
+        url: "https://trimproof.com/",
+        publisher: {
+          "@id": "https://trimproof.com/#organization"
+        },
         description:
-          "Trim Proof helps create print designs and checks size, bleed, embedded fonts, image resolution, and PDF/X format before paid export.",
+          "Trim Proof creates print designs from plain-English briefs and deterministically verifies TrimBox, BleedBox, embedded vector fonts, 300 DPI image resolution, CMYK ICC profiles, and PDF/X-1a compliance before paid export.",
+        featureList: [
+          "0.125 inch full-bleed TrimBox and BleedBox PDF generation",
+          "Embedded TrueType/OpenType vector typography (never rasterized prompt text)",
+          "Ghostscript CMYK PDF/X-1a conversion with USWebCoatedSWOP, GRACoL2013, and FOGRA39 ICC profiles",
+          "Automated pdfinfo, pdffonts, and 300 DPI placed raster preflight gate",
+          "6 starter commercial formats: business cards, flyers, 11x17 posters, tri-fold brochures, 6x4 postcards, and letterhead"
+        ],
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "USD",
@@ -163,14 +359,15 @@ function JsonLd() {
           highPrice: "49",
           offerCount: 3,
           offers: [
-            { "@type": "Offer", name: "Free demo", price: "0", priceCurrency: "USD" },
-            { "@type": "Offer", name: "Export credit", price: "12", priceCurrency: "USD" },
-            { "@type": "Offer", name: "Trim Proof Pro", price: "49", priceCurrency: "USD" }
+            { "@type": "Offer", name: "Free demo", price: "0", priceCurrency: "USD", url: "https://trimproof.com/signup?intent=demo&next=/app" },
+            { "@type": "Offer", name: "Export credit", price: "12", priceCurrency: "USD", url: "https://trimproof.com/signup?intent=single_export&next=/app%3Fmode%3Dadvanced" },
+            { "@type": "Offer", name: "Trim Proof Pro", price: "49", priceCurrency: "USD", url: "https://trimproof.com/signup?intent=pro&next=/app%3Fmode%3Dadvanced" }
           ]
         }
       },
       {
         "@type": "FAQPage",
+        "@id": "https://trimproof.com/#faq",
         mainEntity: answerBlocks.map((item) => ({
           "@type": "Question",
           name: item.question,
@@ -182,12 +379,33 @@ function JsonLd() {
       },
       {
         "@type": "HowTo",
-        name: "How to create a print-ready PDF with Trim Proof",
+        "@id": "https://trimproof.com/#howto",
+        name: "How to create a print-ready PDF/X-1a file with Trim Proof",
         step: [
-          { "@type": "HowToStep", name: "Write a brief", text: "Describe the business card, flyer, poster, brochure, postcard, or letterhead you need." },
-          { "@type": "HowToStep", name: "Review the design", text: "Create a free account to try a watermarked sample, or prepare your design for a paid export." },
-          { "@type": "HowToStep", name: "Run preflight", text: "Review the report for print size, bleed, fonts, image resolution, and PDF/X format." },
-          { "@type": "HowToStep", name: "Download the file", text: "Use an export credit or a Pro export to download a clean PDF/X file after its checks pass. Compare it with your printer's specifications before ordering." }
+          {
+            "@type": "HowToStep",
+            position: 1,
+            name: "Write a print brief",
+            text: "Choose business cards, flyers, posters, tri-fold brochures, postcards, or letterhead and describe your brand and copy."
+          },
+          {
+            "@type": "HowToStep",
+            position: 2,
+            name: "Inspect the watermarked proof",
+            text: "Create a free account to preview watermarked artwork with visible bleed, trim, and safe-zone overlays."
+          },
+          {
+            "@type": "HowToStep",
+            position: 3,
+            name: "Verify the 6-point preflight report",
+            text: "Confirm TrimBox, BleedBox, embedded vector fonts, 300 DPI image resolution, CMYK profile, and PDF/X-1a status."
+          },
+          {
+            "@type": "HowToStep",
+            position: 4,
+            name: "Export clean PDF/X-1a for your printer",
+            text: "Use a $12 export credit or $49/month Pro plan to download the clean PDF/X-1a proof after all checks pass, then verify against your printer's spec sheet."
+          }
         ]
       }
     ]
@@ -196,328 +414,424 @@ function JsonLd() {
   return <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }} />;
 }
 
-function EmailCapture() {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
-
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setStatus("loading");
-    const response = await fetch("/api/email-signup", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, source: "marketing_home", analytics: getAnalyticsAttribution() })
-    });
-    if (!response.ok) {
-      setStatus("error");
-      return;
-    }
-    trackEvent("email_signup_submitted", { source: "marketing_home" });
-    setEmail("");
-    setStatus("sent");
-  }
-
-  return (
-    <form className="flex flex-col gap-2 sm:flex-row" onSubmit={submit}>
-      <label className="sr-only" htmlFor="email">
-        Email address
-      </label>
-      <input
-        id="email"
-        className="h-11 min-w-0 flex-1 rounded-[8px] border border-border bg-surface px-3 text-sm text-surface-ink"
-        placeholder="you@printshop.com"
-        type="email"
-        value={email}
-        required
-        onChange={(event) => setEmail(event.target.value)}
-      />
-      <button
-        className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-5 text-sm font-semibold text-white disabled:opacity-60"
-        disabled={status === "loading"}
-        type="submit"
-      >
-        <Mail aria-hidden className="h-4 w-4" />
-        Get product updates
-      </button>
-      <span className="sr-only" aria-live="polite">
-        {status === "sent" ? "Signup received" : status === "error" ? "Signup failed" : ""}
-      </span>
-    </form>
-  );
-}
-
 export function MarketingSite() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <JsonLd />
-      <header className="sticky top-0 z-10 border-b border-border bg-surface/94 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4">
-          <Link className="flex items-center gap-3" href="/">
-            <span className="grid h-9 w-9 place-items-center rounded-[8px] bg-surface-ink text-white shadow-[0_10px_30px_oklch(0.18_0.02_252_/_0.18)]">
-              <FileCheck2 aria-hidden className="h-4 w-4" />
-            </span>
-            <span>
-              <span className="block font-display text-lg font-bold leading-none">Trim Proof</span>
-              <span className="hidden text-[11px] font-semibold uppercase text-muted sm:block">Design. Check. Print.</span>
-            </span>
-          </Link>
-          <nav className="hidden items-center gap-6 text-sm font-semibold text-muted md:flex">
-            <a href="#how-it-works">How it works</a>
-            <Link href="/pricing">Pricing</Link>
-            <a href="#print-guides">Print guides</a>
-            <Link href="/about">About</Link>
-            <a href="#faq">FAQ</a>
-          </nav>
-          <Link
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-semibold text-white"
-            href="/signup?intent=demo&next=/app"
-            onClick={() => trackEvent("dummy_proof_started", { source: "nav" })}
-          >
-            Try free demo
-            <ArrowRight aria-hidden className="h-4 w-4" />
-          </Link>
-        </div>
-      </header>
+      <SiteHeader current="home" />
 
-      <section className="relative min-h-[calc(88svh-4rem)] overflow-hidden border-b border-border">
-        <Image
-          alt="Trim Proof workspace illustration with a design brief, business card preview, and file checks."
-          className="object-cover"
-          fill
-          priority
-          sizes="100vw"
-          src="/trim-proof-workspace-concept.png"
-        />
-        <div className="absolute inset-0 bg-black/70 lg:bg-[linear-gradient(90deg,oklch(0.14_0.018_252_/_0.92),oklch(0.18_0.025_252_/_0.74)_42%,oklch(0.21_0.02_252_/_0.22)_76%)]" />
-        <div className="absolute inset-x-0 bottom-0 h-28 bg-[linear-gradient(0deg,oklch(0.14_0.018_252_/_0.68),transparent)]" />
-        <div className="relative mx-auto grid min-h-[calc(88svh-4rem)] max-w-7xl content-end px-4 py-8 md:py-10">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(320px,0.72fr)] lg:items-end">
-            <div className="max-w-4xl">
-              <p className="mb-4 inline-flex items-center gap-2 border-y border-white/24 py-2 text-[11px] font-bold uppercase text-white/82 sm:text-xs">
-                AI-assisted design · Built for print
-              </p>
-              <h1 className="max-w-4xl font-display text-[clamp(2.65rem,7.4vw,6.4rem)] font-bold leading-[0.92] text-white">
-                Design your print piece. Check the PDF.
+      <main>
+        {/* HERO — Zero-network-wait Swiss Prepress Proofing Sheet + Category H1 */}
+        <section className="border-b border-border bg-[linear-gradient(180deg,#121822_0%,#182230_100%)] text-white">
+          <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 md:py-16 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:items-center lg:py-20">
+            <div className="min-w-0">
+              <div className="inline-flex flex-wrap items-center gap-2 rounded-[6px] border border-white/20 bg-white/8 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-white/90">
+                <span className="inline-block h-2 w-2 rounded-full bg-[#34d399]" />
+                <span>AI Creative Upstream · Deterministic PDF/X-1a Downstream</span>
+              </div>
+
+              <h1 className="mt-5 font-display text-[clamp(2.35rem,5.4vw,4.6rem)] font-bold leading-[0.98] tracking-tight text-white">
+                Print-ready PDF/X generator &amp; prepress preflight studio.
               </h1>
-              <p className="mt-5 max-w-2xl text-base leading-7 text-white/86 md:mt-6 md:text-lg md:leading-8">
-                Create flyers, business cards, posters, and more. Trim Proof helps you design the piece,
-                check the file, and download a clean PDF/X proof for your printer.
+
+              <p className="mt-5 max-w-2xl text-base leading-7 text-white/88 md:text-lg md:leading-8">
+                Turn plain-English briefs for <strong>flyers, posters, tri-fold brochures, business cards, postcards, and letterhead</strong> into checked{" "}
+                <strong>PDF/X-1a</strong> files with <strong>0.125 in bleed</strong>, <strong>embedded vector text</strong>, <strong>CMYK ICC profiles</strong>, and{" "}
+                <strong>300 DPI verification</strong>.
               </p>
-              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] bg-accent px-5 text-sm font-bold text-accent-ink shadow-[0_18px_50px_oklch(0.58_0.22_342_/_0.35)]"
+
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row">
+                <TrackedCtaLink
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] bg-accent px-6 text-sm font-bold text-accent-ink shadow-lg transition hover:opacity-95"
+                  event="dummy_proof_started"
                   href="/signup?intent=demo&next=/app"
-                  onClick={() => trackEvent("dummy_proof_started", { source: "hero" })}
+                  source="hero"
                 >
-                  Try the free demo
+                  Try the free watermarked demo
                   <ArrowRight aria-hidden className="h-4 w-4" />
-                </Link>
+                </TrackedCtaLink>
                 <Link
-                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] border border-white/28 bg-white/12 px-5 text-sm font-bold text-white backdrop-blur transition hover:bg-white/18"
-                  href="#pricing"
+                  className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] border border-white/30 bg-white/10 px-5 text-sm font-bold text-white transition hover:bg-white/16"
+                  href="/pricing"
                 >
-                  See export options
+                  See pricing ($0 / $12 / $49)
                 </Link>
               </div>
-              <p className="mt-4 text-sm leading-6 text-white/75">
-                Free account · Watermarked demo · Clean exports from $12
+
+              <p className="mt-4 text-xs font-semibold tracking-wide text-white/80 sm:text-sm">
+                Free demo account · $12 single clean PDF/X-1a export · $49/mo Pro (15 exports) · Credits spent only when preflight passes
               </p>
+
+              {/* Above-the-fold extractable AEO Direct Answer */}
+              <div className="mt-7 rounded-[8px] border border-white/18 bg-white/6 p-4">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-[#5eead4]">Direct summary for print buyers</p>
+                <p className="mt-1.5 text-sm leading-6 text-white/88">
+                  Unlike screen-first tools that rasterize small type or omit bleed boxes, Trim Proof separates AI artwork from deterministic PDF composition—verifying{" "}
+                  <code className="rounded bg-white/12 px-1.5 py-0.5 text-xs text-white">TrimBox</code>,{" "}
+                  <code className="rounded bg-white/12 px-1.5 py-0.5 text-xs text-white">BleedBox</code>,{" "}
+                  <code className="rounded bg-white/12 px-1.5 py-0.5 text-xs text-white">pdffonts</code>, and{" "}
+                  <code className="rounded bg-white/12 px-1.5 py-0.5 text-xs text-white">300 DPI</code> before you send files to a commercial printer.
+                </p>
+              </div>
             </div>
 
-            <div className="hidden rounded-[8px] border border-white/22 bg-black/70 p-5 text-white sm:block">
-              <p className="text-xs font-bold uppercase text-white/70">Inside your print file</p>
-              <div className="mt-4 grid grid-cols-2 gap-x-5 gap-y-4">
-                {proofMetrics.map(([label, value]) => (
-                  <div key={label} className="border-t border-white/18 pt-3">
-                    <p className="text-[11px] font-bold uppercase text-white/80">{label}</p>
-                    <p className="mt-1 font-display text-lg font-bold">{value}</p>
+            {/* Right: Tactile Vector Prepress Proof Sheet & Preflight Gate Specimen */}
+            <aside aria-label="Sample PDF/X-1a preflight proof specimen" className="min-w-0 rounded-[10px] border border-white/20 bg-[#0d131c] p-4 shadow-2xl sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/15 pb-3">
+                <div className="flex items-center gap-2">
+                  <span className="inline-flex items-center rounded bg-[#065f46] px-2 py-0.5 text-[11px] font-bold uppercase text-[#a7f3d0]">
+                    PDF/X-1a PASSED
+                  </span>
+                  <span className="text-xs font-semibold text-white/80">trimproof-business-card.pdfx.pdf</span>
+                </div>
+                <div className="flex items-center gap-1" title="CMYK process control bars">
+                  <span className="h-3 w-3 rounded-[2px] bg-[#00aeef]" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[#ec008c]" />
+                  <span className="h-3 w-3 rounded-[2px] bg-[#fff200]" />
+                  <span className="h-3 w-3 rounded-[2px] border border-white/30 bg-[#111111]" />
+                </div>
+              </div>
+
+              {/* Vector Trim / Bleed / Safe Card Specimen */}
+              <div className="relative mt-4 rounded-[8px] border border-dashed border-[#38bdf8]/70 bg-[#141d2b] p-3">
+                <div className="mb-1.5 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider">
+                  <span className="text-[#7dd3fc]">BleedBox · 3.75 x 2.25 in (+0.125 in)</span>
+                  <span className="text-[#f472b6]">TrimBox · 3.50 x 2.00 in</span>
+                </div>
+                <div className="rounded-[6px] border-2 border-[#f472b6] bg-[#fcf9f3] p-3 text-[#17202c]">
+                  <div className="rounded-[4px] border border-dashed border-[#0c6352]/55 p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-widest text-[#0c6352]">Safe Area · Vector Type</p>
+                        <p className="mt-1 font-display text-lg font-bold leading-tight text-[#17202c]">NORTHSTAR ROASTERY</p>
+                        <p className="text-xs font-medium text-[#454f5e]">Small-Batch Espresso &amp; Wholesale</p>
+                      </div>
+                      <span className="rounded bg-[#dcf4ed] px-2 py-0.5 text-[10px] font-bold text-[#0c6352]">300+ DPI</span>
+                    </div>
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#cfd6e0] pt-2 text-[11px] font-semibold text-[#17202c]">
+                      <span>Mara Vale · Head Roaster</span>
+                      <span className="text-[#454f5e]">SWOP v2 CMYK · Crop Marks On</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* 6-row live preflight gate table */}
+              <div className="mt-4 divide-y divide-white/10 rounded-[8px] border border-white/15 bg-white/[0.03]">
+                {livePreflightRows.map(([check, evidence, badge]) => (
+                  <div key={check} className="flex items-center justify-between gap-3 px-3 py-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-white">{check}</p>
+                      <p className="truncate text-[11px] text-white/72">{evidence}</p>
+                    </div>
+                    <span className="shrink-0 rounded bg-[#065f46]/80 px-2 py-0.5 text-[10px] font-bold text-[#a7f3d0]">
+                      {badge}
+                    </span>
                   </div>
                 ))}
               </div>
-            </div>
+            </aside>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="border-b border-border bg-surface" id="how-it-works">
-        <div className="mx-auto grid max-w-7xl gap-0 px-4 py-12 md:grid-cols-4">
-          {workflowCards.map(([title, body, Icon]) => (
-            <div key={title} className="border-b border-border py-5 md:border-b-0 md:border-r md:px-6 md:last:border-r-0">
-              <Icon aria-hidden className="h-5 w-5 text-accent" />
-              <h2 className="mt-4 font-display text-xl font-bold text-surface-ink">{title}</h2>
-              <p className="mt-3 max-w-[16rem] text-sm leading-6 text-muted">{body}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <section className="border-b border-border bg-background">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-16 lg:grid-cols-[0.8fr_1.2fr]">
-          <div>
-            <FileCheck2 aria-hidden className="h-6 w-6 text-brand" />
-            <h2 className="mt-4 font-display text-4xl font-bold leading-tight text-surface-ink">The details behind a clean print.</h2>
-            <p className="mt-4 text-base leading-7 text-muted">
-              A print file needs more than a good preview. Trim Proof checks its dimensions, image resolution, fonts,
-              and PDF/X format so you can see what needs attention before sending it to your printer.
-            </p>
-          </div>
-          <div className="divide-y divide-border border-y border-border">
-            {[
-              ["Artwork", "AI-assisted images with separately rendered text"],
-              ["Print layout", "Page size, bleed, safe areas, and optional crop marks"],
-              ["File checks", "A report on dimensions, fonts, resolution, and PDF/X format"],
-              ["Clean download", "One export credit or 15 exports each month with Pro"]
-            ].map(([label, value]) => (
-              <div key={label} className="grid gap-2 py-4 sm:grid-cols-[180px_1fr]">
-                <p className="text-xs font-bold uppercase text-muted">{label}</p>
-                <p className="font-display text-xl font-bold text-surface-ink">{value}</p>
+        {/* 4-STEP DETERMINISTIC WORKFLOW */}
+        <section className="border-b border-border bg-surface" id="how-it-works">
+          <div className="mx-auto grid max-w-7xl gap-0 px-4 py-12 md:grid-cols-4">
+            {workflowCards.map(([title, body, Icon]) => (
+              <div key={title} className="border-b border-border py-5 last:border-b-0 md:border-b-0 md:border-r md:px-6 md:last:border-r-0">
+                <Icon aria-hidden className="h-5 w-5 text-accent" />
+                <h2 className="mt-4 font-display text-xl font-bold text-surface-ink">{title}</h2>
+                <p className="mt-3 text-sm leading-6 text-muted">{body}</p>
               </div>
             ))}
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section className="border-b border-border bg-surface" id="pricing">
-        <div className="mx-auto max-w-7xl px-4 py-16">
-          <div className="grid gap-5 lg:grid-cols-[0.8fr_1fr] lg:items-end">
-            <div>
-            <WalletCards aria-hidden className="h-6 w-6 text-brand" />
-              <h2 className="mt-4 font-display text-4xl font-bold leading-tight text-surface-ink">Pay once for one file, or subscribe for repeat print work.</h2>
+        {/* FREE INSTANT IN-BROWSER PDF PREFLIGHT INSPECTOR */}
+        <section className="border-b border-border bg-background">
+          <div className="mx-auto max-w-7xl px-4 py-12">
+            <PdfPreflightInspector source="homepage" />
+          </div>
+        </section>
+
+        {/* 6 SUPPORTED PRINT FORMATS SPECIFICATION MATRIX + 1-CLICK FORMAT LAUNCHPAD */}
+        <section className="border-b border-border bg-background" id="print-formats">
+          <div className="mx-auto max-w-7xl px-4 py-16">
+            <div className="grid gap-6 lg:grid-cols-[0.78fr_1.22fr] lg:items-end">
+              <div>
+                <TableProperties aria-hidden className="h-6 w-6 text-brand" />
+                <p className="mt-3 text-xs font-bold uppercase tracking-wider text-brand">Supported starter formats</p>
+                <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-surface-ink">
+                  Exact trim, 0.125 in bleed, and 300 DPI pixel geometry built in.
+                </h2>
+              </div>
+              <p className="text-base leading-7 text-muted">
+                Every Trim Proof starter profile sets PDF <code className="rounded bg-surface px-1.5 py-0.5 text-xs font-semibold text-surface-ink">TrimBox</code>,{" "}
+                <code className="rounded bg-surface px-1.5 py-0.5 text-xs font-semibold text-surface-ink">BleedBox</code>, and safe margins at 72 points per inch. Launch a free watermarked demo pre-configured for your exact print piece below.
+              </p>
             </div>
-            <p className="mt-4 text-base leading-7 text-muted">
-              Start with a free account and a watermarked demo. Choose a $12 export credit for one clean file,
-              or $49 per month for 15 exports. A credit is used when a file passes its checks and is generated.
-            </p>
-          </div>
-          <div className="mt-8 grid gap-0 overflow-hidden rounded-[8px] border border-border bg-background lg:grid-cols-3">
-            {pricingPlans.map((plan) => (
-              <article key={plan.id} className="flex min-h-[340px] flex-col border-b border-border p-5 last:border-b-0 lg:border-b-0 lg:border-r lg:last:border-r-0">
-                <div>
-                  <h3 className="font-display text-2xl font-bold text-surface-ink">{plan.name}</h3>
-                  <div className="mt-4 flex items-end gap-2">
-                    <span className="font-display text-4xl font-bold text-surface-ink">{plan.price}</span>
-                    <span className="pb-1 text-sm font-semibold text-muted">{plan.cadence}</span>
-                  </div>
-                  <p className="mt-4 text-sm leading-6 text-muted">{plan.body}</p>
-                </div>
-                <ul className="mt-5 flex-1 space-y-3 text-sm font-semibold text-surface-ink">
-                  {plan.features.map((feature) => (
-                    <li key={feature} className="flex gap-2">
-                      <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />
-                      <span>{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-                <Link
-                  className="mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-bold text-white"
-                  href={plan.href}
-                  onClick={() =>
-                    trackEvent(plan.id === "dummy" ? "dummy_proof_started" : "advanced_mode_selected", {
-                      source: `pricing_${plan.id}`
-                    })
-                  }
-                >
-                  {plan.cta}
-                  <ArrowRight aria-hidden className="h-4 w-4" />
-                </Link>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
 
-      <section className="mx-auto max-w-7xl px-4 py-16" id="print-guides">
-        <div className="grid gap-8 lg:grid-cols-[0.75fr_1fr]">
-          <div>
-            <SearchCheck aria-hidden className="h-6 w-6 text-brand" />
-            <h2 className="mt-4 font-display text-4xl font-bold leading-tight text-surface-ink">Plan your next print job.</h2>
-            <p className="mt-4 text-base leading-7 text-muted">
-              Find a format, check the dimensions, and learn how to prepare your artwork.
-              Free demo tools use watermarked sample art; clean production downloads require a paid export.
-            </p>
+            <div className="mt-8 overflow-x-auto rounded-[8px] border border-border bg-surface">
+              <table className="w-full min-w-[720px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-surface-strong/75 text-xs font-bold uppercase tracking-wider text-surface-ink">
+                    <th className="px-4 py-3.5" scope="col">Print Product</th>
+                    <th className="px-4 py-3.5" scope="col">Finished Trim</th>
+                    <th className="px-4 py-3.5" scope="col">Full-Bleed PDF (+0.25 in)</th>
+                    <th className="px-4 py-3.5" scope="col">300 DPI Pixels</th>
+                    <th className="px-4 py-3.5" scope="col">Safe Margin</th>
+                    <th className="px-4 py-3.5 text-right" scope="col">Start Proof</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {formatSpecs.map((fmt) => (
+                    <tr key={fmt.id} className="hover:bg-brand-soft/30">
+                      <td className="px-4 py-3.5 font-display text-base font-bold text-surface-ink">
+                        <Link className="underline decoration-border underline-offset-4 hover:decoration-brand" href={fmt.guideHref}>
+                          {fmt.name}
+                        </Link>
+                      </td>
+                      <td className="px-4 py-3.5 font-semibold text-surface-ink">{fmt.trim}</td>
+                      <td className="px-4 py-3.5 text-muted">{fmt.bleed}</td>
+                      <td className="px-4 py-3.5 font-mono text-xs font-semibold text-surface-ink">{fmt.pixels}</td>
+                      <td className="px-4 py-3.5 text-muted">{fmt.safe}</td>
+                      <td className="px-4 py-3.5 text-right">
+                        <TrackedCtaLink
+                          className="inline-flex h-9 items-center gap-1.5 rounded-[6px] bg-surface-ink px-3 text-xs font-bold text-white transition hover:opacity-90"
+                          event="dummy_proof_started"
+                          href={fmt.demoHref}
+                          source={`format_table_${fmt.id}`}
+                        >
+                          Try demo
+                          <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+                        </TrackedCtaLink>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-          <div>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {[
-                ["Business cards", "/tools/ai-business-card-generator"],
-                ["Flyers", "/tools/ai-flyer-generator"],
-                ["Posters", "/tools/poster-maker"],
-                ["Brochures", "/tools/brochure-maker"],
-                ["Postcards", "/tools/postcard-maker"],
-                ["Letterhead", "/tools/letterhead-maker"]
-              ].map(([label, href]) => (
-                <Link key={href} className="flex min-h-14 items-center justify-between border-b border-border px-4 font-semibold text-surface-ink hover:bg-brand-soft/55" href={href}>
-                  {label}
-                  <ArrowRight aria-hidden className="h-4 w-4 text-muted" />
+        </section>
+
+        {/* WHY PRINT SHOPS REJECT SCREEN-FIRST PDFS — 3-WAY COMPARISON */}
+        <section className="border-b border-border bg-surface">
+          <div className="mx-auto max-w-7xl px-4 py-16">
+            <div className="max-w-3xl">
+              <FileCheck2 aria-hidden className="h-6 w-6 text-brand" />
+              <p className="mt-3 text-xs font-bold uppercase tracking-wider text-brand">Architecture comparison</p>
+              <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-surface-ink">
+                Why print shops reject screen-first PDFs—and how Trim Proof closes the handoff gap.
+              </h2>
+              <p className="mt-4 text-base leading-7 text-muted">
+                Commercial presses fail files for structural reasons invisible on a laptop monitor: missing bleed boxes, unembedded fonts, low effective PPI, and 4-color rich-black registration blur on small type.
+              </p>
+            </div>
+
+            <div className="mt-8 overflow-x-auto rounded-[8px] border border-border bg-background">
+              <table className="w-full min-w-[760px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-surface-strong/75 text-xs font-bold uppercase tracking-wider text-surface-ink">
+                    <th className="px-4 py-3.5" scope="col">Prepress Requirement</th>
+                    <th className="px-4 py-3.5" scope="col">Raw AI / Screen Design Apps</th>
+                    <th className="px-4 py-3.5" scope="col">Desktop Prepress Suites</th>
+                    <th className="px-4 py-3.5 text-brand" scope="col">Trim Proof (PDF/X-1a Studio)</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {comparisonRows.map(([criterion, screenApps, desktopSuites, trimProofCol]) => (
+                    <tr key={criterion}>
+                      <td className="px-4 py-4 font-display font-bold text-surface-ink">{criterion}</td>
+                      <td className="px-4 py-4 text-muted">{screenApps}</td>
+                      <td className="px-4 py-4 text-muted">{desktopSuites}</td>
+                      <td className="bg-brand-soft/35 px-4 py-4 font-semibold text-surface-ink">{trimProofCol}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        {/* PRICING */}
+        <section className="border-b border-border bg-background" id="pricing">
+          <div className="mx-auto max-w-7xl px-4 py-16">
+            <div className="grid gap-5 lg:grid-cols-[0.82fr_1fr] lg:items-end">
+              <div>
+                <WalletCards aria-hidden className="h-6 w-6 text-brand" />
+                <p className="mt-3 text-xs font-bold uppercase tracking-wider text-brand">Simple, credit-protected pricing</p>
+                <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-surface-ink">
+                  Pay $12 once for one clean PDF/X file, or $49/month for repeat print work.
+                </h2>
+              </div>
+              <p className="text-base leading-7 text-muted">
+                Start free with a watermarked demo proof and full preflight report. Choose a $12 export credit for a one-off print job or $49/month for 15 clean PDF/X-1a exports. Credits are never consumed if a preflight check fails.{" "}
+                <Link className="font-bold text-surface-ink underline underline-offset-4" href="/pricing">
+                  Compare full pricing details
                 </Link>
+                .
+              </p>
+            </div>
+
+            <div className="mt-8 grid gap-4 lg:grid-cols-3">
+              {pricingPlans.map((plan) => (
+                <article
+                  key={plan.id}
+                  className={`flex min-h-[370px] flex-col rounded-[8px] border p-6 ${
+                    plan.highlighted
+                      ? "border-brand bg-surface shadow-[0_14px_40px_rgba(12,99,82,0.10)]"
+                      : "border-border bg-surface"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-display text-2xl font-bold text-surface-ink">{plan.name}</h3>
+                      {plan.highlighted ? (
+                        <span className="rounded-[6px] bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
+                          Most popular single job
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="mt-4 flex items-end gap-2">
+                      <span className="font-display text-4xl font-bold text-surface-ink">{plan.price}</span>
+                      <span className="pb-1 text-sm font-semibold text-muted">{plan.cadence}</span>
+                    </div>
+                    <p className="mt-4 text-sm leading-6 text-muted">{plan.body}</p>
+                  </div>
+                  <ul className="mt-5 flex-1 space-y-3 text-sm font-semibold text-surface-ink">
+                    {plan.features.map((feature) => (
+                      <li key={feature} className="flex gap-2">
+                        <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+                        <span>{feature}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <TrackedCtaLink
+                    className={`mt-6 inline-flex h-11 items-center justify-center gap-2 rounded-[8px] px-4 text-sm font-bold transition ${
+                      plan.highlighted
+                        ? "bg-accent text-accent-ink hover:opacity-95"
+                        : "bg-surface-ink text-white hover:opacity-92"
+                    }`}
+                    event={plan.id === "dummy" ? "dummy_proof_started" : "advanced_mode_selected"}
+                    href={plan.href}
+                    source={`pricing_${plan.id}`}
+                  >
+                    {plan.cta}
+                    <ArrowRight aria-hidden className="h-4 w-4" />
+                  </TrackedCtaLink>
+                </article>
               ))}
             </div>
-            <details className="mt-6 border-t border-border pt-4">
-              <summary className="cursor-pointer text-sm font-semibold text-surface-ink">Browse all print tools and guides</summary>
-              <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                {printGuides.map((guide) => (
-                  <Link
-                    key={guide.label}
-                    className="group flex min-h-14 items-center justify-between border-b border-border bg-surface/70 px-4 font-semibold text-surface-ink transition hover:bg-brand-soft/55"
-                    href={guide.href}
-                  >
-                    <span>{guide.label}</span>
-                    <ArrowRight aria-hidden className="h-4 w-4 text-muted transition group-hover:translate-x-1 group-hover:text-brand" />
-                  </Link>
-                ))}
+          </div>
+        </section>
+
+        {/* CRAWLABLE PRINT TOOLS & PREPRESS GUIDES HUB */}
+        <section className="border-b border-border bg-surface" id="print-guides">
+          <div className="mx-auto max-w-7xl px-4 py-16">
+            <div className="grid gap-8 lg:grid-cols-[minmax(0,0.72fr)_minmax(0,1.28fr)]">
+              <div className="min-w-0">
+                <SearchCheck aria-hidden className="h-6 w-6 text-brand" />
+                <p className="mt-3 text-xs font-bold uppercase tracking-wider text-brand">Prepress knowledge base</p>
+                <h2 className="mt-2 font-display text-4xl font-bold leading-tight text-surface-ink">
+                  Print-ready PDF tools, dimension tables, and printer handoff guides.
+                </h2>
+                <p className="mt-4 text-base leading-7 text-muted">
+                  Explore exact 300 DPI pixel charts, 0.125 in bleed setup, rich black CMYK formulas, VistaPrint &amp; MOO card specs, EDDM postcard rules, and Canva PDF Print troubleshooting.
+                </p>
+                <Link
+                  className="mt-6 inline-flex h-11 items-center gap-2 rounded-[8px] border border-border bg-background px-4 text-sm font-bold text-surface-ink transition hover:border-surface-ink"
+                  href="/tools"
+                >
+                  Open full tools &amp; guides directory
+                  <ArrowRight aria-hidden className="h-4 w-4" />
+                </Link>
               </div>
-            </details>
-          </div>
-        </div>
-      </section>
 
-      <section className="border-y border-border bg-surface" id="faq">
-        <div className="mx-auto max-w-5xl px-4 py-16">
-          <h2 className="font-display text-4xl font-bold text-surface-ink">Answers for printers, designers, and small teams</h2>
-          <div className="mt-8 divide-y divide-border border-y border-border">
-            {answerBlocks.map((item) => (
-              <article key={item.question} className="grid gap-3 py-6 lg:grid-cols-[0.42fr_0.58fr]">
-                <h3 className="font-display text-xl font-bold text-surface-ink">{item.question}</h3>
-                <p className="text-base leading-7 text-muted">{item.answer}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
+              <div className="min-w-0">
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {[
+                    ["Business cards (3.5 x 2 in)", "/tools/ai-business-card-generator"],
+                    ["Flyers (8.5 x 11 in)", "/tools/ai-flyer-generator"],
+                    ["Posters (11 x 17 in)", "/tools/poster-maker"],
+                    ["Tri-fold brochures (11 x 8.5 in)", "/tools/brochure-maker"],
+                    ["Postcards (6 x 4 in)", "/tools/postcard-maker"],
+                    ["Letterhead (8.5 x 11 in)", "/tools/letterhead-maker"],
+                    ["What is bleed in printing?", "/tools/what-is-bleed-in-printing"],
+                    ["Rich black CMYK vs 100% K", "/tools/rich-black-cmyk-print-guide"],
+                    ["VistaPrint & MOO card bleed sizes", "/tools/vistaprint-and-moo-business-card-size-bleed"],
+                    ["300 DPI print resolution chart", "/tools/print-resolution-300-dpi-guide"],
+                    ["Embed fonts in PDF for print", "/tools/embed-fonts-in-pdf-for-print"],
+                    ["Direct mail & EDDM postcard sizes", "/tools/eddm-direct-mail-postcard-size-guide"]
+                  ].map(([label, href]) => (
+                    <Link
+                      key={href}
+                      className="flex min-h-13 items-center justify-between rounded-[8px] border border-border bg-background px-4 text-sm font-semibold text-surface-ink transition hover:border-brand hover:bg-brand-soft/40"
+                      href={href}
+                    >
+                      <span>{label}</span>
+                      <ArrowRight aria-hidden className="h-4 w-4 shrink-0 text-muted" />
+                    </Link>
+                  ))}
+                </div>
 
-      <section className="mx-auto max-w-4xl px-4 py-16 text-center">
-        <Mail aria-hidden className="mx-auto h-7 w-7 text-brand" />
-        <h2 className="mt-4 font-display text-4xl font-bold text-surface-ink">Keep up with Trim Proof.</h2>
-        <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-muted">
-          Get product updates and tips for preparing your next print job.
-        </p>
-        <div className="mx-auto mt-6 max-w-xl">
-          <EmailCapture />
-        </div>
-      </section>
-
-      <footer className="border-t border-border bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-sm font-semibold text-muted sm:flex-row sm:items-center sm:justify-between">
-          <span>Trim Proof. Design your piece. Check your file.</span>
-          <div className="flex gap-4">
-            <Link className="transition hover:text-surface-ink" href="/about">
-              About
-            </Link>
-            <Link className="transition hover:text-surface-ink" href="/tools">
-              Tools
-            </Link>
-            <Link className="transition hover:text-surface-ink" href="/pricing">
-              Pricing
-            </Link>
-            <Link className="transition hover:text-surface-ink" href="/privacy">
-              Privacy
-            </Link>
-            <Link className="transition hover:text-surface-ink" href="/signup?intent=demo&next=/app">
-              App
-            </Link>
+                <details className="mt-6 rounded-[8px] border border-border bg-background p-4">
+                  <summary className="cursor-pointer text-sm font-bold text-surface-ink">
+                    Browse all {printGuides.length} print-ready PDF tools, templates &amp; size guides
+                  </summary>
+                  <div className="mt-4 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+                    {printGuides.map((guide) => (
+                      <Link
+                        key={guide.label}
+                        className="group flex min-h-11 items-center justify-between rounded-[6px] border border-border bg-surface px-3 py-2 text-xs font-semibold text-surface-ink transition hover:border-brand hover:bg-brand-soft/45"
+                        href={guide.href}
+                      >
+                        <span>{guide.label}</span>
+                        <ArrowRight aria-hidden className="h-3.5 w-3.5 shrink-0 text-muted transition group-hover:translate-x-0.5 group-hover:text-brand" />
+                      </Link>
+                    ))}
+                  </div>
+                </details>
+              </div>
+            </div>
           </div>
-        </div>
-      </footer>
-    </main>
+        </section>
+
+        {/* AEO FAQ */}
+        <section className="border-b border-border bg-background" id="faq">
+          <div className="mx-auto max-w-5xl px-4 py-16">
+            <p className="text-xs font-bold uppercase tracking-wider text-brand">Frequently asked questions</p>
+            <h2 className="mt-2 font-display text-4xl font-bold text-surface-ink">
+              Answers for print buyers, designers, marketers, and small teams
+            </h2>
+            <div className="mt-8 divide-y divide-border border-y border-border">
+              {answerBlocks.map((item) => (
+                <article key={item.question} className="grid gap-3 py-6 lg:grid-cols-[0.42fr_0.58fr]">
+                  <h3 className="font-display text-xl font-bold text-surface-ink">{item.question}</h3>
+                  <p className="text-base leading-7 text-muted">{item.answer}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* EMAIL UPDATES CAPTURE */}
+        <section className="bg-surface">
+          <div className="mx-auto max-w-4xl px-4 py-16 text-center">
+            <Mail aria-hidden className="mx-auto h-7 w-7 text-brand" />
+            <h2 className="mt-4 font-display text-4xl font-bold text-surface-ink">
+              Get prepress checklists &amp; Trim Proof format updates.
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-base leading-7 text-muted">
+              Practical notes on avoiding printer file rejections, new commercial trim templates, and PDF/X workflow improvements.
+            </p>
+            <div className="mx-auto mt-6 max-w-xl text-left">
+              <EmailCapture source="marketing_home" />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

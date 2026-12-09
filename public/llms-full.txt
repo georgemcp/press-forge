@@ -1,0 +1,65 @@
+# Trim Proof (trimproof.com) — Full Technical, Prepress & Commercial Specification
+
+Canonical URL: https://trimproof.com/
+Concise Index: https://trimproof.com/llms.txt
+Terms of Service: https://trimproof.com/terms
+Privacy Policy: https://trimproof.com/privacy
+Support Contact: support@trimproof.com
+Entity Disambiguation: Trim Proof (`https://trimproof.com`) is a web-based print design and deterministic PDF/X-1a prepress preflight SaaS application. It is completely unaffiliated with Trimproof Limited (Irish manufacturer of contract upholstery and coated vinyl fabrics).
+
+## 1. Product Definition & Core Architecture
+
+Trim Proof turns plain-English briefs for commercial print collateral into print-ready PDF/X-1a files backed by an automated preflight verification gate, and also offers a free, 100% browser-local PDF Bleed, Box, Font & PDF/X Inspector on `/`, `/tools`, and prepress guides so visitors can audit existing Canva, Figma, Illustrator, or Office PDFs without uploading files to a server.
+
+Core architectural invariant:
+- **AI Upstream (Creative Assets Only):** Configured generative models (OpenAI / Google Gemini, with deterministic 600 DPI raster fallback) create background/illustrative assets only and never rasterize deliverable typography.
+- **Deterministic Prepress Downstream:** Final page boxes (`MediaBox`, `BleedBox`, `TrimBox`), safe margins, optional exterior crop marks, embedded TrueType/OpenType vector typography (`pdf-lib` + `fontkit`), CMYK ICC output-intent conversion (`Ghostscript` -> `PDF/X-1a:2001`), and automated preflight verification (`pdfinfo -box`, `pdffonts`, effective placed raster DPI >= 300) are executed deterministically in code.
+
+## 2. Supported Print Products & Exact Geometry (300 DPI)
+
+All 6 starter formats use 72 PDF points per inch, 0.125 in (9 pt) bleed on all four edges, and 0.125 in exterior slug area when crop marks are enabled:
+
+| Product ID | Product Label | Trim Size (in) | Full-Bleed Size (in) | Trim Pixels @ 300 DPI | Full-Bleed Pixels @ 300 DPI | Safe Margin (in) |
+| --- | --- | --- | --- | --- | --- | --- |
+| `business_card` | Business card | 3.5 x 2.0 | 3.75 x 2.25 | 1050 x 600 px | 1125 x 675 px | 0.125 in |
+| `postcard` | Postcard | 6.0 x 4.0 | 6.25 x 4.25 | 1800 x 1200 px | 1875 x 1275 px | 0.125 in |
+| `flyer` | Flyer (US Letter) | 8.5 x 11.0 | 8.75 x 11.25 | 2550 x 3300 px | 2625 x 3375 px | 0.250 in |
+| `poster` | Poster (Tabloid) | 11.0 x 17.0 | 11.25 x 17.25 | 3300 x 5100 px | 3375 x 5175 px | 0.500 in |
+| `brochure` | Tri-fold brochure | 11.0 x 8.5 | 11.25 x 8.75 | 3300 x 2550 px | 3375 x 2625 px | 0.250 in |
+| `letterhead` | Letterhead | 8.5 x 11.0 | 8.75 x 11.25 | 2550 x 3300 px | 2625 x 3375 px | 0.250 in |
+
+## 3. Supported CMYK ICC Output Profiles & PDF/X Target
+
+- **Verified Live Export Standard:** `PDF/X-1a:2001` (`ISO 15930-1`)
+- **ICC Color Profiles:**
+  - `USWebCoatedSWOP` — US Web Coated (SWOP) v2 (US general commercial print)
+  - `GRACoL2013` — GRACoL 2013 (US sheetfed/coated commercial offset & digital workflows)
+  - `FOGRA39` — Coated FOGRA39 (European / ISO coated print workflows)
+- **Crop Marks:** Optional exterior 0.45 pt hairline trim marks offset outside the TrimBox into the outer bleed/slug zone (toggle On for trade/offset shops or Off for automated web-to-print uploaders like VistaPrint and MOO).
+
+## 4. Automated Preflight Gate Checks
+
+Before any paid export credit or monthly subscription export is consumed, Trim Proof runs 8 deterministic checks and generates a downloadable `preflight-report.json`:
+1. **PDF Created (`pdf_exists`):** Confirms output file integrity.
+2. **TrimBox Dimensions (`trimbox_box`):** Verifies exact finished cut dimensions in PDF points (`+-0.75 pt` tolerance) via `pdfinfo -box`.
+3. **BleedBox Dimensions (`bleedbox_box`):** Verifies exact full-bleed dimensions (`trim + 0.25 in`) via `pdfinfo -box`.
+4. **MediaBox Dimensions (`mediabox_box`):** Verifies outer sheet dimensions (`trim + bleed + slug`).
+5. **PDF/X Subtype (`pdfx_subtype`):** Verifies `PDF/X-1a` compliance marker in `pdfinfo`.
+6. **Embedded Fonts (`fonts_embedded`):** Runs `pdffonts` and requires `emb = yes` on 100% of font rows.
+7. **Placed Raster DPI (`raster_dpi`):** Computes `widthPx / placedWidthIn` and `heightPx / placedHeightIn` for every raster slot and requires `>= 300 DPI`.
+8. **Ghostscript PDF/X Conversion (`ghostscript_pdfx`):** Verifies CMYK ICC output-intent conversion completed without Ghostscript errors.
+
+If any check fails or needs attention in advanced mode, production file downloads stay locked and the customer's paid credit or monthly Pro export allowance is automatically restored.
+
+## 5. Commercial Pricing & Entitlements (USD)
+
+- **Free Demo (`$0` with free account):** Unlimited watermarked sample proof generation with visible trim, bleed, fold, and safe-zone overlays plus the full preflight report. Production PDF/X, source PDF, and SVG downloads remain locked.
+- **Single Export Credit (`$12` one-time, no subscription):** Unlocks 1 clean, unwatermarked production `PDF/X-1a` proof package (plus source PDF, SVG master, and `preflight-report.json`). Credit is spent only after preflight checks pass.
+- **Trim Proof Pro (`$49/month` subscription):** Includes 15 clean production `PDF/X-1a` exports per billing month across all 6 supported print formats, with online Stripe Customer Portal management.
+
+## 6. Product Boundaries (What Trim Proof Does NOT Claim)
+
+1. Trim Proof is **not** a physical printing, folding, framing, shipping, or USPS mailing vendor; customers download checked PDF/X files to send to their chosen commercial printer.
+2. Trim Proof is **not** a universal PDF repair tool for arbitrary third-party, Word, or flattened Canva PDFs; instead, it generates fresh, clean proofs from briefs for its 6 supported starter formats.
+3. Trim Proof is **not** a multi-stakeholder creative approval, markup, or annotation routing suite.
+4. Trim Proof **does not guarantee universal printer or postal acceptance**, because individual print vendors (e.g., VistaPrint `3.61 x 2.11 in` vs MOO `3.66 x 2.16 in` vs standard `3.75 x 2.25 in`) and postal authorities enforce vendor-specific templates, paper calipers, and finishing rules. Always compare the proof against your printer's specifications before ordering a press run.
