@@ -36,7 +36,7 @@ const textBlockTemplates: Record<ProductType, TextBlockTemplate[]> = {
     { id: "brand", role: "brand", x: 0.55, y: 7.18, width: 4.6, fontSize: 34, weight: "bold" },
     { id: "tagline", role: "subhead", x: 0.58, y: 6.55, width: 4.2, fontSize: 14, weight: "medium" },
     { id: "name", role: "headline", x: 7.4, y: 1.18, width: 2.7, fontSize: 18, weight: "bold" },
-    { id: "contact", role: "contact", x: 0.6, y: 0.7, width: 9.8, fontSize: 10, weight: "regular" }
+    { id: "contact", role: "contact", x: 0.6, y: 0.7, width: 6.5, fontSize: 10, weight: "regular" }
   ],
   letterhead: [
     { id: "brand", role: "brand", x: 0.68, y: 10.12, width: 6.4, fontSize: 30, weight: "bold" },
@@ -123,26 +123,39 @@ function extractLabeledValue(brief: string, labels: string[]) {
   return match?.[1] ? cleanupCandidate(match[1]) : undefined;
 }
 
+function clampCopy(value: string, maxChars: number) {
+  const trimmed = value.trim();
+  if (trimmed.length <= maxChars) {
+    return trimmed;
+  }
+  const sliced = trimmed.slice(0, maxChars);
+  const lastSpace = sliced.lastIndexOf(" ");
+  if (lastSpace >= Math.floor(maxChars * 0.6)) {
+    return sliced.slice(0, lastSpace).replace(/[.,;:|/-]+$/g, "").trim();
+  }
+  return sliced.trim();
+}
+
 function extractBrand(brief: string) {
   const explicit = extractLabeledValue(brief, ["brand", "company", "business"]);
   if (explicit) {
-    return titleCase(explicit);
+    return clampCopy(titleCase(explicit), 46);
   }
 
   const quoted = extractQuotedBrand(brief);
   if (quoted) {
-    return titleCase(quoted);
+    return clampCopy(titleCase(quoted), 46);
   }
 
-  const forMatch = brief.match(/\bfor\s+(?:a|an|the)?\s*([^,.;|]{2,64}?)(?=,|;|\.|\||\s+with\b|\s+that\b|\s+to\b|$)/i)?.[1];
+  const forMatch = brief.match(/\bfor\s+(?:(?:an|a|the)\s+)?([^,.;|]{2,64}?)(?=,|;|\.|\||\s+with\b|\s+that\b|\s+to\b|$)/i)?.[1];
   const candidate = forMatch ? rejectGeneric(cleanupCandidate(forMatch)) : undefined;
   if (candidate) {
-    return titleCase(candidate);
+    return clampCopy(titleCase(candidate), 46);
   }
 
   const leadingProductMatch = brief.match(/^([A-Za-z0-9&'. -]{2,48})\s+(?:business card|flyer|poster|postcard|brochure|trifold brochure|tri-fold brochure|letterhead)\b/i)?.[1];
   const leadingCandidate = leadingProductMatch ? rejectGeneric(cleanupCandidate(leadingProductMatch)) : undefined;
-  return leadingCandidate ? titleCase(leadingCandidate) : "Press Forge";
+  return leadingCandidate ? clampCopy(titleCase(leadingCandidate), 46) : "Trim Proof";
 }
 
 function inferProductType(brief: string, requested?: ProductType): ProductType {
@@ -171,7 +184,7 @@ function inferProductType(brief: string, requested?: ProductType): ProductType {
 function extractPersonName(brief: string) {
   const explicit = extractLabeledValue(brief, ["name", "person"]);
   if (explicit) {
-    return titleCase(explicit);
+    return clampCopy(titleCase(explicit), 38);
   }
   return "Avery Cole";
 }
@@ -179,7 +192,7 @@ function extractPersonName(brief: string) {
 function extractContact(brief: string, brand: string) {
   const email = brief.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i)?.[0];
   if (email) {
-    return email.toLowerCase();
+    return clampCopy(email.toLowerCase(), 52);
   }
 
   const phone = brief.match(/(?:\+?1[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}/)?.[0];
@@ -189,7 +202,7 @@ function extractContact(brief: string, brand: string) {
 
   const url = brief.match(/\b(?:https?:\/\/)?(?:www\.)?[a-z0-9-]+\.[a-z]{2,}(?:\/[^\s,;]*)?/i)?.[0];
   if (url) {
-    return url.replace(/^https?:\/\//i, "");
+    return clampCopy(url.replace(/^https?:\/\//i, ""), 52);
   }
 
   return `${brand.toLowerCase().replace(/[^a-z0-9]+/g, "").slice(0, 28) || "brand"}.com`;
@@ -198,7 +211,7 @@ function extractContact(brief: string, brand: string) {
 function getTagline(brief: string) {
   const explicit = extractLabeledValue(brief, ["tagline", "headline"]);
   if (explicit) {
-    return explicit;
+    return clampCopy(explicit, 84);
   }
 
   const lower = brief.toLowerCase();
@@ -231,11 +244,231 @@ function selectPalette(brief: string) {
   return palettes.technical;
 }
 
+function estimateCharAdvanceRatio(ch: string, weight: TextBlock["weight"]): number {
+  if (ch === " ") return 0.32;
+  if ("iIl1|.,:;!'`".includes(ch)) return 0.34;
+  if (ch === "W") return weight === "regular" ? 1.12 : 0.96;
+  if ("Mm@%#&QOGDw".includes(ch)) return 0.98;
+  if (ch >= "A" && ch <= "Z") return 0.76;
+  return 0.63;
+}
+
+function estimateStringWidthPt(text: string, fontSizePt: number, weight: TextBlock["weight"]): number {
+  let units = 0;
+  for (const ch of text) {
+    units += estimateCharAdvanceRatio(ch, weight);
+  }
+  return units * fontSizePt;
+}
+
+function estimateWrappedLineCount(
+  text: string,
+  maxWidthIn: number,
+  fontSizePt: number,
+  weight: TextBlock["weight"] = "bold"
+) {
+  const maxWidthPt = Math.max(fontSizePt * 1.2, maxWidthIn * 72);
+  let totalLines = 0;
+  for (const paragraph of text.replace(/\r\n?/g, "\n").split("\n")) {
+    const words = paragraph.trim().split(/\s+/).filter(Boolean);
+    if (words.length === 0) {
+      totalLines += 1;
+      continue;
+    }
+    let line = "";
+    for (const word of words) {
+      const candidate = line ? `${line} ${word}` : word;
+      if (estimateStringWidthPt(candidate, fontSizePt, weight) <= maxWidthPt) {
+        line = candidate;
+        continue;
+      }
+      if (line) {
+        totalLines += 1;
+        line = "";
+      }
+      for (const ch of Array.from(word)) {
+        if (line && estimateStringWidthPt(line + ch, fontSizePt, weight) > maxWidthPt) {
+          totalLines += 1;
+          line = "";
+        }
+        line += ch;
+      }
+    }
+    totalLines += 1;
+  }
+  return Math.max(1, totalLines);
+}
+
+const minBrandFontSizeByProduct: Record<ProductType, number> = {
+  business_card: 9.0,
+  postcard: 15,
+  flyer: 24,
+  poster: 32,
+  brochure: 19,
+  letterhead: 17
+};
+
+function horizontalOverlap(a: TextBlockTemplate, b: TextBlockTemplate) {
+  return a.x < b.x + b.width && b.x < a.x + a.width;
+}
+
+function blockVerticalSpanIn(tpl: TextBlockTemplate, text: string) {
+  const trimWidthIn =
+    tpl.width; // templates already fit inside trim.width - x
+  const lines = estimateWrappedLineCount(text, trimWidthIn, tpl.fontSize, tpl.weight);
+  const lineHeightIn = (tpl.fontSize * 1.22) / 72;
+  const ascentIn = (tpl.fontSize * 1.0) / 72;
+  const descentIn = (tpl.fontSize * 0.31) / 72;
+  return {
+    lines,
+    ascentIn,
+    descentIn,
+    lineHeightIn,
+    topIn: tpl.y + ascentIn,
+    bottomIn: tpl.y - (lines - 1) * lineHeightIn - descentIn
+  };
+}
+
 function createTextBlocks(productType: ProductType, values: Record<string, string>, palette: LayoutSpec["palette"], pdfxLevel: LayoutSpec["pdfxLevel"]) {
   const pdfxLabel = pdfxLevel === "PDF/X-1a:2001" ? "PDF/X-1a" : pdfxLevel;
-  return textBlockTemplates[productType].map((block) => {
+  const profile = PRODUCT_PROFILES[productType];
+  const templates = textBlockTemplates[productType].map((b) => ({ ...b }));
+  const brandTpl = templates.find((b) => b.id === "brand");
+  const taglineTpl = templates.find((b) => b.id === "tagline");
+  const nameTpl = templates.find((b) => b.id === "name");
+  const contactTpl = templates.find((b) => b.id === "contact");
+  const brandText = values.brand.toUpperCase();
+  const contactText = `${values.contact}  |  ${pdfxLabel} ready`;
+  const minGapIn = productType === "business_card" ? 0.055 : 0.11;
+  const bottomFloorIn = productType === "business_card" ? 0.14 : 0.24;
+
+  if (brandTpl) {
+    brandTpl.width = Math.min(brandTpl.width, Number((profile.trimWidthIn - brandTpl.x - 0.15).toFixed(3)));
+    const minBrandFont = minBrandFontSizeByProduct[productType];
+    const maxBrandLines = productType === "business_card" ? 1 : 2;
+    while (
+      brandTpl.fontSize > minBrandFont &&
+      estimateWrappedLineCount(brandText, brandTpl.width, brandTpl.fontSize, brandTpl.weight) > maxBrandLines
+    ) {
+      brandTpl.fontSize = Number((brandTpl.fontSize - 1.5).toFixed(1));
+    }
+    const brandSpan = blockVerticalSpanIn(brandTpl, brandText);
+    if (brandSpan.topIn > profile.trimHeightIn - 0.1) {
+      brandTpl.y = Number((profile.trimHeightIn - 0.1 - brandSpan.ascentIn).toFixed(3));
+    }
+  }
+
+  if (taglineTpl) {
+    const minTaglineFont = productType === "business_card" ? 6.5 : 9.5;
+    const maxTaglineLines = productType === "business_card" || productType === "postcard" ? 2 : 3;
+    while (
+      taglineTpl.fontSize > minTaglineFont &&
+      estimateWrappedLineCount(values.tagline, taglineTpl.width, taglineTpl.fontSize, taglineTpl.weight) > maxTaglineLines
+    ) {
+      taglineTpl.fontSize = Number((taglineTpl.fontSize - 1.0).toFixed(1));
+    }
+  }
+
+  if (nameTpl) {
+    const minNameFont = productType === "business_card" ? 8.5 : 12;
+    const maxNameLines = productType === "business_card" ? 1 : 2;
+    while (
+      nameTpl.fontSize > minNameFont &&
+      estimateWrappedLineCount(values.personName, nameTpl.width, nameTpl.fontSize, nameTpl.weight) > maxNameLines
+    ) {
+      nameTpl.fontSize = Number((nameTpl.fontSize - 1.0).toFixed(1));
+    }
+  }
+
+  if (contactTpl) {
+    const minContactFont = productType === "business_card" ? 5.8 : 8.0;
+    while (
+      contactTpl.fontSize > minContactFont &&
+      estimateWrappedLineCount(contactText, contactTpl.width, contactTpl.fontSize, contactTpl.weight) > 2
+    ) {
+      contactTpl.fontSize = Number((contactTpl.fontSize - 0.6).toFixed(1));
+    }
+    const cSpan = blockVerticalSpanIn(contactTpl, contactText);
+    if (cSpan.bottomIn < bottomFloorIn) {
+      contactTpl.y = Number((contactTpl.y + (bottomFloorIn - cSpan.bottomIn)).toFixed(3));
+    }
+  }
+
+  // Resolve top-down vertical flow (brand -> tagline -> name) and bottom-up floor above contact
+  for (let pass = 0; pass < 8; pass += 1) {
+    if (brandTpl && taglineTpl && horizontalOverlap(brandTpl, taglineTpl)) {
+      const brandSpan = blockVerticalSpanIn(brandTpl, brandText);
+      const taglineSpan = blockVerticalSpanIn(taglineTpl, values.tagline);
+      const maxTaglineY = brandSpan.bottomIn - minGapIn - taglineSpan.ascentIn;
+      if (taglineTpl.y > maxTaglineY) {
+        taglineTpl.y = Number(maxTaglineY.toFixed(3));
+      }
+    }
+
+    if (taglineTpl && nameTpl && horizontalOverlap(taglineTpl, nameTpl)) {
+      const taglineSpan = blockVerticalSpanIn(taglineTpl, values.tagline);
+      const nameSpan = blockVerticalSpanIn(nameTpl, values.personName);
+      const maxNameY = taglineSpan.bottomIn - minGapIn - nameSpan.ascentIn;
+      if (nameTpl.y > maxNameY) {
+        nameTpl.y = Number(maxNameY.toFixed(3));
+      }
+    }
+
+    let collisionWithBottom = false;
+    if (nameTpl) {
+      const nameSpan = blockVerticalSpanIn(nameTpl, values.personName);
+      if (contactTpl && horizontalOverlap(nameTpl, contactTpl)) {
+        const contactSpan = blockVerticalSpanIn(contactTpl, contactText);
+        const minNameBottom = contactSpan.topIn + minGapIn;
+        if (nameSpan.bottomIn < minNameBottom) {
+          collisionWithBottom = true;
+          // Nudge contact down toward bottomFloorIn if room exists
+          const contactSlack = contactSpan.bottomIn - bottomFloorIn;
+          if (contactSlack > 0.01) {
+            const shift = Math.min(contactSlack, minNameBottom - nameSpan.bottomIn);
+            contactTpl.y = Number((contactTpl.y - shift).toFixed(3));
+          }
+        }
+      } else if (nameSpan.bottomIn < bottomFloorIn) {
+        // Non-overlapping column (e.g., brochure right-hand headline): lift name up cleanly
+        nameTpl.y = Number((nameTpl.y + (bottomFloorIn - nameSpan.bottomIn)).toFixed(3));
+      }
+    }
+
+    if (!collisionWithBottom) {
+      break;
+    }
+
+    // Tighten font sizes by one notch when compact cards have multi-line brand + tagline + name + contact
+    if (brandTpl && brandTpl.fontSize > 8.0) {
+      brandTpl.fontSize = Number(Math.max(8.0, brandTpl.fontSize - 1.0).toFixed(1));
+    }
+    if (taglineTpl && taglineTpl.fontSize > 6.2) {
+      taglineTpl.fontSize = Number(Math.max(6.2, taglineTpl.fontSize - 0.7).toFixed(1));
+    }
+    if (nameTpl && nameTpl.fontSize > 8.0) {
+      nameTpl.fontSize = Number(Math.max(8.0, nameTpl.fontSize - 0.8).toFixed(1));
+    }
+    // Reset tagline/name y toward template defaults before next top-down pass
+    const origTaglineY = textBlockTemplates[productType].find((b) => b.id === "tagline")?.y;
+    const origNameY = textBlockTemplates[productType].find((b) => b.id === "name")?.y;
+    if (taglineTpl && origTaglineY !== undefined) taglineTpl.y = origTaglineY;
+    if (nameTpl && origNameY !== undefined) nameTpl.y = origNameY;
+  }
+
+  // Final hard floor check on name above contact (in case pass 7 hit font minimums)
+  if (nameTpl && contactTpl && horizontalOverlap(nameTpl, contactTpl)) {
+    const contactSpan = blockVerticalSpanIn(contactTpl, contactText);
+    const nameSpan = blockVerticalSpanIn(nameTpl, values.personName);
+    const requiredBottom = contactSpan.topIn + minGapIn;
+    if (nameSpan.bottomIn < requiredBottom) {
+      nameTpl.y = Number((nameTpl.y + (requiredBottom - nameSpan.bottomIn)).toFixed(3));
+    }
+  }
+
+  return templates.map((block) => {
     if (block.id === "brand") {
-      return { ...block, content: values.brand.toUpperCase(), color: palette.ink } satisfies TextBlock;
+      return { ...block, content: brandText, color: palette.ink } satisfies TextBlock;
     }
     if (block.id === "tagline") {
       return { ...block, content: values.tagline, color: { c: 0.55, m: 0.44, y: 0.38, k: 0.46 } } satisfies TextBlock;
@@ -243,7 +476,7 @@ function createTextBlocks(productType: ProductType, values: Record<string, strin
     if (block.id === "name") {
       return { ...block, content: values.personName, color: palette.ink } satisfies TextBlock;
     }
-    return { ...block, content: `${values.contact}  |  ${pdfxLabel} ready`, color: { c: 0.48, m: 0.38, y: 0.32, k: 0.42 } } satisfies TextBlock;
+    return { ...block, content: contactText, color: { c: 0.48, m: 0.38, y: 0.32, k: 0.42 } } satisfies TextBlock;
   });
 }
 

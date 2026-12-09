@@ -2,6 +2,7 @@ import { z } from "zod";
 import { after, NextResponse } from "next/server";
 import { createServiceSupabaseClient } from "@/lib/db/supabase";
 import { sendServerAnalyticsEvent } from "@/lib/analytics/server-events";
+import { getAppUrl } from "@/lib/billing/stripe";
 import { getAdminSignupRecipients, sendTransactionalEmail } from "@/lib/email/transactional";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
@@ -10,7 +11,8 @@ const analyticsSchema = z
   .object({
     gaClientId: z.string().min(1).max(120).optional(),
     gaSessionId: z.string().min(1).max(120).optional(),
-    pagePath: z.string().min(1).max(240).optional()
+    pagePath: z.string().min(1).max(240).optional(),
+    trafficSource: z.string().min(1).max(80).optional()
   })
   .optional();
 
@@ -36,27 +38,29 @@ function numericSessionId(value?: string) {
 
 function confirmationEmail(email: string) {
   const safeEmail = escapeHtml(email);
+  const signupUrl = `${getAppUrl() ?? "https://trimproof.com"}/signup`;
+  const safeSignupUrl = escapeHtml(signupUrl);
   const text = [
-    "You're on the Press Forge launch list.",
+    "You're on the Trim Proof product updates list.",
     "",
-    "Press Forge is an AI-powered print design studio. Describe your vision, upload references, and let AI generate print-ready PDF/X files with bleed, crop marks, vector text, CMYK, and preflight validation.",
+    "Trim Proof turns plain-English print briefs into checked PDF/X-1a proofs with 0.125 in bleed, crop marks, embedded vector text, CMYK output profiles, 300 DPI checks, and preflight validation.",
     "",
-    "Create an account at https://pressforge.com/signup to start designing, or use advanced mode when you need a paid production export.",
+    `Create a free account at ${signupUrl} to run a watermarked demo proof, or unlock clean production PDF/X exports starting at $12.`,
     "",
-    "Press Forge"
+    "Trim Proof"
   ].join("\n");
 
   return {
     to: email,
-    subject: "You're on the Press Forge launch list",
+    subject: "You're on the Trim Proof updates list",
     text,
     html: `
       <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
-        <h1 style="font-size:22px;margin:0 0 12px">You're on the Press Forge launch list.</h1>
-        <p>Press Forge is an AI-powered print design studio. Describe your vision, upload references, and let AI generate print-ready PDF/X files with bleed, crop marks, vector text, CMYK, and preflight validation.</p>
-        <p><a href="https://pressforge.com/signup">Create an account</a> to start designing, or use advanced mode when you need a paid production export.</p>
+        <h1 style="font-size:22px;margin:0 0 12px">You're on the Trim Proof updates list.</h1>
+        <p>Trim Proof turns plain-English print briefs into checked PDF/X-1a proofs with 0.125 in bleed, crop marks, embedded vector text, CMYK output profiles, 300 DPI checks, and preflight validation.</p>
+        <p><a href="${safeSignupUrl}">Create a free account</a> to run a watermarked demo proof, or unlock clean production PDF/X exports starting at $12.</p>
         <p style="font-size:13px;color:#6b7280">Signup email: ${safeEmail}</p>
-        <p>Press Forge</p>
+        <p>Trim Proof</p>
       </div>
     `
   };
@@ -161,6 +165,7 @@ async function notifyNewSignup(email: string, source: string, attribution: z.inf
       params: {
         source,
         page_path: attribution?.pagePath,
+        traffic_origin: attribution?.trafficSource,
         session_id: numericSessionId(attribution?.gaSessionId),
         currency: "USD",
         value: 0

@@ -9,7 +9,11 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Admin Account",
-  description: "Trim Proof account management workspace."
+  description: "Trim Proof account management workspace.",
+  robots: {
+    index: false,
+    follow: false
+  }
 };
 
 interface AdminAccountPageProps {

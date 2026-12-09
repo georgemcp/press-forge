@@ -16,7 +16,7 @@ export const sampleBusinessCardLayout: LayoutSpec = {
     {
       id: "brand",
       role: "brand",
-      content: "PRESS FORGE",
+      content: "TRIM PROOF",
       x: 0.42,
       y: 1.36,
       width: 2.62,
@@ -27,7 +27,7 @@ export const sampleBusinessCardLayout: LayoutSpec = {
     {
       id: "tagline",
       role: "subhead",
-      content: "AI-powered print design studio.",
+      content: "Print-ready PDF/X preflight studio.",
       x: 0.42,
       y: 1.04,
       width: 2.6,

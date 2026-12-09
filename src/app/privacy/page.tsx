@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -19,7 +20,7 @@ const sections = [
   {
     heading: "Analytics and conversion measurement",
     body:
-      "Trim Proof uses Google Analytics 4 and may use Google Tag Manager to measure page views, dummy proof starts, advanced mode use, checkout starts, proof exports, purchases, and email signups. Server-side Google Analytics events use the browser's GA client and session identifiers when available so conversion reporting can connect to the original site visit. Trim Proof does not send email addresses, payment card data, or direct personal contact details to Google Analytics event parameters."
+      "Trim Proof uses Google Analytics 4 and may use Google Tag Manager on public and workspace pages (never on internal /admin management routes) to measure page views, demo proof starts, advanced mode selections, account signups, checkout starts, proof exports, purchases, and email list signups. URL query parameters are scrubbed before transmission so email addresses and raw session tokens are never sent to Google Analytics. Server-side Google Analytics Measurement Protocol events use the browser's GA client and session identifiers when available so verified Stripe purchases and exports connect to the original visit."
   },
   {
     heading: "Payments",
@@ -29,7 +30,7 @@ const sections = [
   {
     heading: "Email",
     body:
-      "If you join the launch list or request an access link, Trim Proof stores the email address and sends transactional messages through the configured email provider. These messages can include launch updates, access links, admin notifications, or confirmation emails related to your request."
+      "If you join the updates list, verify an account, or request an access link, Trim Proof stores the email address and sends transactional messages through the configured email provider. Marketing updates are optional and sent only when consented during signup or requested through the updates form."
   },
   {
     heading: "AI and proof generation",
@@ -39,12 +40,12 @@ const sections = [
   {
     heading: "Data storage and service providers",
     body:
-      "Trim Proof uses Supabase for application data, Stripe for billing, SendGrid or Resend for transactional email, Google Analytics for measurement, and configured AI providers for creative image generation. Generated files may be stored on the application server for download and operational verification."
+      "Trim Proof uses Supabase for application data, Stripe for billing, SendGrid or Resend for transactional email, Google Analytics for measurement, and configured AI providers for creative image generation. Generated proof artifacts are retained temporarily on the application server under a 24-hour TTL window for download and operational verification."
   },
   {
     heading: "Your choices",
     body:
-      "Demo proof mode requires an account. You can avoid paid checkout storage by not buying an export credit or starting Pro. You can request access-link emails only for the signed-in account email tied to an active subscription or unused export credit."
+      "Demo proof mode requires a free account. You can avoid paid checkout storage by not buying an export credit or starting Pro. You can request access-link emails only for the signed-in account email tied to an active subscription or unused export credit."
   },
   {
     heading: "Contact",
@@ -55,38 +56,44 @@ const sections = [
 
 export default function PrivacyPage() {
   return (
-    <main className="min-h-screen bg-background text-foreground">
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <Link className="font-display text-lg font-bold text-surface-ink" href="/">
-            Trim Proof
-          </Link>
-          <Link className="text-sm font-semibold text-muted transition hover:text-surface-ink" href="/signup?intent=demo&next=/app">
-            Create account
-          </Link>
-        </div>
-      </header>
+    <div className="min-h-screen bg-background text-foreground">
+      <SiteHeader current="privacy" />
 
-      <section className="mx-auto max-w-5xl px-4 py-14">
-        <p className="text-sm font-bold uppercase text-brand">Privacy Policy</p>
-        <h1 className="mt-3 font-display text-5xl font-bold leading-[1.05] text-surface-ink">
-          How Trim Proof handles service, billing, analytics, and proof data.
-        </h1>
-        <p className="mt-5 max-w-3xl text-base leading-7 text-muted">
-          Effective June 5, 2026. This policy describes the current Trim Proof web application at trimproof.com.
-        </p>
-      </section>
+      <main>
+        <section className="mx-auto max-w-5xl px-4 py-14">
+          <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-semibold text-muted">
+            <Link className="hover:text-surface-ink" href="/">
+              Trim Proof
+            </Link>
+            <span aria-hidden>/</span>
+            <span className="text-surface-ink">Privacy Policy</span>
+          </nav>
+          <p className="text-sm font-bold uppercase text-brand">Privacy Policy</p>
+          <h1 className="mt-3 font-display text-4xl font-bold leading-[1.05] text-surface-ink sm:text-5xl">
+            How Trim Proof handles service, billing, analytics, and proof data.
+          </h1>
+          <p className="mt-5 max-w-3xl text-base leading-7 text-muted">
+            Effective June 5, 2026 · Updated December 2026. This policy describes the Trim Proof web application at trimproof.com. See also our{" "}
+            <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/terms">
+              Terms of Service
+            </Link>
+            .
+          </p>
+        </section>
 
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto grid max-w-5xl gap-4 px-4 py-12">
-          {sections.map((section) => (
-            <article key={section.heading} className="rounded-[8px] border border-border bg-background p-5">
-              <h2 className="font-display text-2xl font-bold text-surface-ink">{section.heading}</h2>
-              <p className="mt-3 text-base leading-7 text-muted">{section.body}</p>
-            </article>
-          ))}
-        </div>
-      </section>
-    </main>
+        <section className="border-t border-border bg-surface">
+          <div className="mx-auto grid max-w-5xl gap-4 px-4 py-12">
+            {sections.map((section) => (
+              <article key={section.heading} className="rounded-[8px] border border-border bg-background p-5">
+                <h2 className="font-display text-2xl font-bold text-surface-ink">{section.heading}</h2>
+                <p className="mt-3 text-base leading-7 text-muted">{section.body}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

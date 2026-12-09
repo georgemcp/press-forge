@@ -36,6 +36,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "yearly",
       priority: 0.3
     },
+    {
+      url: `${host}/terms`,
+      lastModified: now,
+      changeFrequency: "yearly",
+      priority: 0.3
+    },
     ...toolPages.map((page) => ({
       url: `${host}/tools/${page.slug}`,
       lastModified: now,

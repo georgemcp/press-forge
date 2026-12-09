@@ -11,6 +11,9 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Create Account",
   description: "Create a Trim Proof account before running a watermarked demo proof or paid clean PDF/X export.",
+  alternates: {
+    canonical: "/signup"
+  },
   robots: {
     index: false,
     follow: false

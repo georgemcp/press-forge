@@ -14,7 +14,8 @@ const analyticsSchema = z
   .object({
     gaClientId: z.string().min(1).max(120).optional(),
     gaSessionId: z.string().min(1).max(120).optional(),
-    pagePath: z.string().min(1).max(240).optional()
+    pagePath: z.string().min(1).max(240).optional(),
+    trafficSource: z.string().min(1).max(80).optional()
   })
   .optional();
 
@@ -120,7 +121,8 @@ export async function POST(request: Request) {
     ...accountMetadata,
     ga_client_id: parsed.data.analytics?.gaClientId,
     ga_session_id: parsed.data.analytics?.gaSessionId,
-    page_path: parsed.data.analytics?.pagePath
+    page_path: parsed.data.analytics?.pagePath,
+    traffic_origin: parsed.data.analytics?.trafficSource
   };
   const session = await stripe.checkout.sessions.create({
     mode,
@@ -164,6 +166,7 @@ export async function POST(request: Request) {
       currency: "USD",
       value: configuredCheckoutValue(mode),
       page_path: parsed.data.analytics?.pagePath,
+      traffic_origin: parsed.data.analytics?.trafficSource,
       session_id: numericSessionId(parsed.data.analytics?.gaSessionId)
     }
   });

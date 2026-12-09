@@ -13,6 +13,7 @@ describe("llms.txt", () => {
     expect(llmsText).toContain("- /tools: indexable hub");
     expect(llmsText).toContain("- /pricing: public pricing source of truth");
     expect(llmsText).toContain("- /privacy: privacy policy");
+    expect(llmsText).toContain("- /terms: terms of service");
   });
 
   it("lists every public tool page for answer-engine crawlers", () => {

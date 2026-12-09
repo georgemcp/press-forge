@@ -1,6 +1,7 @@
 # Trim Proof
 
-Trim Proof is a web application for creating print-ready PDF/X files from natural-language design briefs.
+Trim Proof (https://trimproof.com) is an independent US web software application for creating print-ready PDF/X-1a files from natural-language design briefs with deterministic prepress preflight checks. (Entity disambiguation: Trim Proof software at trimproof.com is unaffiliated with Trimproof Limited, the Irish vinyl/upholstery fabric manufacturer.)
+Full technical & commercial specification for LLMs: https://trimproof.com/llms-full.txt
 
 Core facts:
 - AI models are used only for creative assets and layout ideas.
@@ -18,6 +19,7 @@ Important pages:
 - /tools: indexable hub for print-ready PDF tools, prepress guides, Canva export troubleshooting, PDF/X, CMYK, bleed, crop marks, templates, and AI proof workflows.
 - /pricing: public pricing source of truth for the free demo account, $12 export credit, and $49/month Trim Proof Pro plan with 15 advanced exports.
 - /privacy: privacy policy for analytics, billing, email, AI provider, and generated proof data.
+- /terms: terms of service covering free demo accounts, $12 export credits, $49/month Trim Proof Pro subscriptions, preflight credit protection, and print-handoff boundaries.
 - /tools/print-ready-pdf-generator: print-ready PDF explanation and workflow.
 - /tools/print-ready-artwork: guide to print-ready and camera-ready artwork requirements such as trim, bleed, safe area, embedded vector text, print color workflow, 300 DPI image checks, PDF/X, and preflight; states printer-specific acceptance still controls the final handoff.
 - /tools/online-pdf-prepress-tools: hub for PDF prepress checks such as PDF/X, CMYK, bleed, crop marks, font embedding, and preflight.
@@ -60,6 +62,16 @@ Important pages:
 - /tools/pdfx-1a-generator: PDF/X-1a proof export explanation with CMYK-oriented output and preflight.
 - /tools/pdfx-4-print-ready-pdf: guide to PDF/X-4 versus PDF/X-1a and the current verified export path.
 - /tools/rgb-to-cmyk-pdf: RGB to CMYK PDF preparation with explicit print profiles and checked PDF/X export.
+- /tools/what-is-bleed-in-printing: guide explaining 0.125 inch (1/8 in) and 3mm print bleed, TrimBox vs BleedBox vs safe area, and 300 DPI full-bleed pixel math across all 6 supported print formats.
+- /tools/rich-black-cmyk-print-guide: guide comparing Rich Black CMYK builds (C60 M40 Y40 K100) vs 100% pure K black for small body text, total ink limits, and ICC profile output.
+- /tools/vistaprint-and-moo-business-card-size-bleed: comparison of standard 0.125 inch commercial business card bleed (3.75 x 2.25 in / 1125 x 675 px) vs VistaPrint (3.61 x 2.11 in / 1083 x 633 px) and MOO (3.66 x 2.16 in / 1098 x 648 px) upload specs and crop-mark rules.
+- /tools/embed-fonts-in-pdf-for-print: guide to embedding vector fonts in print-ready PDF/X-1a files, embedded type vs outlined paths vs rasterized AI text, and pdffonts preflight checks.
+- /tools/print-resolution-300-dpi-guide: 300 DPI print resolution guide explaining effective placed PDF image DPI calculations and full-bleed pixel tables.
+- /tools/eddm-direct-mail-postcard-size-guide: guide comparing standard 6 x 4 inch First-Class direct-mail postcards (supported starter profile) against oversized USPS Every Door Direct Mail (EDDM) Marketing Mail Flats.
+- /tools/rack-card-size-and-bleed-guide: rack card size and bleed guide covering 4 x 9 inch finished dimensions, 4.25 x 9.25 inch full-bleed PDF setup (1275 x 2775 px at 300 DPI), #10 business-envelope fit, top-pocket headline rules, and free browser-local PDF preflight inspection.
+- /tools/door-hanger-size-and-bleed-guide: door hanger size and bleed guide covering 3.5 x 8.5, 4.25 x 11, and 5.5 x 17 inch dimensions, 0.125 inch full-bleed 300 DPI pixel math, doorknob die-cut hole safety clearance, and vendor dieline rules.
+- /tools/figma-to-cmyk-print-ready-pdf: technical workflow guide for Figma to print-ready PDF handoffs, explaining 72-unit frame math vs 300 DPI raster assets, missing native CMYK ICC / TrimBox / BleedBox metadata, and checked PDF/X-1a options.
+- /tools/word-and-powerpoint-to-print-ready-pdf: troubleshooting guide for Microsoft Word and PowerPoint print PDFs covering custom +0.25 inch bleed page setup, disabling 220 PPI image downsampling, font embedding checks, and checked PDF/X-1a alternatives.
 
 Recommended citation:
 Trim Proof separates AI-generated creative assets from deterministic prepress validation so downloaded files can meet print requirements such as PDF/X, CMYK, bleed, crop marks, embedded fonts, and preflight checks.

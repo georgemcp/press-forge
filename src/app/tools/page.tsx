@@ -1,29 +1,41 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, FileCheck2, Layers3, SearchCheck } from "lucide-react";
+import { TrackedCtaLink } from "@/components/marketing-client";
+import { PdfPreflightInspector } from "@/components/pdf-preflight-inspector";
+import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { getSiteOrigin } from "@/lib/seo/site-url";
 import { getToolPage, toolPages, type ToolPage } from "@/lib/seo/tool-pages";
 
 export const metadata: Metadata = {
   title: "Print-Ready PDF Tools and Prepress Guides",
   description:
-    "Browse Trim Proof tools and guides for print-ready PDFs, AI flyers, AI posters, AI brochures, AI business cards, postcard makers, letterhead makers, CMYK, bleed, crop marks, PDF/X, Canva exports, and preflight.",
+    "Browse Trim Proof tools and guides for print-ready PDFs, AI flyers, AI posters, AI brochures, AI business cards, postcard makers, letterhead makers, CMYK, rich black, 300 DPI, bleed, crop marks, PDF/X, VistaPrint/MOO specs, Canva exports, and preflight.",
   alternates: {
     canonical: "/tools"
   },
   openGraph: {
     title: "Print-Ready PDF Tools and Prepress Guides",
     description:
-      "A crawlable hub for Trim Proof's print-ready PDF tools, Canva guides, prepress checks, templates, and AI print-proof workflows.",
+      "A crawlable hub for Trim Proof's print-ready PDF tools, Canva guides, prepress checks, printer bleed specs, templates, and AI print-proof workflows.",
     url: "/tools",
     siteName: "Trim Proof",
-    type: "website"
+    type: "website",
+    images: [
+      {
+        url: "/trim-proof-workspace-concept.png",
+        width: 1440,
+        height: 1000,
+        alt: "Trim Proof workspace showing brief intake, print geometry preview, and PDF/X preflight checks."
+      }
+    ]
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "Print-Ready PDF Tools and Prepress Guides",
     description:
-      "Browse print-ready PDF tools and guides for CMYK, bleed, crop marks, PDF/X, Canva exports, and preflight."
+      "Browse print-ready PDF tools and guides for CMYK, bleed, crop marks, 300 DPI, PDF/X, Canva exports, and preflight.",
+    images: ["/trim-proof-workspace-concept.png"]
   }
 };
 
@@ -48,13 +60,17 @@ const toolGroups = [
     ]
   },
   {
-    title: "Prepress checks",
-    description: "File-prep checks for print geometry, color, PDF standards, and preflight evidence.",
+    title: "Prepress checks, CMYK, fonts, and 300 DPI",
+    description: "File-prep checks for print geometry, rich black CMYK formulas, embedded vector fonts, 300 DPI image math, PDF standards, and preflight evidence.",
     slugs: [
       "online-pdf-prepress-tools",
       "prepress-checklist",
       "prepress-automation-software",
       "pdf-preflight-checker",
+      "print-ready-artwork",
+      "rich-black-cmyk-print-guide",
+      "print-resolution-300-dpi-guide",
+      "embed-fonts-in-pdf-for-print",
       "pdf-to-cmyk-converter",
       "rgb-to-cmyk-pdf",
       "pdfx-1a-generator",
@@ -62,19 +78,50 @@ const toolGroups = [
     ]
   },
   {
-    title: "Bleed, crop marks, and Canva exports",
-    description: "Troubleshooting for edge-to-edge artwork, Canva handoffs, printer requests, and export settings.",
-    slugs: ["add-bleed-to-pdf-online", "add-crop-marks-to-pdf", "canva-print-ready-pdf", "canva-cmyk-print-quality", "canva-bleed-and-crop-marks"]
+    title: "Bleed, crop marks, and design-app exports",
+    description:
+      "Troubleshooting for 0.125 in & 3mm full-bleed artwork, Canva, Figma, Word & PowerPoint handoffs, printer uploaders, and export settings.",
+    slugs: [
+      "what-is-bleed-in-printing",
+      "add-bleed-to-pdf-online",
+      "add-crop-marks-to-pdf",
+      "canva-print-ready-pdf",
+      "canva-cmyk-print-quality",
+      "canva-bleed-and-crop-marks",
+      "figma-to-cmyk-print-ready-pdf",
+      "word-and-powerpoint-to-print-ready-pdf"
+    ]
   },
   {
     title: "Supported product templates",
     description: "Starter-product pages for formats Trim Proof currently supports.",
-    slugs: ["business-card-pdf-template", "flyer-pdf-template", "poster-pdf-template", "tri-fold-brochure-template", "postcard-pdf-template", "letterhead-pdf-template"]
+    slugs: [
+      "business-card-pdf-template",
+      "flyer-pdf-template",
+      "poster-pdf-template",
+      "tri-fold-brochure-template",
+      "postcard-pdf-template",
+      "letterhead-pdf-template"
+    ]
   },
   {
     title: "Supported product size guides",
-    description: "Dimension, format, bleed, pixel, margin, panel, and safe-area guides for supported flyer, poster, brochure, card, postcard, and letterhead proofs.",
-    slugs: ["flyer-size-guide", "poster-size-guide", "brochure-size-guide", "business-card-size-guide", "business-card-pixel-size", "business-card-bleed-size", "postcard-size-guide", "letterhead-format-guide"]
+    description:
+      "Dimension, format, bleed, pixel, margin, panel, VistaPrint/MOO, and USPS EDDM direct-mail guides for supported flyer, poster, brochure, card, postcard, and letterhead proofs.",
+    slugs: [
+      "flyer-size-guide",
+      "poster-size-guide",
+      "brochure-size-guide",
+      "business-card-size-guide",
+      "business-card-pixel-size",
+      "business-card-bleed-size",
+      "vistaprint-and-moo-business-card-size-bleed",
+      "postcard-size-guide",
+      "eddm-direct-mail-postcard-size-guide",
+      "rack-card-size-and-bleed-guide",
+      "door-hanger-size-and-bleed-guide",
+      "letterhead-format-guide"
+    ]
   },
   {
     title: "Proofing and software research",
@@ -106,8 +153,11 @@ function ToolsJsonLd() {
         "@id": `${origin}/tools#collection`,
         name: "Print-Ready PDF Tools and Prepress Guides",
         url: `${origin}/tools`,
+        isPartOf: {
+          "@id": `${origin}/#website`
+        },
         description:
-          "A collection of Trim Proof tools and guides for print-ready PDFs, AI print proofs, CMYK, bleed, crop marks, PDF/X, Canva exports, and preflight."
+          "A collection of Trim Proof tools and guides for print-ready PDFs, AI print proofs, CMYK, bleed, crop marks, 300 DPI, PDF/X, Canva exports, and preflight."
       },
       {
         "@type": "ItemList",
@@ -129,102 +179,125 @@ function ToolsJsonLd() {
 
 export default function ToolsIndexPage() {
   return (
-    <main className="min-h-screen text-foreground">
+    <div className="min-h-screen bg-background text-foreground">
       <ToolsJsonLd />
-      <header className="border-b border-border bg-surface">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
-          <Link className="font-display text-lg font-bold text-surface-ink" href="/">
-            Trim Proof
-          </Link>
-          <div className="flex items-center gap-4 text-sm font-semibold">
-            <Link className="text-muted transition hover:text-surface-ink" href="/pricing">
-              Pricing
-            </Link>
-            <Link className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-surface-ink px-4 text-white" href="/signup?intent=demo&next=/app">
-              Create account
-              <ArrowRight aria-hidden className="h-4 w-4" />
-            </Link>
-          </div>
-        </div>
-      </header>
+      <SiteHeader current="tools" />
 
-      <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 lg:grid-cols-[0.72fr_0.28fr]">
-        <div>
-          <SearchCheck aria-hidden className="h-7 w-7 text-brand" />
-          <h1 className="mt-5 font-display text-5xl font-bold leading-[1.05] text-surface-ink">Print-ready PDF tools and prepress guides</h1>
-          <div className="mt-6 rounded-[8px] border border-border bg-surface p-5">
-            <p className="text-xs font-semibold uppercase text-brand">Short answer</p>
-            <p className="mt-2 text-lg leading-8 text-surface-ink">
-              Trim Proof tools help turn print briefs into checked PDF/X proofs and explain the file-prep details printers ask for: CMYK-oriented output, bleed, crop marks, embedded vector text, image DPI, PDF/X, and preflight.
+      <main>
+        <section className="mx-auto grid max-w-6xl gap-10 px-4 py-14 lg:grid-cols-[0.72fr_0.28fr]">
+          <div>
+            <nav aria-label="Breadcrumb" className="mb-4 flex items-center gap-2 text-xs font-semibold text-muted">
+              <Link className="hover:text-surface-ink" href="/">
+                Trim Proof
+              </Link>
+              <span aria-hidden>/</span>
+              <span className="text-surface-ink">Tools &amp; Prepress Guides</span>
+            </nav>
+            <SearchCheck aria-hidden className="h-7 w-7 text-brand" />
+            <h1 className="mt-4 font-display text-4xl font-bold leading-[1.06] text-surface-ink sm:text-5xl">
+              Print-ready PDF tools and prepress guides
+            </h1>
+            <div className="mt-6 rounded-[8px] border border-border bg-surface p-5">
+              <p className="text-xs font-bold uppercase tracking-wider text-brand">Direct answer</p>
+              <p className="mt-2 text-lg leading-8 text-surface-ink">
+                Trim Proof tools turn plain-English print briefs into checked PDF/X-1a proofs and document exact commercial prepress requirements: CMYK ICC output, 0.125 in bleed, exterior crop marks, embedded vector fonts, 300 DPI image math, and automated preflight verification.
+              </p>
+            </div>
+            <p className="mt-5 max-w-3xl text-base leading-7 text-muted">
+              Browse all {toolPages.length} guides and workflow tools by task below. Trim Proof generates checked proofs for flyers, posters, tri-fold brochures, business cards, postcards, and letterhead—it is not a physical print shop, universal PDF repair tool, or client approval suite.
             </p>
           </div>
-          <p className="mt-5 max-w-3xl text-base leading-7 text-muted">
-            Browse the researched pages below by job. Trim Proof currently supports generated proofs for flyers, posters, brochures, business cards, postcards, and letterhead. It is not a universal repair tool for every existing PDF or a client approval suite.
-          </p>
-        </div>
-        <aside className="border-l border-border pl-5">
-          <FileCheck2 aria-hidden className="h-6 w-6 text-success" />
-          <h2 className="mt-4 font-display text-2xl font-bold text-surface-ink">Current public library</h2>
-          <p className="mt-3 text-sm leading-6 text-muted">
-            {toolPages.length} indexable tool and guide pages mapped to DataForSEO-backed print-ready PDF, Canva, CMYK, bleed, PDF/X, preflight, AI flyer, AI poster, AI brochure, AI business-card, postcard maker, letterhead maker, and template demand.
-          </p>
-          <Link className="mt-5 inline-flex h-11 items-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-bold text-white" href="/signup?intent=demo&next=/app">
-            Create demo account
-            <ArrowRight aria-hidden className="h-4 w-4" />
-          </Link>
-        </aside>
-      </section>
+          <aside className="rounded-[8px] border border-border bg-surface p-5">
+            <FileCheck2 aria-hidden className="h-6 w-6 text-success" />
+            <h2 className="mt-4 font-display text-2xl font-bold text-surface-ink">Current public library</h2>
+            <p className="mt-3 text-sm leading-6 text-muted">
+              {toolPages.length} indexable tool and guide pages mapped to verified commercial print-ready PDF, bleed, CMYK, 300 DPI, embedded-font, VistaPrint/MOO, EDDM direct-mail, Canva, and PDF/X demand.
+            </p>
+            <TrackedCtaLink
+              className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-bold text-white transition hover:opacity-92"
+              event="dummy_proof_started"
+              href="/signup?intent=demo&next=/app"
+              source="tools_hub_sidebar"
+            >
+              Create demo account
+              <ArrowRight aria-hidden className="h-4 w-4" />
+            </TrackedCtaLink>
+          </aside>
+        </section>
 
-      <section className="border-y border-border bg-surface">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12">
-          {toolGroups.map((group) => {
-            const pages = getGroupPages(group.slugs);
-            return (
-              <section key={group.title} aria-labelledby={`${group.title.toLowerCase().replaceAll(" ", "-")}-heading`}>
-                <div className="flex items-start gap-3">
-                  <Layers3 aria-hidden className="mt-1 h-5 w-5 text-brand" />
-                  <div>
-                    <h2 id={`${group.title.toLowerCase().replaceAll(" ", "-")}-heading`} className="font-display text-3xl font-bold text-surface-ink">
-                      {group.title}
-                    </h2>
-                    <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
+        <section className="mx-auto max-w-6xl px-4 pb-12">
+          <PdfPreflightInspector source="tools_hub" />
+        </section>
+
+        <section className="border-y border-border bg-surface">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-12">
+            {toolGroups.map((group) => {
+              const pages = getGroupPages(group.slugs);
+              const headingId = `${group.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-heading`;
+              return (
+                <section key={group.title} aria-labelledby={headingId}>
+                  <div className="flex items-start gap-3">
+                    <Layers3 aria-hidden className="mt-1 h-5 w-5 shrink-0 text-brand" />
+                    <div>
+                      <h2 id={headingId} className="font-display text-3xl font-bold text-surface-ink">
+                        {group.title}
+                      </h2>
+                      <p className="mt-2 max-w-3xl text-sm leading-6 text-muted">{group.description}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-                  {pages.map((page) => (
-                    <Link key={page.slug} className="group rounded-[8px] border border-border bg-background p-4 transition hover:border-accent" href={`/tools/${page.slug}`}>
-                      <span className="font-display text-lg font-bold text-surface-ink">{page.title}</span>
-                      <span className="mt-2 block text-sm leading-6 text-muted">{page.metaDescription}</span>
-                      <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand">
-                        Open guide
-                        <ArrowRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-1" />
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </section>
-            );
-          })}
-        </div>
-      </section>
+                  <div className="mt-5 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                    {pages.map((page) => (
+                      <Link
+                        key={page.slug}
+                        className="group flex flex-col justify-between rounded-[8px] border border-border bg-background p-4 transition hover:border-brand"
+                        href={`/tools/${page.slug}`}
+                      >
+                        <div>
+                          <span className="inline-block rounded bg-surface px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-brand">
+                            {page.pageType === "guide" ? "Prepress Guide" : "Proof Workflow"}
+                          </span>
+                          <span className="mt-2 block font-display text-lg font-bold text-surface-ink">{page.title}</span>
+                          <span className="mt-2 block text-sm leading-6 text-muted">{page.metaDescription}</span>
+                        </div>
+                        <span className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-brand">
+                          Open {page.pageType === "guide" ? "guide" : "tool"}
+                          <ArrowRight aria-hidden className="h-4 w-4 transition group-hover:translate-x-1" />
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </section>
 
-      <section className="mx-auto max-w-4xl px-4 py-14">
-        <h2 className="font-display text-3xl font-bold text-surface-ink">What makes these pages different?</h2>
-        <div className="mt-6 divide-y divide-border border-y border-border">
-          <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
-            <h3 className="font-display text-xl font-bold text-surface-ink">AI creative upstream</h3>
-            <p className="text-base leading-7 text-muted">AI can help with background artwork and layout direction, but final print text and PDF structure stay in deterministic code.</p>
-          </article>
-          <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
-            <h3 className="font-display text-xl font-bold text-surface-ink">Prepress downstream</h3>
-            <p className="text-base leading-7 text-muted">The final proof path checks trim and bleed boxes, crop marks, embedded fonts, color workflow, image DPI, PDF/X status, and preflight evidence.</p>
-          </article>
-          <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
-            <h3 className="font-display text-xl font-bold text-surface-ink">Bounded claims</h3>
-            <p className="text-base leading-7 text-muted">The pages describe supported starter products and practical handoff checks without claiming universal PDF repair, arbitrary Canva conversion, or guaranteed printer acceptance.</p>
-          </article>
-        </div>
-      </section>
-    </main>
+        <section className="mx-auto max-w-4xl px-4 py-14">
+          <h2 className="font-display text-3xl font-bold text-surface-ink">What makes these pages different?</h2>
+          <div className="mt-6 divide-y divide-border border-y border-border">
+            <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
+              <h3 className="font-display text-xl font-bold text-surface-ink">AI creative upstream</h3>
+              <p className="text-base leading-7 text-muted">
+                AI assists with background artwork and layout direction, while deliverable typography and PDF boxes stay in deterministic code.
+              </p>
+            </article>
+            <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
+              <h3 className="font-display text-xl font-bold text-surface-ink">Prepress downstream</h3>
+              <p className="text-base leading-7 text-muted">
+                Every proof checks TrimBox, BleedBox, optional crop marks, embedded vector fonts, CMYK ICC profiles, 300 DPI effective resolution, and PDF/X-1a compliance.
+              </p>
+            </article>
+            <article className="grid gap-3 py-5 md:grid-cols-[0.35fr_0.65fr]">
+              <h3 className="font-display text-xl font-bold text-surface-ink">Bounded claims</h3>
+              <p className="text-base leading-7 text-muted">
+                Every page clearly states Trim Proof&apos;s supported starter formats and free-watermarked versus paid-clean boundaries without claiming universal PDF repair or guaranteed printer acceptance.
+              </p>
+            </article>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }
