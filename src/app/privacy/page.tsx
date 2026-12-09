@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { buildIndexableAlternates } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
   description:
     "How Trim Proof handles analytics, email signups, billing, AI-generated assets, and print proof data.",
-  alternates: {
-    canonical: "/privacy"
-  }
+  alternates: buildIndexableAlternates("/privacy")
 };
 
 const sections = [

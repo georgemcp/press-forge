@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
+
 export const DEFAULT_SITE_ORIGIN = "https://trimproof.com";
+export const RSS_FEED_TITLE = "Trim Proof — Print-Ready PDF/X Tools & Prepress Guides";
 
 const localHostnames = new Set(["localhost", "127.0.0.1", "::1"]);
 
@@ -22,4 +25,18 @@ export function getSiteOrigin() {
 
 export function getSiteUrl() {
   return new URL(getSiteOrigin());
+}
+
+export function buildIndexableAlternates(canonicalPath: string): NonNullable<Metadata["alternates"]> {
+  return {
+    canonical: canonicalPath,
+    types: {
+      "application/rss+xml": [
+        {
+          url: `${getSiteOrigin()}/feed.xml`,
+          title: RSS_FEED_TITLE
+        }
+      ]
+    }
+  };
 }

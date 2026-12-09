@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { buildIndexableAlternates } from "@/lib/seo/site-url";
 import type { ToolPage } from "@/lib/seo/tool-pages";
 
 export function getToolPageMetadata(page: ToolPage): Metadata {
@@ -7,9 +8,7 @@ export function getToolPageMetadata(page: ToolPage): Metadata {
   return {
     title: page.title,
     description: page.metaDescription,
-    alternates: {
-      canonical: canonicalPath
-    },
+    alternates: buildIndexableAlternates(canonicalPath),
     openGraph: {
       title: page.title,
       description: page.metaDescription,

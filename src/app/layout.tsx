@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { AnalyticsTags } from "@/components/analytics-tags";
-import { getSiteOrigin, getSiteUrl } from "@/lib/seo/site-url";
+import { getSiteUrl } from "@/lib/seo/site-url";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -30,9 +30,6 @@ export const metadata: Metadata = {
       { url: "/icon.svg", type: "image/svg+xml" }
     ],
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
-  },
-  alternates: {
-    canonical: "/"
   },
   openGraph: {
     title: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
@@ -67,17 +64,8 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const feedHref = `${getSiteOrigin()}/feed.xml`;
   return (
     <html lang="en">
-      <head>
-        <link
-          href={feedHref}
-          rel="alternate"
-          title="Trim Proof — Print-Ready PDF/X Tools & Prepress Guides"
-          type="application/rss+xml"
-        />
-      </head>
       <body className={`${display.variable} ${body.variable}`}>
         <AnalyticsTags />
         {children}

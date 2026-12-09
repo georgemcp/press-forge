@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { buildIndexableAlternates } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "Terms governing Trim Proof accounts, free watermarked demo proofs, $12 export credits, $49/month Trim Proof Pro subscriptions, preflight credit protection, and print-handoff responsibilities.",
-  alternates: {
-    canonical: "/terms"
-  }
+  alternates: buildIndexableAlternates("/terms")
 };
 
 const sections = [
