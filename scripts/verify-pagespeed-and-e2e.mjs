@@ -587,17 +587,28 @@ async function main() {
       (feedXml.headers.get("content-type") ?? "").includes("application/rss+xml"),
       `feed.xml must return application/rss+xml, got ${feedXml.headers.get("content-type")}`
     );
+    const feedLinkHeaderTargets = [...(feedXml.headers.get("link") ?? "").matchAll(/<([^>]+)>/g)].map((m) => {
+      try {
+        return new URL(m[1]).href;
+      } catch {
+        return "";
+      }
+    });
     assert.ok(
-      (feedXml.headers.get("link") ?? "").includes("https://pubsubhubbub.appspot.com/"),
+      feedLinkHeaderTargets.some((href) => href === "https://pubsubhubbub.appspot.com/"),
       "feed.xml HTTP Link header must declare WebSub hub https://pubsubhubbub.appspot.com/"
     );
     const feedBody = await feedXml.text();
-    assert.ok(
-      feedBody.includes('<atom:link href="https://pubsubhubbub.appspot.com/" rel="hub" />'),
+    const atomHubHref = feedBody.match(/<atom:link[^>]+href="([^"]+)"[^>]+rel="hub"/i)?.[1] ?? "";
+    const atomSelfHref = feedBody.match(/<atom:link[^>]+href="([^"]+)"[^>]+rel="self"/i)?.[1] ?? "";
+    assert.equal(
+      atomHubHref ? new URL(atomHubHref).href : "",
+      "https://pubsubhubbub.appspot.com/",
       "feed.xml must declare WebSub hub atom:link"
     );
-    assert.ok(
-      feedBody.includes('<atom:link href="https://trimproof.com/feed.xml" rel="self" type="application/rss+xml" />'),
+    assert.equal(
+      atomSelfHref ? new URL(atomSelfHref).href : "",
+      "https://trimproof.com/feed.xml",
       "feed.xml must declare self atom:link"
     );
     const feedItemLinks = [...feedBody.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<\/item>/g)].map((m) => m[1]);
@@ -620,8 +631,10 @@ async function main() {
       );
       const rssLinks = [...headHtml.matchAll(/<link[^>]+type="application\/rss\+xml"[^>]*>/gi)];
       assert.equal(rssLinks.length, 1, `Sitemap URL ${u.pathname} must emit exactly 1 RSS <link rel="alternate"> in <head>`);
-      assert.ok(
-        rssLinks[0][0].includes("https://trimproof.com/feed.xml"),
+      const rssHref = rssLinks[0][0].match(/href="([^"]+)"/i)?.[1] ?? "";
+      assert.equal(
+        rssHref ? new URL(rssHref).href : "",
+        "https://trimproof.com/feed.xml",
         `Sitemap URL ${u.pathname} RSS link must point to https://trimproof.com/feed.xml`
       );
       assert.ok(headHtml.includes('<meta name="description" content="'), `Sitemap URL ${u.pathname} missing meta description`);
