@@ -774,10 +774,13 @@ export function MarketingSite() {
                   ))}
                 </div>
 
-                <details className="mt-6 rounded-[8px] border border-border bg-background p-4">
-                  <summary className="cursor-pointer text-sm font-bold text-surface-ink">
+                <nav
+                  aria-label="All print-ready PDF tools, templates, and size guides"
+                  className="mt-6 rounded-[8px] border border-border bg-background p-4"
+                >
+                  <h3 className="text-sm font-bold text-surface-ink">
                     Browse all {printGuides.length} print-ready PDF tools, templates &amp; size guides
-                  </summary>
+                  </h3>
                   <div className="mt-4 grid gap-2 sm:grid-cols-2 md:grid-cols-3">
                     {printGuides.map((guide) => (
                       <Link
@@ -790,7 +793,7 @@ export function MarketingSite() {
                       </Link>
                     ))}
                   </div>
-                </details>
+                </nav>
               </div>
             </div>
           </div>

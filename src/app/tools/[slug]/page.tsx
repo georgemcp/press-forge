@@ -6,6 +6,7 @@ import { TrackedCtaLink } from "@/components/marketing-client";
 import { PdfPreflightInspector } from "@/components/pdf-preflight-inspector";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
 import { PRODUCT_PROFILES } from "@/lib/print/constants";
+import { getToolPageTimestamps } from "@/lib/seo/indexable-routes";
 import { getSiteOrigin } from "@/lib/seo/site-url";
 import { getToolPageMetadata } from "@/lib/seo/tool-page-metadata";
 import {
@@ -87,6 +88,7 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
   }
   const origin = getSiteOrigin();
   const isGuide = page.pageType === "guide";
+  const { publishedAt, updatedAt } = getToolPageTimestamps(page.slug);
   const inferredProduct = inferProductForToolSlug(page.slug);
   const inferredProfile = inferredProduct ? PRODUCT_PROFILES[inferredProduct] : undefined;
   const conversionPaths = buildConversionPaths(inferredProduct);
@@ -111,8 +113,8 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
             headline: page.title,
             description: page.answer,
             inLanguage: "en-US",
-            datePublished: "2026-06-07T00:00:00Z",
-            dateModified: "2026-12-09T00:00:00Z",
+            datePublished: publishedAt,
+            dateModified: updatedAt,
             mainEntityOfPage: `${origin}/tools/${page.slug}`,
             image: `${origin}/trim-proof-workspace-concept.png`,
             keywords: page.keywords.join(", "),

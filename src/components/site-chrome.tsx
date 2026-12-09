@@ -128,6 +128,8 @@ const footerColumns = [
       { label: "What Is Bleed in Printing?", href: "/tools/what-is-bleed-in-printing" },
       { label: "VistaPrint & MOO Bleed Sizes", href: "/tools/vistaprint-and-moo-business-card-size-bleed" },
       { label: "EDDM & Direct Mail Postcard Sizes", href: "/tools/eddm-direct-mail-postcard-size-guide" },
+      { label: "Rack Card Size & Bleed (4 x 9)", href: "/tools/rack-card-size-and-bleed-guide" },
+      { label: "Door Hanger Size & Bleed", href: "/tools/door-hanger-size-and-bleed-guide" },
       { label: "Business Card Pixel Size (300 DPI)", href: "/tools/business-card-pixel-size" },
       { label: "Flyer Size & Bleed Guide", href: "/tools/flyer-size-guide" },
       { label: "Tri-Fold Brochure Template Guide", href: "/tools/tri-fold-brochure-template" }
@@ -141,6 +143,8 @@ const footerColumns = [
       { label: "Rich Black CMYK vs 100% K Guide", href: "/tools/rich-black-cmyk-print-guide" },
       { label: "300 DPI Print Resolution Guide", href: "/tools/print-resolution-300-dpi-guide" },
       { label: "Embed Fonts in PDF for Print", href: "/tools/embed-fonts-in-pdf-for-print" },
+      { label: "Figma to CMYK Print-Ready PDF", href: "/tools/figma-to-cmyk-print-ready-pdf" },
+      { label: "Word & PowerPoint to Print PDF", href: "/tools/word-and-powerpoint-to-print-ready-pdf" },
       { label: "Canva Print-Ready PDF Guide", href: "/tools/canva-print-ready-pdf" }
     ]
   },
@@ -217,7 +221,13 @@ export function SiteFooter() {
             <Link className="transition hover:text-surface-ink" href="/terms">
               Terms
             </Link>
-            <Link className="transition hover:text-surface-ink" href="/llms.txt">
+            <Link className="transition hover:text-surface-ink" href="/sitemap.xml" prefetch={false}>
+              Sitemap
+            </Link>
+            <Link className="transition hover:text-surface-ink" href="/feed.xml" prefetch={false}>
+              RSS
+            </Link>
+            <Link className="transition hover:text-surface-ink" href="/llms.txt" prefetch={false}>
               llms.txt
             </Link>
           </div>
