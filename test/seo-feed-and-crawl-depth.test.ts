@@ -1,9 +1,13 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GET as getFeedRoute } from "@/app/feed.xml/route";
+import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import { getIndexableRoutes, getToolPageTimestamps } from "@/lib/seo/indexable-routes";
 import { buildRssFeedXml, escapeXml, toRfc822Utc, WEBSUB_HUB_URL } from "@/lib/seo/rss-feed";
+import { buildIndexableAlternates, RSS_FEED_TITLE } from "@/lib/seo/site-url";
+import { getToolPageMetadata } from "@/lib/seo/tool-page-metadata";
 import { toolPages } from "@/lib/seo/tool-pages";
 
 afterEach(() => {
@@ -109,17 +113,36 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     }
   });
 
-  it("handles XML escaping, custom origins with trailing slashes, and invalid date edge cases", () => {
+  it("handles XML 1.0 control-char & surrogate sanitization, custom origins, and xmllint well-formedness", async () => {
     expect(escapeXml("")).toBe("");
     expect(escapeXml(`A & B <tag attr="x" single='y'>]]>`)).toBe(
       "A &amp; B &lt;tag attr=&quot;x&quot; single=&apos;y&apos;&gt;]]&gt;"
     );
 
+    // Strips illegal XML 1.0 C0 controls (\x00-\x08, \x0B, \x0C, \x0E-\x1F) and \uFFFE/\uFFFF while preserving \t, \n, \r, non-ASCII & astral emoji
+    const adversarial = "Bleed\u0000\u0007\u0008\t\n\r\u000B\u000C\u001F — 3.5 × 2 in 🖨️ \uFFFE\uFFFF \uD800tail \uDC00lead";
+    const escapedAdversarial = escapeXml(adversarial);
+    expect(escapedAdversarial).toBe("Bleed\t\n\r — 3.5 × 2 in 🖨️  \uFFFDtail \uFFFDlead");
+    expect(escapedAdversarial).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
+
+    // Validate both live feed.xml and adversarial escaped XML through xmllint --noout when available
+    const feedXml = await getFeedRoute().text();
+    expect(feedXml).not.toMatch(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/);
+    const probe = spawnSync("xmllint", ["--version"], { encoding: "utf8" });
+    if (!probe.error && probe.status === 0) {
+      const feedCheck = spawnSync("xmllint", ["--noout", "-"], { input: feedXml, encoding: "utf8" });
+      expect(feedCheck.status, feedCheck.stderr).toBe(0);
+
+      const adversarialDoc = `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>${escapedAdversarial}</title></channel></rss>`;
+      const advCheck = spawnSync("xmllint", ["--noout", "-"], { input: adversarialDoc, encoding: "utf8" });
+      expect(advCheck.status, advCheck.stderr).toBe(0);
+    }
+
     expect(toRfc822Utc("2026-12-09T20:08:36Z")).toBe("Wed, 09 Dec 2026 20:08:36 GMT");
     expect(() => toRfc822Utc("not-a-valid-date")).toThrow(/Invalid ISO timestamp/);
 
     const customXml = buildRssFeedXml("https://preview.trimproof.com///");
-    expect(customXml).toContain('<link>https://preview.trimproof.com/</link>');
+    expect(customXml).toContain("<link>https://preview.trimproof.com/</link>");
     expect(customXml).toContain(
       '<atom:link href="https://preview.trimproof.com/feed.xml" rel="self" type="application/rss+xml" />'
     );
@@ -130,12 +153,57 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     expect(customRoutes[1]?.url).toBe("https://preview.trimproof.com/about");
   });
 
-  it("exposes <link rel='alternate' type='application/rss+xml'> in RootLayout <head> and keeps all 58 URLs visible at Crawl Depth = 1 from /", () => {
+  it("wires native Metadata alternates.types across all 58 indexable pages, prevents homepage canonical leak onto 404/admin, and advertises feed.xml in robots.txt + nginx gzip", () => {
+    // RootLayout must NOT set a global homepage canonical (which leaks onto 404 & noindex /admin routes) or raw <head> JSX
     const layoutSrc = readFileSync("src/app/layout.tsx", "utf8");
-    expect(layoutSrc).toContain("<head>");
-    expect(layoutSrc).toContain('rel="alternate"');
-    expect(layoutSrc).toContain('type="application/rss+xml"');
-    expect(layoutSrc).toContain("/feed.xml");
+    const notFoundSrc = readFileSync("src/app/not-found.tsx", "utf8");
+    expect(layoutSrc).not.toContain("<head>");
+    expect(layoutSrc).not.toContain("alternates:");
+    expect(notFoundSrc).not.toContain("alternates:");
+
+    // Shared buildIndexableAlternates helper must emit both canonical and RSS 2.0 alternate type
+    expect(buildIndexableAlternates("/")).toEqual({
+      canonical: "/",
+      types: {
+        "application/rss+xml": [{ url: "https://trimproof.com/feed.xml", title: RSS_FEED_TITLE }]
+      }
+    });
+
+    // Every core indexable page must delegate alternates to buildIndexableAlternates(path)
+    const corePageSources = [
+      ["src/app/page.tsx", 'buildIndexableAlternates("/")'],
+      ["src/app/about/page.tsx", 'buildIndexableAlternates("/about")'],
+      ["src/app/tools/page.tsx", 'buildIndexableAlternates("/tools")'],
+      ["src/app/pricing/page.tsx", 'buildIndexableAlternates("/pricing")'],
+      ["src/app/privacy/page.tsx", 'buildIndexableAlternates("/privacy")'],
+      ["src/app/terms/page.tsx", 'buildIndexableAlternates("/terms")']
+    ] as const;
+
+    for (const [filePath, expectedCall] of corePageSources) {
+      expect(readFileSync(filePath, "utf8"), filePath).toContain(expectedCall);
+    }
+
+    for (const page of toolPages) {
+      const toolMeta = getToolPageMetadata(page);
+      expect(toolMeta.alternates).toEqual(buildIndexableAlternates(`/tools/${page.slug}`));
+    }
+
+    // robots.txt must declare both sitemap.xml and feed.xml per Google Search Central Sitemap + RSS guidelines
+    const robotsConfig = robots();
+    expect(robotsConfig.sitemap).toEqual([
+      "https://trimproof.com/sitemap.xml",
+      "https://trimproof.com/feed.xml"
+    ]);
+
+    // Nginx config must gzip application/rss+xml, application/atom+xml, and text/xml
+    const nginxSrc = readFileSync("deploy/nginx.trimproof.conf", "utf8");
+    expect(nginxSrc).toContain("application/rss+xml");
+    expect(nginxSrc).toContain("application/atom+xml");
+    expect(nginxSrc).toContain("text/xml");
+
+    const llmsFullSrc = readFileSync("public/llms-full.txt", "utf8");
+    expect(llmsFullSrc).toContain("https://trimproof.com/sitemap.xml");
+    expect(llmsFullSrc).toContain("https://trimproof.com/feed.xml");
 
     const marketingSrc = readFileSync("src/components/marketing-site.tsx", "utf8");
     const chromeSrc = readFileSync("src/components/site-chrome.tsx", "utf8");

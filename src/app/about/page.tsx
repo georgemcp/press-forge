@@ -3,15 +3,13 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, FileCheck2, ShieldCheck } from "lucide-react";
 import { TrackedCtaLink } from "@/components/marketing-client";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { getSiteOrigin } from "@/lib/seo/site-url";
+import { buildIndexableAlternates, getSiteOrigin } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: "About Trim Proof",
   description:
     "Trim Proof creates print-ready PDF/X proofs from plain-English briefs, with deterministic checks for bleed, crop marks, CMYK-oriented output, vector text, DPI, and preflight.",
-  alternates: {
-    canonical: "/about"
-  },
+  alternates: buildIndexableAlternates("/about"),
   openGraph: {
     title: "About Trim Proof",
     description:

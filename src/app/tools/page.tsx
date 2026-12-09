@@ -4,16 +4,14 @@ import { ArrowRight, FileCheck2, Layers3, SearchCheck } from "lucide-react";
 import { TrackedCtaLink } from "@/components/marketing-client";
 import { PdfPreflightInspector } from "@/components/pdf-preflight-inspector";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { getSiteOrigin } from "@/lib/seo/site-url";
+import { buildIndexableAlternates, getSiteOrigin } from "@/lib/seo/site-url";
 import { getToolPage, toolPages, type ToolPage } from "@/lib/seo/tool-pages";
 
 export const metadata: Metadata = {
   title: "Print-Ready PDF Tools and Prepress Guides",
   description:
     "Browse Trim Proof tools and guides for print-ready PDFs, AI flyers, AI posters, AI brochures, AI business cards, postcard makers, letterhead makers, CMYK, rich black, 300 DPI, bleed, crop marks, PDF/X, VistaPrint/MOO specs, Canva exports, and preflight.",
-  alternates: {
-    canonical: "/tools"
-  },
+  alternates: buildIndexableAlternates("/tools"),
   openGraph: {
     title: "Print-Ready PDF Tools and Prepress Guides",
     description:

@@ -562,6 +562,14 @@ async function main() {
     assert.equal(robotsTxt.status, 200);
     const robotsBody = await robotsTxt.text();
     assert.ok(robotsBody.includes("OAI-SearchBot"), "robots.txt must allow OAI-SearchBot");
+    assert.ok(
+      robotsBody.includes("Sitemap: https://trimproof.com/sitemap.xml"),
+      "robots.txt must list Sitemap: https://trimproof.com/sitemap.xml"
+    );
+    assert.ok(
+      robotsBody.includes("Sitemap: https://trimproof.com/feed.xml"),
+      "robots.txt must list Sitemap: https://trimproof.com/feed.xml"
+    );
 
     assert.equal(appBareRes.status, 307, "Bare unauthenticated /app must redirect to /signup?next=%2Fapp");
     assert.ok(appBareRes.headers.get("location")?.includes("/signup?next=%2Fapp"), "Bare /app redirect must preserve next=/app");
@@ -640,15 +648,32 @@ async function main() {
       assert.ok(headHtml.includes('<meta name="description" content="'), `Sitemap URL ${u.pathname} missing meta description`);
     }
 
-    // Verify branded 404 recovery page and blocking <head> metadata on dynamic auth routes
-    const [notFoundRes, loginHtmlRes, signupHtmlRes] = await Promise.all([
+    // Verify branded 404 recovery page and blocking <head> metadata on dynamic auth & admin routes
+    const [notFoundRes, rootNotFoundRes, adminLoginHtmlRes, loginHtmlRes, signupHtmlRes] = await Promise.all([
       fetch(`${baseUrl}/tools/nonexistent-slug-404-check`),
+      fetch(`${baseUrl}/nonexistent-404-check`),
+      fetch(`${baseUrl}/admin/login`),
       fetch(`${baseUrl}/login`),
       fetch(`${baseUrl}/signup`)
     ]);
     assert.equal(notFoundRes.status, 404, "Unknown tool slug must return HTTP 404");
     const notFoundHtml = await notFoundRes.text();
     assert.ok(notFoundHtml.includes("That print page moved or does not exist."), "404 must render branded recovery page");
+    assert.ok(
+      !notFoundHtml.includes('rel="canonical"'),
+      "Dynamic 404 must NOT leak a homepage <link rel=\"canonical\"> tag"
+    );
+    assert.equal(rootNotFoundRes.status, 404, "Unknown root path must return HTTP 404");
+    const rootNotFoundHead = (await rootNotFoundRes.text()).split("</head>")[0] ?? "";
+    assert.ok(
+      !rootNotFoundHead.includes('rel="canonical"'),
+      "Root 404 must NOT leak a homepage <link rel=\"canonical\"> tag"
+    );
+    const adminLoginHead = (await adminLoginHtmlRes.text()).split("</head>")[0] ?? "";
+    assert.ok(
+      !adminLoginHead.includes('rel="canonical"'),
+      "noindex /admin/login must NOT leak a homepage <link rel=\"canonical\"> tag"
+    );
     const loginHead = (await loginHtmlRes.text()).split("</head>")[0] ?? "";
     const signupHead = (await signupHtmlRes.text()).split("</head>")[0] ?? "";
     assert.ok(loginHead.includes('<meta name="description"'), "/login must render meta description inside <head>");

@@ -3,15 +3,13 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, CreditCard, FileCheck2, ShieldCheck } from "lucide-react";
 import { TrackedCtaLink } from "@/components/marketing-client";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
-import { getSiteOrigin } from "@/lib/seo/site-url";
+import { buildIndexableAlternates, getSiteOrigin } from "@/lib/seo/site-url";
 
 export const metadata: Metadata = {
   title: "Pricing",
   description:
     "Try a free watermarked demo with a Trim Proof account. Clean PDF/X-1a exports cost $12 each, or $49/month for 15 exports with Trim Proof Pro.",
-  alternates: {
-    canonical: "/pricing"
-  },
+  alternates: buildIndexableAlternates("/pricing"),
   openGraph: {
     title: "Trim Proof Pricing",
     description:

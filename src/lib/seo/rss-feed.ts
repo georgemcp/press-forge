@@ -1,10 +1,16 @@
 import { getIndexableRoutes } from "@/lib/seo/indexable-routes";
-import { getSiteOrigin } from "@/lib/seo/site-url";
+import { getSiteOrigin, RSS_FEED_TITLE } from "@/lib/seo/site-url";
 
 export const WEBSUB_HUB_URL = "https://pubsubhubbub.appspot.com/";
 
+// W3C XML 1.0 Section 2.2 valid Char excludes C0 controls (except \t, \n, \r), lone UTF-16 surrogates, and \uFFFE/\uFFFF.
+const INVALID_XML_10_CHARS_RE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g;
+const LONE_SURROGATE_RE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g;
+
 export function escapeXml(value: string): string {
   return value
+    .replace(LONE_SURROGATE_RE, "\uFFFD")
+    .replace(INVALID_XML_10_CHARS_RE, "")
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
@@ -63,7 +69,7 @@ export function buildRssFeedXml(origin = getSiteOrigin()): string {
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">',
     "  <channel>",
-    `    <title>${escapeXml("Trim Proof — Print-Ready PDF/X Tools & Prepress Guides")}</title>`,
+    `    <title>${escapeXml(RSS_FEED_TITLE)}</title>`,
     `    <link>${escapeXml(`${normalizedOrigin}/`)}</link>`,
     `    <description>${escapeXml(
       "Print-ready PDF/X-1a workflow tools, 300 DPI dimension charts, 0.125 in bleed guides, CMYK ICC specifications, and deterministic prepress preflight checks from Trim Proof."
