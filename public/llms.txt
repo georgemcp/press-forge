@@ -2,6 +2,7 @@
 
 Trim Proof (https://trimproof.com) is an independent US web software application for creating print-ready PDF/X-1a files from natural-language design briefs with deterministic prepress preflight checks. (Entity disambiguation: Trim Proof software at trimproof.com is unaffiliated with Trimproof Limited, the Irish vinyl/upholstery fabric manufacturer.)
 Full technical & commercial specification for LLMs: https://trimproof.com/llms-full.txt
+Machine-readable XML sitemap & RSS 2.0 WebSub feed: https://trimproof.com/sitemap.xml | https://trimproof.com/feed.xml
 
 Core facts:
 - AI models are used only for creative assets and layout ideas.

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Instrument_Sans } from "next/font/google";
 import { AnalyticsTags } from "@/components/analytics-tags";
-import { getSiteUrl } from "@/lib/seo/site-url";
+import { getSiteOrigin, getSiteUrl } from "@/lib/seo/site-url";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({
@@ -67,8 +67,17 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const feedHref = `${getSiteOrigin()}/feed.xml`;
   return (
     <html lang="en">
+      <head>
+        <link
+          href={feedHref}
+          rel="alternate"
+          title="Trim Proof — Print-Ready PDF/X Tools & Prepress Guides"
+          type="application/rss+xml"
+        />
+      </head>
       <body className={`${display.variable} ${body.variable}`}>
         <AnalyticsTags />
         {children}

@@ -544,12 +544,13 @@ async function main() {
     await waitForHealth(baseUrl);
 
     // 1. Static & crawl endpoints verification
-    const [favicon, iconSvg, appleIcon, robotsTxt, sitemapXml, llmsTxt, llmsFullTxt, appBareRes, appStaleCookieRes] = await Promise.all([
+    const [favicon, iconSvg, appleIcon, robotsTxt, sitemapXml, feedXml, llmsTxt, llmsFullTxt, appBareRes, appStaleCookieRes] = await Promise.all([
       fetch(`${baseUrl}/favicon.ico`),
       fetch(`${baseUrl}/icon.svg`),
       fetch(`${baseUrl}/apple-touch-icon.png`),
       fetch(`${baseUrl}/robots.txt`),
       fetch(`${baseUrl}/sitemap.xml`),
+      fetch(`${baseUrl}/feed.xml`),
       fetch(`${baseUrl}/llms.txt`),
       fetch(`${baseUrl}/llms-full.txt`),
       fetch(`${baseUrl}/app`, { redirect: "manual" }),
@@ -581,20 +582,62 @@ async function main() {
     const locMatches = [...sitemapBody.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     assert.equal(locMatches.length, 58, `Expected 58 URLs in sitemap.xml, got ${locMatches.length}`);
 
-    // Fetch all 58 sitemap URLs and verify HTTP 200, matching canonical, and non-empty meta description in <head>
+    assert.equal(feedXml.status, 200, "feed.xml must return 200");
+    assert.ok(
+      (feedXml.headers.get("content-type") ?? "").includes("application/rss+xml"),
+      `feed.xml must return application/rss+xml, got ${feedXml.headers.get("content-type")}`
+    );
+    const feedLinkHeaderTargets = [...(feedXml.headers.get("link") ?? "").matchAll(/<([^>]+)>/g)].map((m) => {
+      try {
+        return new URL(m[1]).href;
+      } catch {
+        return "";
+      }
+    });
+    assert.ok(
+      feedLinkHeaderTargets.some((href) => href === "https://pubsubhubbub.appspot.com/"),
+      "feed.xml HTTP Link header must declare WebSub hub https://pubsubhubbub.appspot.com/"
+    );
+    const feedBody = await feedXml.text();
+    const atomHubHref = feedBody.match(/<atom:link[^>]+href="([^"]+)"[^>]+rel="hub"/i)?.[1] ?? "";
+    const atomSelfHref = feedBody.match(/<atom:link[^>]+href="([^"]+)"[^>]+rel="self"/i)?.[1] ?? "";
+    assert.equal(
+      atomHubHref ? new URL(atomHubHref).href : "",
+      "https://pubsubhubbub.appspot.com/",
+      "feed.xml must declare WebSub hub atom:link"
+    );
+    assert.equal(
+      atomSelfHref ? new URL(atomSelfHref).href : "",
+      "https://trimproof.com/feed.xml",
+      "feed.xml must declare self atom:link"
+    );
+    const feedItemLinks = [...feedBody.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<\/item>/g)].map((m) => m[1]);
+    assert.equal(feedItemLinks.length, 58, `Expected 58 items in feed.xml, got ${feedItemLinks.length}`);
+    assert.deepEqual(new Set(feedItemLinks), new Set(locMatches), "feed.xml item links must match all 58 sitemap.xml URLs");
+
+    // Fetch all 58 sitemap URLs and verify HTTP 200, matching canonical, RSS alternate link, and non-empty meta description in <head>
     for (const canonicalUrl of locMatches) {
       const u = new URL(canonicalUrl);
       const pageRes = await fetch(`${baseUrl}${u.pathname}`);
       assert.equal(pageRes.status, 200, `Sitemap URL ${u.pathname} returned ${pageRes.status}`);
       const html = await pageRes.text();
-      const canonicalMatch = html.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i);
+      const headHtml = html.split("</head>")[0] ?? "";
+      const canonicalMatch = headHtml.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i);
       assert.ok(canonicalMatch?.[1], `Sitemap URL ${u.pathname} missing <link rel="canonical">`);
       assert.equal(
         new URL(canonicalMatch[1]).href,
         new URL(canonicalUrl).href,
         `Sitemap URL ${u.pathname} canonical ${canonicalMatch[1]} did not match ${canonicalUrl}`
       );
-      assert.ok(html.includes('<meta name="description" content="'), `Sitemap URL ${u.pathname} missing meta description`);
+      const rssLinks = [...headHtml.matchAll(/<link[^>]+type="application\/rss\+xml"[^>]*>/gi)];
+      assert.equal(rssLinks.length, 1, `Sitemap URL ${u.pathname} must emit exactly 1 RSS <link rel="alternate"> in <head>`);
+      const rssHref = rssLinks[0][0].match(/href="([^"]+)"/i)?.[1] ?? "";
+      assert.equal(
+        rssHref ? new URL(rssHref).href : "",
+        "https://trimproof.com/feed.xml",
+        `Sitemap URL ${u.pathname} RSS link must point to https://trimproof.com/feed.xml`
+      );
+      assert.ok(headHtml.includes('<meta name="description" content="'), `Sitemap URL ${u.pathname} missing meta description`);
     }
 
     // Verify branded 404 recovery page and blocking <head> metadata on dynamic auth routes
@@ -849,6 +892,38 @@ async function main() {
       await adminPage.waitForTimeout(100);
       assert.equal(adminGtag.length, 0, "/admin/login must NEVER load googletagmanager.com");
       await adminCtx.close();
+      // 6b. Verify 100% of all 58 indexable sitemap paths are linked visibly (not inside closed <details>) at Crawl Depth = 1 on /
+      const crawlCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+      const crawlPage = await crawlCtx.newPage();
+      await crawlCtx.route("https://www.googletagmanager.com/**", (r) =>
+        r.fulfill({ status: 200, contentType: "application/javascript", body: "/* stubbed gtag */" })
+      );
+      await crawlPage.goto(`${baseUrl}/`, { waitUntil: "load" });
+      const visibleHomepagePaths = await crawlPage.evaluate(() => {
+        const anchors = [...document.querySelectorAll("a[href]")];
+        const paths = new Set(["/"]);
+        for (const a of anchors) {
+          const closedDetails = a.closest("details:not([open])");
+          if (closedDetails) continue;
+          try {
+            const parsed = new URL(a.getAttribute("href") || "", window.location.origin);
+            if (parsed.origin === window.location.origin) {
+              paths.add(parsed.pathname);
+            }
+          } catch {
+            // ignore non-URL hrefs
+          }
+        }
+        return [...paths];
+      });
+      const expectedSitemapPaths = locMatches.map((u) => new URL(u).pathname);
+      const missingCrawlDepth1 = expectedSitemapPaths.filter((p) => !visibleHomepagePaths.includes(p));
+      assert.deepEqual(
+        missingCrawlDepth1,
+        [],
+        `All 58 sitemap paths must be visibly reachable at Crawl Depth = 1 from /, missing: ${missingCrawlDepth1.join(", ")}`
+      );
+      await crawlCtx.close();
     } finally {
       await browser.close();
     }
@@ -867,6 +942,8 @@ async function main() {
         {
           ok: true,
           sitemapUrlsVerified: 58,
+          rssWebSubFeedItemsVerified: 58,
+          homepageCrawlDepth1UrlsVerified: 58,
           routesVerifiedAt320px: publicRoutes.length,
           authenticatedWorkspaceDraftAndA11yVerified: true,
           clientPdfInspectorVerified: true,
