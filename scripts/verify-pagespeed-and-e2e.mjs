@@ -568,7 +568,12 @@ async function main() {
 
     assert.equal(appStaleCookieRes.status, 200, "Stale-cookie /app must render 200 unauthenticated fallback gate");
     const appUnauthHead = (await appStaleCookieRes.text()).split("</head>")[0] ?? "";
-    assert.ok(appUnauthHead.includes("https://trimproof.com/app"), "/app must emit canonical https://trimproof.com/app");
+    const appCanonicalMatch = appUnauthHead.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i);
+    assert.equal(
+      appCanonicalMatch?.[1] ? new URL(appCanonicalMatch[1]).href : "",
+      "https://trimproof.com/app",
+      "/app must emit canonical https://trimproof.com/app"
+    );
     assert.ok(appUnauthHead.includes("noindex"), "/app must emit noindex");
 
     assert.equal(sitemapXml.status, 200);
@@ -611,7 +616,30 @@ async function main() {
     assert.equal(llmsTxt.status, 200);
     assert.equal(llmsFullTxt.status, 200);
     const csp = favicon.headers.get("content-security-policy") ?? "";
-    assert.ok(csp.includes("https://billing.stripe.com"), "CSP must allow Stripe Customer Portal form-action");
+    const formActionTokens =
+      csp
+        .split(";")
+        .map((directive) => directive.trim())
+        .find((directive) => directive.startsWith("form-action "))
+        ?.split(/\s+/)
+        .slice(1) ?? [];
+    const allowsStripePortalOrigin = formActionTokens.some((token) => {
+      try {
+        return new URL(token).origin === "https://billing.stripe.com";
+      } catch {
+        return false;
+      }
+    });
+    assert.ok(allowsStripePortalOrigin, "CSP must allow Stripe Customer Portal form-action");
+
+    const isGoogleTagManagerUrl = (rawUrl) => {
+      try {
+        const host = new URL(rawUrl).hostname;
+        return host === "googletagmanager.com" || host === "www.googletagmanager.com";
+      } catch {
+        return false;
+      }
+    };
 
     // 2. Real Chromium route sweep (320px mobile + authenticated workspace + PDF inspector + SignupForm gtag guarantee)
     const publicRoutes = [
@@ -649,7 +677,7 @@ async function main() {
 
         page.on("pageerror", (err) => pageErrors.push(err.message));
         page.on("request", (req) => {
-          if (req.url().includes("googletagmanager.com")) {
+          if (isGoogleTagManagerUrl(req.url())) {
             gtagRequests.push(req.url());
           }
         });
@@ -779,7 +807,7 @@ async function main() {
       const signupPage = await signupCtx.newPage();
       const signupGtagRequests = [];
       signupPage.on("request", (req) => {
-        if (req.url().includes("googletagmanager.com")) signupGtagRequests.push(req.url());
+        if (isGoogleTagManagerUrl(req.url())) signupGtagRequests.push(req.url());
       });
       await signupCtx.route("https://www.googletagmanager.com/**", (r) =>
         r.fulfill({ status: 200, contentType: "application/javascript", body: "/* stubbed gtag */" })
@@ -814,7 +842,7 @@ async function main() {
       const adminPage = await adminCtx.newPage();
       const adminGtag = [];
       adminPage.on("request", (req) => {
-        if (req.url().includes("googletagmanager.com")) adminGtag.push(req.url());
+        if (isGoogleTagManagerUrl(req.url())) adminGtag.push(req.url());
       });
       await adminPage.goto(`${baseUrl}/admin/login`, { waitUntil: "load" });
       await adminPage.dispatchEvent("body", "pointerdown");
