@@ -25,7 +25,12 @@ export type PressForgeEvent =
   | "design_generation_started"
   | "design_generation_completed"
   | "reference_image_uploaded"
-  | "pdf_inspector_completed";
+  | "pdf_inspector_teaser_shown"
+  | "pdf_inspector_completed"
+  | "fix_pdf_bridge_clicked"
+  | "pdf_fix_completed"
+  | "proof_share_created"
+  | "batch_cards_exported";
 
 /** @deprecated Use PressForgeEvent instead */
 export type TrimProofEvent = PressForgeEvent;

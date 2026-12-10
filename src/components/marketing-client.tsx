@@ -30,6 +30,7 @@ export function TrackedCtaLink({ children, className, event, href, source }: Tra
 
 export function EmailCapture({ source = "marketing_home" }: { source?: string }) {
   const [email, setEmail] = useState("");
+  const [websiteUrlHp, setWebsiteUrlHp] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "sent" | "error">("idle");
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
@@ -39,7 +40,12 @@ export function EmailCapture({ source = "marketing_home" }: { source?: string })
       const response = await fetch("/api/email-signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, source, analytics: getAnalyticsAttribution() })
+        body: JSON.stringify({
+          email,
+          source,
+          ...(websiteUrlHp ? { websiteUrlHp } : {}),
+          analytics: getAnalyticsAttribution()
+        })
       });
       if (!response.ok) {
         setStatus("error");
@@ -56,6 +62,18 @@ export function EmailCapture({ source = "marketing_home" }: { source?: string })
   return (
     <div>
       <form className="flex flex-col gap-2.5 sm:flex-row" onSubmit={submit}>
+        <div aria-hidden="true" className="hidden">
+          <label htmlFor={`hp-${source}`}>Leave blank</label>
+          <input
+            autoComplete="off"
+            id={`hp-${source}`}
+            name="websiteUrlHp"
+            onChange={(e) => setWebsiteUrlHp(e.target.value)}
+            tabIndex={-1}
+            type="text"
+            value={websiteUrlHp}
+          />
+        </div>
         <label className="sr-only" htmlFor={`email-${source}`}>
           Work email address
         </label>

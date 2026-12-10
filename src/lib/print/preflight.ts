@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getPageGeometry, type ProductType } from "./constants";
-import { convertToPdfX, type GhostscriptResult } from "./ghostscript";
+import { convertToPdfX, type GhostscriptResult, type PdfBoxes } from "./ghostscript";
 import type { ResolvedAsset } from "./assets";
 import type { LayoutSpec } from "./layout-spec";
 import { describeServerError } from "@/lib/security/server-error";
@@ -31,11 +31,13 @@ export interface PreflightReport {
   generatedAt: string;
 }
 
-interface AssetPreflightInput {
+export interface AssetPreflightInput {
   slotId: string;
   provider: ResolvedAsset["provider"];
   widthPx: number;
   heightPx: number;
+  sourceWidthPx?: number;
+  sourceHeightPx?: number;
   effectiveDpi: number;
   minimumDpi: number;
   slot: {
@@ -104,7 +106,7 @@ async function fileExists(filePath: string) {
   }
 }
 
-function checkPlacedRasterDpi(assets: AssetPreflightInput[]): PreflightCheck {
+export function checkPlacedRasterDpi(assets: AssetPreflightInput[]): PreflightCheck {
   if (assets.length === 0) {
     return {
       id: "raster_dpi",
@@ -120,27 +122,60 @@ function checkPlacedRasterDpi(assets: AssetPreflightInput[]): PreflightCheck {
     label: "Placed raster DPI",
     status: failed.length === 0 ? "passed" : "failed",
     evidence: assets
-      .map(
-        (asset) =>
-          `${asset.slotId} ${asset.provider} ${asset.widthPx}x${asset.heightPx}px over ${asset.slot.width.toFixed(2)}x${asset.slot.height.toFixed(2)} in = ${asset.effectiveDpi.toFixed(0)} dpi; minimum ${asset.minimumDpi} dpi.`
-      )
+      .map((asset) => {
+        const srcW = asset.sourceWidthPx ?? asset.widthPx;
+        const srcH = asset.sourceHeightPx ?? asset.heightPx;
+        return `${asset.slotId} ${asset.provider} ${srcW}x${srcH}px raw over ${asset.slot.width.toFixed(2)}x${asset.slot.height.toFixed(2)} in = ${asset.effectiveDpi.toFixed(0)} dpi; minimum ${asset.minimumDpi} dpi.`;
+      })
       .join(" | ")
   };
+}
+
+export async function verifyPdfx1aBinaryConformance(pdfPath: string): Promise<PreflightCheck> {
+  try {
+    const bytes = await fs.readFile(pdfPath);
+    const latin = bytes.toString("latin1");
+    const header = latin.slice(0, 12).trim().split(/[\r\n]/)[0] ?? "";
+    const isPdf13 = header.startsWith("%PDF-1.3");
+    const hasVersion = /\/GTS_PDFXVersion\s*\(PDF\/X-1a:2001\)/.test(latin);
+    const hasConformance = /\/GTS_PDFXConformance\s*\(PDF\/X-1a:2001\)/.test(latin);
+    const hasOutputIntent = /\/S\s*\/GTS_PDFX\b/.test(latin);
+
+    const passed = isPdf13 && hasVersion && hasConformance && hasOutputIntent;
+    return {
+      id: "iso_15930_conformance",
+      label: "ISO 15930-1 binary conformance",
+      status: passed ? "passed" : "failed",
+      evidence: `Header ${header}; GTS_PDFXVersion=${hasVersion ? "yes" : "no"}; GTS_PDFXConformance=${hasConformance ? "yes" : "no"}; GTS_PDFX OutputIntent=${hasOutputIntent ? "yes" : "no"}.`
+    };
+  } catch {
+    return {
+      id: "iso_15930_conformance",
+      label: "ISO 15930-1 binary conformance",
+      status: "failed",
+      evidence: "Could not read PDF binary for ISO 15930-1 header inspection."
+    };
+  }
 }
 
 export async function runPreflight(
   sourcePdfPath: string,
   spec: Pick<LayoutSpec, "productType" | "printProfile" | "pdfxLevel">,
   outputDir: string,
-  assets: AssetPreflightInput[] = []
+  assets: AssetPreflightInput[] = [],
+  options: { customBoxes?: PdfBoxes; requireFonts?: boolean } = {}
 ): Promise<PreflightReport> {
-  const geometry = getPageGeometry(spec.productType);
-  const ghostscript = await convertToPdfX(sourcePdfPath, outputDir, {
-    mediaBox: geometry.mediaBox,
-    bleedBox: geometry.bleedBox,
-    trim: geometry.trim
-  }, spec.printProfile);
-  const pdfPath = ghostscript.outputPdfPath && !ghostscript.error && (await fileExists(ghostscript.outputPdfPath)) ? ghostscript.outputPdfPath : sourcePdfPath;
+  const defaultGeometry = getPageGeometry(spec.productType);
+  const targetBoxes: PdfBoxes = options.customBoxes ?? {
+    mediaBox: defaultGeometry.mediaBox,
+    bleedBox: defaultGeometry.bleedBox,
+    trim: defaultGeometry.trim
+  };
+
+  const normalizedPdfxLevel: LayoutSpec["pdfxLevel"] = "PDF/X-1a:2001";
+  const ghostscript = await convertToPdfX(sourcePdfPath, outputDir, targetBoxes, spec.printProfile);
+  const hasPdfxOutput = Boolean(ghostscript.outputPdfPath && !ghostscript.error && (await fileExists(ghostscript.outputPdfPath)));
+  const pdfPath = hasPdfxOutput && ghostscript.outputPdfPath ? ghostscript.outputPdfPath : sourcePdfPath;
   const checks: PreflightCheck[] = [];
 
   checks.push({
@@ -152,16 +187,15 @@ export async function runPreflight(
 
   try {
     const pdfInfo = await getCommandOutput("pdfinfo", ["-box", pdfPath]);
-    checks.push(checkBoxDimensions(parseBox(pdfInfo, "TrimBox"), geometry.trim.width, geometry.trim.height, "TrimBox"));
-    checks.push(checkBoxDimensions(parseBox(pdfInfo, "BleedBox"), geometry.bleedBox.width, geometry.bleedBox.height, "BleedBox"));
-    checks.push(checkBoxDimensions(parseBox(pdfInfo, "MediaBox"), geometry.mediaBox.width, geometry.mediaBox.height, "MediaBox"));
+    checks.push(checkBoxDimensions(parseBox(pdfInfo, "TrimBox"), targetBoxes.trim.width, targetBoxes.trim.height, "TrimBox"));
+    checks.push(checkBoxDimensions(parseBox(pdfInfo, "BleedBox"), targetBoxes.bleedBox.width, targetBoxes.bleedBox.height, "BleedBox"));
+    checks.push(checkBoxDimensions(parseBox(pdfInfo, "MediaBox"), targetBoxes.mediaBox.width, targetBoxes.mediaBox.height, "MediaBox"));
     const subtype = pdfInfo.match(/PDF subtype:\s+(.+)/)?.[1]?.trim();
-    const expectedSubtype = spec.pdfxLevel === "PDF/X-4" ? "PDF/X-4" : "PDF/X-1a";
     checks.push({
       id: "pdfx_subtype",
       label: "PDF/X subtype",
-      status: subtype?.includes(expectedSubtype) ? "passed" : ghostscript.error ? "needs_attention" : "failed",
-      evidence: subtype ? `pdfinfo reported ${subtype}; expected ${spec.pdfxLevel}.` : "pdfinfo did not report a PDF/X subtype."
+      status: subtype?.includes("PDF/X-1a") ? "passed" : ghostscript.error ? "needs_attention" : "failed",
+      evidence: subtype ? `pdfinfo reported ${subtype}; expected ${normalizedPdfxLevel}.` : "pdfinfo did not report a PDF/X subtype."
     });
   } catch (error) {
     console.error("Trim Proof preflight pdfinfo failed", { error: describeServerError(error) });
@@ -173,15 +207,25 @@ export async function runPreflight(
     });
   }
 
+  if (hasPdfxOutput) {
+    checks.push(await verifyPdfx1aBinaryConformance(pdfPath));
+  }
+
   try {
     const fontOutput = await getCommandOutput("pdffonts", [pdfPath]);
     const fontRows = fontOutput.split("\n").filter((line) => /yes\s+yes|yes\s+no|no\s+yes|no\s+no/.test(line));
-    const allEmbedded = fontRows.length > 0 && fontRows.every((line) => /\s+yes\s+/.test(line));
+    const requireFonts = options.requireFonts !== false;
+    const allEmbedded = fontRows.length > 0 ? fontRows.every((line) => /\s+yes\s+/.test(line)) : !requireFonts;
     checks.push({
       id: "fonts_embedded",
       label: "Fonts embedded",
       status: allEmbedded ? "passed" : "failed",
-      evidence: fontRows.length > 0 ? fontRows.join(" | ") : "No font rows were reported by pdffonts."
+      evidence:
+        fontRows.length > 0
+          ? fontRows.join(" | ")
+          : requireFonts
+            ? "No font rows were reported by pdffonts."
+            : "0 font dictionaries present (outlined vector paths or pure graphic artwork)."
     });
   } catch (error) {
     console.error("Trim Proof preflight pdffonts failed", { error: describeServerError(error) });
@@ -202,7 +246,9 @@ export async function runPreflight(
     id: "ghostscript_pdfx",
     label: "Ghostscript PDF/X conversion",
     status: ghostscript.available && !ghostscript.error ? "passed" : "needs_attention",
-    evidence: ghostscript.error ? "PDF/X conversion did not complete." : `Wrote ${path.basename(ghostscript.outputPdfPath ?? sourcePdfPath)}.`
+    evidence: ghostscript.error
+      ? "PDF/X conversion did not complete."
+      : `Wrote ${path.basename(ghostscript.outputPdfPath ?? sourcePdfPath)} (${spec.printProfile}).`
   });
 
   const failed = checks.some((check) => check.status === "failed");
@@ -215,7 +261,7 @@ export async function runPreflight(
     pdfxPath: ghostscript.outputPdfPath,
     productType: spec.productType,
     printProfile: spec.printProfile,
-    pdfxLevel: spec.pdfxLevel,
+    pdfxLevel: normalizedPdfxLevel,
     checks,
     ghostscript,
     generatedAt: new Date().toISOString()

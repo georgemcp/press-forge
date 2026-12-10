@@ -4,7 +4,7 @@ import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, type PDFFont } from "pdf-lib";
 import OpenAI from "openai";
 import { GoogleGenAI } from "@google/genai";
-import { PRODUCT_PROFILES, getPageGeometry, inchesToPoints } from "@/lib/print/constants";
+import { PRODUCT_PROFILES, PRINT_FONT_FAMILY_IDS, getPageGeometry, inchesToPoints, type PrintFontFamilyId } from "@/lib/print/constants";
 import {
   assetSlotSchema,
   cmykColorSchema,
@@ -45,8 +45,10 @@ export interface DesignChatResponse {
 
 const VALID_ROLES = new Set<TextBlock["role"]>(["brand", "headline", "subhead", "body", "contact", "legal"]);
 const VALID_WEIGHTS = new Set<TextBlock["weight"]>(["regular", "medium", "bold"]);
-const VALID_ASSET_KINDS = new Set<AssetSlot["kind"]>(["background", "photo", "illustration", "logo", "icon"]);
-const FOREGROUND_ASSET_KINDS = new Set<AssetSlot["kind"]>(["logo", "icon", "illustration"]);
+const VALID_FONT_FAMILIES = new Set<PrintFontFamilyId>(PRINT_FONT_FAMILY_IDS);
+const VALID_ALIGNS = new Set<NonNullable<TextBlock["align"]>>(["left", "center", "right"]);
+const VALID_ASSET_KINDS = new Set<AssetSlot["kind"]>(["background", "photo", "illustration", "logo", "icon", "qr"]);
+const FOREGROUND_ASSET_KINDS = new Set<AssetSlot["kind"]>(["logo", "icon", "illustration", "qr"]);
 
 const REMOVE_TEXT_PATTERN = /\b(?:remove|delete|drop|hide|omit|clear)\b.*\b(?:tagline|subhead|body|contact|legal|line|block|text|copy)\b/i;
 const REMOVE_ASSET_PATTERN = /\b(?:remove|delete|clear|drop|no|without)\b.*\b(?:asset|assets|image|images|art|artwork|background|logo|logos|icon|icons|photo|photos|illustration|illustrations)\b/i;
@@ -179,6 +181,21 @@ function normalizeTextBlocksCandidate(
         typeof entry.weight === "string" && VALID_WEIGHTS.has(entry.weight as TextBlock["weight"])
           ? (entry.weight as TextBlock["weight"])
           : base?.weight ?? "regular",
+      ...(typeof entry.fontFamily === "string" && VALID_FONT_FAMILIES.has(entry.fontFamily as PrintFontFamilyId)
+        ? { fontFamily: entry.fontFamily as PrintFontFamilyId }
+        : base?.fontFamily
+          ? { fontFamily: base.fontFamily }
+          : {}),
+      ...(typeof entry.italic === "boolean"
+        ? { italic: entry.italic }
+        : base?.italic !== undefined
+          ? { italic: base.italic }
+          : {}),
+      ...(typeof entry.align === "string" && VALID_ALIGNS.has(entry.align as NonNullable<TextBlock["align"]>)
+        ? { align: entry.align as NonNullable<TextBlock["align"]> }
+        : base?.align
+          ? { align: base.align }
+          : {}),
       color: normalizeCmyk(entry.color, base?.color ?? defaultInk)
     };
     const parsed = textBlockSchema.safeParse(candidate);
@@ -246,20 +263,29 @@ function normalizeAssetSlotsCandidate(
         (kindHint === "background" ? existingSlots.find((s) => s.kind === "background") : undefined);
       const kind: AssetSlot["kind"] = kindHint ?? base?.kind ?? "background";
       const providerHint: AssetSlot["providerHint"] =
-        entry.providerHint === "openai" || entry.providerHint === "gemini" || entry.providerHint === "deterministic"
+        entry.providerHint === "openai" ||
+        entry.providerHint === "gemini" ||
+        entry.providerHint === "deterministic" ||
+        entry.providerHint === "upload" ||
+        entry.providerHint === "vector"
           ? entry.providerHint
-          : base?.providerHint ?? (kind === "background" || kind === "photo" ? "gemini" : "openai");
+          : base?.providerHint ??
+            (kind === "qr" ? "vector" : kind === "background" || kind === "photo" ? "gemini" : "openai");
       const profile = currentSpec ? PRODUCT_PROFILES[currentSpec.productType] : undefined;
-      const defaultW = kind === "background" ? (profile?.trimWidthIn ?? 3.5) : 0.36;
-      const defaultH = kind === "background" ? (profile?.trimHeightIn ?? 2) : 0.36;
+      const defaultW = kind === "background" ? (profile?.trimWidthIn ?? 3.5) : kind === "qr" ? 0.65 : 0.36;
+      const defaultH = kind === "background" ? (profile?.trimHeightIn ?? 2) : kind === "qr" ? 0.65 : 0.36;
+      const minFloor = currentSpec?.productType === "poster" ? 200 : 300;
       const candidate = {
         id: id ?? base?.id ?? `asset-${index + 1}`,
         kind,
         prompt:
-          typeof entry.prompt === "string" && entry.prompt.trim().length >= 8
+          typeof entry.prompt === "string" && entry.prompt.trim().length >= 4
             ? entry.prompt.trim()
             : base?.prompt ?? "Subtle warm paper texture print background, clean commercial prepress aesthetic",
         providerHint,
+        ...(typeof entry.sourceUploadId === "string" ? { sourceUploadId: entry.sourceUploadId } : base?.sourceUploadId ? { sourceUploadId: base.sourceUploadId } : {}),
+        ...(typeof entry.sourceUploadUrl === "string" ? { sourceUploadUrl: entry.sourceUploadUrl } : base?.sourceUploadUrl ? { sourceUploadUrl: base.sourceUploadUrl } : {}),
+        ...(typeof entry.qrPayload === "string" && entry.qrPayload.trim() ? { qrPayload: entry.qrPayload.trim() } : base?.qrPayload ? { qrPayload: base.qrPayload } : {}),
         x: typeof entry.x === "number" && Number.isFinite(entry.x) ? entry.x : base?.x ?? 0,
         y: typeof entry.y === "number" && Number.isFinite(entry.y) ? entry.y : base?.y ?? 0,
         width:
@@ -271,9 +297,9 @@ function normalizeAssetSlotsCandidate(
             ? entry.height
             : base?.height ?? defaultH,
         minimumDpi:
-          typeof entry.minimumDpi === "number" && entry.minimumDpi >= 300
+          typeof entry.minimumDpi === "number" && entry.minimumDpi >= minFloor
             ? Math.min(1200, Math.round(entry.minimumDpi))
-            : base?.minimumDpi ?? 300
+            : base?.minimumDpi ?? minFloor
       };
       const parsed = assetSlotSchema.safeParse(candidate);
       return parsed.success ? parsed.data : base;
@@ -333,7 +359,7 @@ async function reflowTextBlocksAndAssets(
   const trimWIn = profile.trimWidthIn;
   const trimHIn = profile.trimHeightIn;
   const safeIn = Math.min(profile.safeMarginIn, 0.25);
-  const rightAccentClearanceIn = 0.34;
+  const rightAccentClearanceIn = spec.accentBar ? 0.34 : safeIn;
 
   // Separate background/photo slots (never collide with text) from foreground marks (logo/icon/illustration).
   const backgroundSlots = requestedAssets.filter((s) => !FOREGROUND_ASSET_KINDS.has(s.kind));
@@ -601,6 +627,9 @@ export async function normalizeDesignChatResponse(
     if (typeof rawSpecChanges.cropMarks === "boolean") {
       cleanSpecChanges.cropMarks = rawSpecChanges.cropMarks;
     }
+    if (typeof rawSpecChanges.accentBar === "boolean") {
+      cleanSpecChanges.accentBar = rawSpecChanges.accentBar;
+    }
     if (
       rawSpecChanges.printProfile === "USWebCoatedSWOP" ||
       rawSpecChanges.printProfile === "GRACoL2013" ||
@@ -714,8 +743,16 @@ export async function normalizeDesignChatResponse(
   }
 
   const parsedPartial = layoutSpecPatchSchema.safeParse(cleanSpecChanges);
-  const validSpecChanges =
-    parsedPartial.success && Object.keys(parsedPartial.data).length > 0 ? parsedPartial.data : undefined;
+  let validSpecChanges: Partial<LayoutSpec> | undefined;
+  if (parsedPartial.success) {
+    const normalizedPatch = { ...parsedPartial.data };
+    if (normalizedPatch.backPage === null) {
+      delete normalizedPatch.backPage;
+    }
+    if (Object.keys(normalizedPatch).length > 0) {
+      validSpecChanges = normalizedPatch as Partial<LayoutSpec>;
+    }
+  }
 
   const suggestedAction =
     raw.suggestedAction === "regenerate" || raw.suggestedAction === "tweak" || raw.suggestedAction === "approve"

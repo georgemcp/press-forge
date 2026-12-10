@@ -152,6 +152,7 @@ describe("LayoutSpec schema", () => {
     expect(spec.printProfile).toBe("GRACoL2013");
     expect(spec.pdfxLevel).toBe("PDF/X-4");
     expect(spec.cropMarks).toBe(false);
-    expect(spec.textBlocks.find((block) => block.id === "contact")?.content).toContain("PDF/X-4 ready");
+    expect(spec.textBlocks.find((block) => block.id === "contact")?.content).toBe("baregetaways.com");
+    expect(spec.textBlocks.find((block) => block.id === "contact")?.content).not.toContain("ready");
   });
 });

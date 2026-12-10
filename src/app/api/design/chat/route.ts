@@ -4,6 +4,7 @@ import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { designChat } from "@/lib/ai/design-agent";
 import { briefEnhancementSchema } from "@/lib/ai/brief-enhancer";
 import { assetSlotSchema, layoutSpecPatchSchema, layoutSpecSchema, textBlockSchema } from "@/lib/print/layout-spec";
+import { PRODUCT_TYPES } from "@/lib/print/constants";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
@@ -20,7 +21,7 @@ const chatRequestSchema = z.object({
     currentSpec: layoutSpecSchema.nullable().optional().transform((v) => v ?? undefined),
     designRationale: z.string().max(4000).nullable().optional().transform((v) => v ?? undefined),
     iteration: z.number().int().min(1).max(100),
-    productType: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"])
+    productType: z.enum(PRODUCT_TYPES)
   })
 });
 

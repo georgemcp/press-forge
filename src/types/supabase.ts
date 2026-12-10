@@ -494,6 +494,8 @@ export type Database = {
           id: string
           user_id: string
           name: string
+          client_name: string
+          job_name: string
           brief: string
           enhanced_brief: Json | null
           layout_spec: Json
@@ -508,6 +510,8 @@ export type Database = {
           id?: string
           user_id: string
           name?: string
+          client_name?: string
+          job_name?: string
           brief?: string
           enhanced_brief?: Json | null
           layout_spec: Json
@@ -522,6 +526,8 @@ export type Database = {
           id?: string
           user_id?: string
           name?: string
+          client_name?: string
+          job_name?: string
           brief?: string
           enhanced_brief?: Json | null
           layout_spec?: Json
@@ -541,12 +547,136 @@ export type Database = {
           }
         ]
       }
+      export_vault: {
+        Row: {
+          id: string
+          user_id: string
+          saved_design_id: string | null
+          job_id: string
+          export_kind: string
+          title: string
+          product_type: string
+          print_profile: string
+          pdfx_path: string
+          source_pdf_path: string | null
+          svg_master_path: string | null
+          preview_png_path: string | null
+          back_preview_png_path: string | null
+          report_json: Json
+          layout_spec: Json | null
+          entitlement_source: string
+          parent_vault_id: string | null
+          free_reexport_expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          saved_design_id?: string | null
+          job_id: string
+          export_kind?: string
+          title?: string
+          product_type: string
+          print_profile?: string
+          pdfx_path: string
+          source_pdf_path?: string | null
+          svg_master_path?: string | null
+          preview_png_path?: string | null
+          back_preview_png_path?: string | null
+          report_json?: Json
+          layout_spec?: Json | null
+          entitlement_source: string
+          parent_vault_id?: string | null
+          free_reexport_expires_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          saved_design_id?: string | null
+          job_id?: string
+          export_kind?: string
+          title?: string
+          product_type?: string
+          print_profile?: string
+          pdfx_path?: string
+          source_pdf_path?: string | null
+          svg_master_path?: string | null
+          preview_png_path?: string | null
+          back_preview_png_path?: string | null
+          report_json?: Json
+          layout_spec?: Json | null
+          entitlement_source?: string
+          parent_vault_id?: string | null
+          free_reexport_expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
+      proof_shares: {
+        Row: {
+          id: string
+          token: string
+          user_id: string
+          saved_design_id: string | null
+          vault_id: string | null
+          client_name: string
+          job_name: string
+          product_type: string
+          layout_spec: Json
+          status: string
+          signer_name: string | null
+          signer_email: string | null
+          signer_notes: string | null
+          signed_at: string | null
+          expires_at: string
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          token: string
+          user_id: string
+          saved_design_id?: string | null
+          vault_id?: string | null
+          client_name?: string
+          job_name?: string
+          product_type: string
+          layout_spec: Json
+          status?: string
+          signer_name?: string | null
+          signer_email?: string | null
+          signer_notes?: string | null
+          signed_at?: string | null
+          expires_at?: string
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          token?: string
+          user_id?: string
+          saved_design_id?: string | null
+          vault_id?: string | null
+          client_name?: string
+          job_name?: string
+          product_type?: string
+          layout_spec?: Json
+          status?: string
+          signer_name?: string | null
+          signer_email?: string | null
+          signer_notes?: string | null
+          signed_at?: string | null
+          expires_at?: string
+          created_at?: string
+        }
+        Relationships: []
+      }
       users: {
         Row: {
           company_name: string | null
           company_website: string | null
           created_at: string
           email: string
+          free_ai_previews_used: number
           full_name: string | null
           id: string
           marketing_consent: boolean
@@ -565,6 +695,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           email: string
+          free_ai_previews_used?: number
           full_name?: string | null
           id: string
           marketing_consent?: boolean
@@ -583,6 +714,7 @@ export type Database = {
           company_website?: string | null
           created_at?: string
           email?: string
+          free_ai_previews_used?: number
           full_name?: string | null
           id?: string
           marketing_consent?: boolean

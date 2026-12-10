@@ -3,15 +3,30 @@ import path from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { cmyk, PDFDocument, PDFPage } from "pdf-lib";
 import sharp from "sharp";
-import { getPageGeometry, inchesToPoints } from "./constants";
-import type { CmykColor, LayoutSpec, TextBlock } from "./layout-spec";
+import {
+  getPageGeometry,
+  inchesToPoints,
+  PRINT_FONT_FAMILIES,
+  TRIFOLD_BROCHURE_PANELS
+} from "./constants";
+import { embedSpecFonts, lookupEmbeddedFont } from "./fonts";
+import {
+  getLayoutPages,
+  resolveBlockFontFamily,
+  type AssetSlot,
+  type CmykColor,
+  type LayoutSpec,
+  type NormalizedLayoutPage
+} from "./layout-spec";
 import type { ResolvedAsset } from "./assets";
-import { layoutText, type LaidOutText } from "./text-layout";
+import { encodeQrMatrix } from "./qr-code";
+import { layoutPageText, type LaidOutText } from "./text-layout";
 
 export interface PdfExportResult {
   sourcePdfPath: string;
   svgMasterPath: string;
   geometry: ReturnType<typeof getPageGeometry>;
+  pageCount: number;
 }
 
 interface PdfExportOptions {
@@ -40,36 +55,57 @@ export function escapeSvgText(value: string) {
     .replaceAll("'", "&apos;");
 }
 
-async function loadFontBytes(weight: TextBlock["weight"]) {
-  const fileName = weight === "regular" ? "InstrumentSans.ttf" : "BricolageGrotesque.ttf";
-  return fs.readFile(path.join(process.cwd(), "assets", "fonts", fileName));
-}
-
-async function embedLayoutFonts(pdfDoc: PDFDocument, spec: LayoutSpec) {
-  const fonts = new Map<TextBlock["weight"], Awaited<ReturnType<typeof pdfDoc.embedFont>>>();
-  for (const block of spec.textBlocks) {
-    if (!fonts.has(block.weight)) fonts.set(block.weight, await pdfDoc.embedFont(await loadFontBytes(block.weight), { subset: false }));
+function validateTrifoldPanelClearance(spec: LayoutSpec) {
+  if (spec.productType !== "brochure" || !spec.backPage) {
+    return;
   }
-  return fonts;
+  const pages = getLayoutPages(spec);
+  for (const page of pages) {
+    const creases =
+      page.side === "front"
+        ? TRIFOLD_BROCHURE_PANELS.outside.creasesIn
+        : TRIFOLD_BROCHURE_PANELS.inside.creasesIn;
+    for (const block of page.textBlocks) {
+      const leftIn = block.x;
+      const rightIn = block.x + block.width;
+      for (const creaseIn of creases) {
+        if (leftIn < creaseIn - 0.04 && rightIn > creaseIn + 0.04) {
+          throw new Error(
+            `Brochure text block "${block.id}" crosses the ${creaseIn} in roll-fold crease. Keep text inside a single panel.`
+          );
+        }
+      }
+    }
+  }
 }
 
 export async function validatePrintableText(spec: LayoutSpec) {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
-  layoutText(spec, await embedLayoutFonts(doc, spec));
+  const fonts = await embedSpecFonts(doc, spec);
+  for (const page of getLayoutPages(spec)) {
+    layoutPageText(spec.productType, page.textBlocks, page.assetSlots, fonts);
+  }
+  validateTrifoldPanelClearance(spec);
 }
 
 async function embedAssetImage(pdfDoc: PDFDocument, asset: ResolvedAsset) {
-  if (asset.widthPx * asset.heightPx > 4_000_000) {
-    const jpg = await sharp(Buffer.from(asset.bytes)).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+  const isTransparentSlot = asset.slot.kind === "logo" || asset.slot.kind === "icon";
+  if (!isTransparentSlot && asset.widthPx * asset.heightPx > 4_000_000) {
+    const jpg = await sharp(Buffer.from(asset.bytes)).jpeg({ quality: 88, mozjpeg: true }).toBuffer();
     return pdfDoc.embedJpg(jpg);
   }
 
   return pdfDoc.embedPng(asset.bytes);
 }
 
-function drawCropMarks(page: PDFPage, spec: LayoutSpec) {
-  const geometry = getPageGeometry(spec.productType);
+export function drawExteriorCropMarks(
+  page: PDFPage,
+  geometry: {
+    bleed: number;
+    trim: { x: number; y: number; width: number; height: number };
+  }
+) {
   const mark = inchesToPoints(0.08);
   const color = cmyk(0, 0, 0, 1);
   const thickness = 0.45;
@@ -77,9 +113,10 @@ function drawCropMarks(page: PDFPage, spec: LayoutSpec) {
   const right = geometry.trim.x + geometry.trim.width;
   const bottom = geometry.trim.y;
   const top = geometry.trim.y + geometry.trim.height;
-  const bleedGap = geometry.bleed * 0.45;
+  // Strictly exterior crop marks starting 0.5 pt outside the BleedBox edge so even stroke width stays clear of bleed
+  const bleedGap = geometry.bleed + 0.5;
 
-  const segments = [
+  const segments: Array<[number, number, number, number]> = [
     [left - bleedGap - mark, bottom, left - bleedGap, bottom],
     [left, bottom - bleedGap - mark, left, bottom - bleedGap],
     [right + bleedGap, bottom, right + bleedGap + mark, bottom],
@@ -100,31 +137,191 @@ function drawCropMarks(page: PDFPage, spec: LayoutSpec) {
   }
 }
 
-function createSvgMaster(spec: LayoutSpec, textLayout: LaidOutText[], assets: ResolvedAsset[] = []) {
+function drawVectorQrOnPdfPage(
+  page: PDFPage,
+  geometry: ReturnType<typeof getPageGeometry>,
+  slot: AssetSlot
+) {
+  const payload = (slot.qrPayload || slot.prompt).trim();
+  const qr = encodeQrMatrix(payload);
+  const boxX = geometry.trim.x + inchesToPoints(slot.x);
+  const boxY = geometry.trim.y + inchesToPoints(slot.y);
+  const boxW = inchesToPoints(slot.width);
+  const boxH = inchesToPoints(slot.height);
+  const side = Math.min(boxW, boxH);
+  const originX = boxX + (boxW - side) / 2;
+  const originY = boxY + (boxH - side) / 2;
+
+  // Crisp pure white quiet-zone pad behind 100% K vector modules
+  page.drawRectangle({
+    x: originX,
+    y: originY,
+    width: side,
+    height: side,
+    color: cmyk(0, 0, 0, 0)
+  });
+
+  const quietModules = 2;
+  const totalGrid = qr.size + quietModules * 2;
+  const cell = side / totalGrid;
+  const pureBlackK = cmyk(0, 0, 0, 1);
+
+  for (let r = 0; r < qr.size; r += 1) {
+    let runStart = -1;
+    for (let c = 0; c <= qr.size; c += 1) {
+      const dark = c < qr.size ? qr.modules[r][c] : false;
+      if (dark && runStart === -1) {
+        runStart = c;
+      } else if (!dark && runStart !== -1) {
+        const runLen = c - runStart;
+        const rx = originX + (quietModules + runStart) * cell;
+        const ry = originY + side - (quietModules + r + 1) * cell;
+        page.drawRectangle({
+          x: rx,
+          y: ry,
+          width: runLen * cell + 0.02,
+          height: cell + 0.02,
+          color: pureBlackK
+        });
+        runStart = -1;
+      }
+    }
+  }
+}
+
+function drawUspsMailingOverlayOnPdfPage(
+  page: PDFPage,
+  geometry: ReturnType<typeof getPageGeometry>
+) {
+  const pureK = cmyk(0, 0, 0, 1);
+  const midX = geometry.trim.x + geometry.trim.width * 0.5;
+  page.drawRectangle({
+    x: midX - 0.3,
+    y: geometry.trim.y + inchesToPoints(0.35),
+    width: 0.6,
+    height: Math.max(12, geometry.trim.height - inchesToPoints(0.7)),
+    color: pureK
+  });
+
+  // Top-right postage / permit indicia frame (0.85 x 0.75 in)
+  const stampW = inchesToPoints(0.85);
+  const stampH = inchesToPoints(0.75);
+  const stampX = geometry.trim.x + geometry.trim.width - inchesToPoints(0.32) - stampW;
+  const stampY = geometry.trim.y + geometry.trim.height - inchesToPoints(0.32) - stampH;
+  const rule = 0.55;
+  page.drawRectangle({ x: stampX, y: stampY, width: stampW, height: rule, color: pureK });
+  page.drawRectangle({ x: stampX, y: stampY + stampH - rule, width: stampW, height: rule, color: pureK });
+  page.drawRectangle({ x: stampX, y: stampY, width: rule, height: stampH, color: pureK });
+  page.drawRectangle({ x: stampX + stampW - rule, y: stampY, width: rule, height: stampH, color: pureK });
+}
+
+function renderVectorQrSvg(
+  geometry: ReturnType<typeof getPageGeometry>,
+  pageTopOffset: number,
+  pageHeight: number,
+  slot: AssetSlot
+): string {
+  const payload = (slot.qrPayload || slot.prompt).trim();
+  const qr = encodeQrMatrix(payload);
+  const boxX = geometry.trim.x + inchesToPoints(slot.x);
+  const boxY = pageTopOffset + (pageHeight - geometry.trim.y - inchesToPoints(slot.y) - inchesToPoints(slot.height));
+  const boxW = inchesToPoints(slot.width);
+  const boxH = inchesToPoints(slot.height);
+  const side = Math.min(boxW, boxH);
+  const originX = boxX + (boxW - side) / 2;
+  const originY = boxY + (boxH - side) / 2;
+
+  const quietModules = 2;
+  const totalGrid = qr.size + quietModules * 2;
+  const cell = side / totalGrid;
+  const rects: string[] = [
+    `<rect x="${originX.toFixed(2)}" y="${originY.toFixed(2)}" width="${side.toFixed(2)}" height="${side.toFixed(2)}" fill="rgb(255 255 255)"/>`
+  ];
+
+  for (let r = 0; r < qr.size; r += 1) {
+    let runStart = -1;
+    for (let c = 0; c <= qr.size; c += 1) {
+      const dark = c < qr.size ? qr.modules[r][c] : false;
+      if (dark && runStart === -1) {
+        runStart = c;
+      } else if (!dark && runStart !== -1) {
+        const runLen = c - runStart;
+        const rx = originX + (quietModules + runStart) * cell;
+        const ry = originY + (quietModules + r) * cell;
+        rects.push(
+          `<rect x="${rx.toFixed(2)}" y="${ry.toFixed(2)}" width="${(runLen * cell + 0.02).toFixed(2)}" height="${(cell + 0.02).toFixed(2)}" fill="rgb(0 0 0)"/>`
+        );
+        runStart = -1;
+      }
+    }
+  }
+  return rects.join("\n  ");
+}
+
+function createSvgMaster(
+  spec: LayoutSpec,
+  pagesLayout: Array<{ page: NormalizedLayoutPage; textLayout: LaidOutText[] }>,
+  assets: ResolvedAsset[] = []
+) {
   const geometry = getPageGeometry(spec.productType);
   const width = geometry.mediaBox.width;
-  const height = geometry.mediaBox.height;
-  const assetImages = assets
-    .map((asset) => {
-      const x = geometry.trim.x + inchesToPoints(asset.slot.x);
-      const y = height - geometry.trim.y - inchesToPoints(asset.slot.y) - inchesToPoints(asset.slot.height);
-      return `<image href="${path.basename(asset.filePath)}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${inchesToPoints(asset.slot.width).toFixed(2)}" height="${inchesToPoints(asset.slot.height).toFixed(2)}" preserveAspectRatio="xMidYMid slice"/>`;
-    })
-    .join("\n");
-  const text = textLayout
-    .map(({ block, lines, lineHeight }) => {
-      const x = geometry.trim.x + inchesToPoints(block.x);
-      const y = height - geometry.trim.y - inchesToPoints(block.y);
-      const family = block.weight === "regular" ? "Instrument Sans" : "Bricolage Grotesque";
-      return `<text font-family="${family}" font-size="${block.fontSize}" fill="${svgColor(block.color)}">${lines.map((line, index) => `<tspan x="${x.toFixed(2)}" y="${(y + index * lineHeight).toFixed(2)}">${escapeSvgText(line)}</tspan>`).join("")}</text>`;
-    })
-    .join("\n");
+  const singleHeight = geometry.mediaBox.height;
+  const gap = pagesLayout.length > 1 ? 24 : 0;
+  const totalHeight = pagesLayout.length * singleHeight + (pagesLayout.length - 1) * gap;
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">
-  <rect x="${geometry.bleedBox.x}" y="${height - geometry.bleedBox.y - geometry.bleedBox.height}" width="${geometry.bleedBox.width}" height="${geometry.bleedBox.height}" fill="${svgColor(spec.palette.paper)}"/>
-  ${assetImages}
-  <rect x="${geometry.trim.x + geometry.trim.width - 22}" y="${height - geometry.trim.y - geometry.trim.height + 12}" width="8" height="${geometry.trim.height - 24}" fill="${svgColor(spec.palette.accent)}"/>
-  ${text}
+  const pageGroups = pagesLayout
+    .map(({ page, textLayout }, idx) => {
+      const topOffset = idx * (singleHeight + gap);
+      const pageAssets = assets.filter((a) => (a.pageIndex ?? 0) === page.index);
+      const assetImages = pageAssets
+        .map((asset) => {
+          const x = geometry.trim.x + inchesToPoints(asset.slot.x);
+          const y = topOffset + (singleHeight - geometry.trim.y - inchesToPoints(asset.slot.y) - inchesToPoints(asset.slot.height));
+          const dataUri = `data:${asset.mimeType};base64,${Buffer.from(asset.bytes).toString("base64")}`;
+          const preserve = asset.slot.kind === "logo" || asset.slot.kind === "icon" ? "xMidYMid meet" : "xMidYMid slice";
+          return `<image href="${dataUri}" x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${inchesToPoints(asset.slot.width).toFixed(2)}" height="${inchesToPoints(asset.slot.height).toFixed(2)}" preserveAspectRatio="${preserve}"/>`;
+        })
+        .join("\n  ");
+
+      const qrVectors = page.assetSlots
+        .filter((slot) => slot.kind === "qr")
+        .map((slot) => renderVectorQrSvg(geometry, topOffset, singleHeight, slot))
+        .join("\n  ");
+
+      const accentRect = spec.accentBar
+        ? `<rect x="${(geometry.trim.x + geometry.trim.width - inchesToPoints(0.3)).toFixed(2)}" y="${(topOffset + singleHeight - geometry.trim.y - geometry.trim.height + inchesToPoints(0.16)).toFixed(2)}" width="${inchesToPoints(0.1).toFixed(2)}" height="${(geometry.trim.height - inchesToPoints(0.32)).toFixed(2)}" fill="${svgColor(spec.palette.accent)}"/>`
+        : "";
+
+      const text = textLayout
+        .map(({ block, lines, lineXOffsets, lineHeight }) => {
+          const baseX = geometry.trim.x + inchesToPoints(block.x);
+          const y = topOffset + (singleHeight - geometry.trim.y - inchesToPoints(block.y));
+          const family = PRINT_FONT_FAMILIES[resolveBlockFontFamily(block)].svgFamily;
+          const fontWeight = block.weight === "bold" ? "700" : block.weight === "medium" ? "500" : "400";
+          const fontStyleAttr = block.italic ? ' font-style="italic"' : "";
+          return `<text font-family="${family}" font-size="${block.fontSize}" font-weight="${fontWeight}"${fontStyleAttr} fill="${svgColor(block.color)}">${lines
+            .map(
+              (line, lineIdx) =>
+                `<tspan x="${(baseX + (lineXOffsets[lineIdx] ?? 0)).toFixed(2)}" y="${(y + lineIdx * lineHeight).toFixed(2)}">${escapeSvgText(line)}</tspan>`
+            )
+            .join("")}</text>`;
+        })
+        .join("\n  ");
+
+      return [
+        `<rect x="${geometry.bleedBox.x}" y="${topOffset + singleHeight - geometry.bleedBox.y - geometry.bleedBox.height}" width="${geometry.bleedBox.width}" height="${geometry.bleedBox.height}" fill="${svgColor(spec.palette.paper)}"/>`,
+        assetImages,
+        qrVectors,
+        accentRect,
+        text
+      ]
+        .filter(Boolean)
+        .join("\n  ");
+    })
+    .join("\n  ");
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${totalHeight}" viewBox="0 0 ${width} ${totalHeight}">
+  ${pageGroups}
 </svg>
 `;
 }
@@ -141,68 +338,88 @@ export async function exportLayoutPdf(spec: LayoutSpec, options: PdfExportOption
   pdfDoc.setProducer("Trim Proof deterministic prepress engine");
   pdfDoc.setCreator("Trim Proof");
 
-  const page = pdfDoc.addPage([geometry.mediaBox.width, geometry.mediaBox.height]);
-  page.setMediaBox(0, 0, geometry.mediaBox.width, geometry.mediaBox.height);
-  page.setCropBox(0, 0, geometry.mediaBox.width, geometry.mediaBox.height);
-  page.setBleedBox(geometry.bleedBox.x, geometry.bleedBox.y, geometry.bleedBox.width, geometry.bleedBox.height);
-  page.setTrimBox(geometry.trim.x, geometry.trim.y, geometry.trim.width, geometry.trim.height);
+  const fontCache = await embedSpecFonts(pdfDoc, spec);
+  const pages = getLayoutPages(spec);
+  const svgPagesLayout: Array<{ page: NormalizedLayoutPage; textLayout: LaidOutText[] }> = [];
 
-  page.drawRectangle({
-    x: geometry.bleedBox.x,
-    y: geometry.bleedBox.y,
-    width: geometry.bleedBox.width,
-    height: geometry.bleedBox.height,
-    color: toPdfCmyk(spec.palette.paper)
-  });
+  for (const specPage of pages) {
+    const page = pdfDoc.addPage([geometry.mediaBox.width, geometry.mediaBox.height]);
+    page.setMediaBox(0, 0, geometry.mediaBox.width, geometry.mediaBox.height);
+    page.setCropBox(0, 0, geometry.mediaBox.width, geometry.mediaBox.height);
+    page.setBleedBox(geometry.bleedBox.x, geometry.bleedBox.y, geometry.bleedBox.width, geometry.bleedBox.height);
+    page.setTrimBox(geometry.trim.x, geometry.trim.y, geometry.trim.width, geometry.trim.height);
 
-  for (const asset of options.assets ?? []) {
-    const image = await embedAssetImage(pdfDoc, asset);
-    page.drawImage(image, {
-      x: geometry.trim.x + inchesToPoints(asset.slot.x),
-      y: geometry.trim.y + inchesToPoints(asset.slot.y),
-      width: inchesToPoints(asset.slot.width),
-      height: inchesToPoints(asset.slot.height)
+    page.drawRectangle({
+      x: geometry.bleedBox.x,
+      y: geometry.bleedBox.y,
+      width: geometry.bleedBox.width,
+      height: geometry.bleedBox.height,
+      color: toPdfCmyk(spec.palette.paper)
     });
-  }
 
-  page.drawRectangle({
-    x: geometry.trim.x + geometry.trim.width - inchesToPoints(0.3),
-    y: geometry.trim.y + inchesToPoints(0.16),
-    width: inchesToPoints(0.1),
-    height: geometry.trim.height - inchesToPoints(0.32),
-    color: toPdfCmyk(spec.palette.accent)
-  });
-
-  const fontCache = await embedLayoutFonts(pdfDoc, spec);
-  const textLayout = layoutText(spec, fontCache);
-  for (const { block, lines, lineHeight } of textLayout) {
-    const font = fontCache.get(block.weight);
-    if (!font) {
-      throw new Error(`Missing embedded font for ${block.weight}`);
-    }
-    lines.forEach((line, index) => {
-      page.drawText(line, {
-        x: geometry.trim.x + inchesToPoints(block.x),
-        y: geometry.trim.y + inchesToPoints(block.y) - index * lineHeight,
-        size: block.fontSize,
-        font,
-        color: toPdfCmyk(block.color),
-        lineHeight
+    const pageAssets = (options.assets ?? []).filter((asset) => (asset.pageIndex ?? 0) === specPage.index);
+    for (const asset of pageAssets) {
+      const image = await embedAssetImage(pdfDoc, asset);
+      page.drawImage(image, {
+        x: geometry.trim.x + inchesToPoints(asset.slot.x),
+        y: geometry.trim.y + inchesToPoints(asset.slot.y),
+        width: inchesToPoints(asset.slot.width),
+        height: inchesToPoints(asset.slot.height)
       });
-    });
-  }
+    }
 
-  if (spec.cropMarks) {
-    drawCropMarks(page, spec);
+    for (const qrSlot of specPage.assetSlots.filter((s) => s.kind === "qr")) {
+      drawVectorQrOnPdfPage(page, geometry, qrSlot);
+    }
+
+    if (specPage.uspsMailingOverlay) {
+      drawUspsMailingOverlayOnPdfPage(page, geometry);
+    }
+
+    if (spec.accentBar) {
+      page.drawRectangle({
+        x: geometry.trim.x + geometry.trim.width - inchesToPoints(0.3),
+        y: geometry.trim.y + inchesToPoints(0.16),
+        width: inchesToPoints(0.1),
+        height: geometry.trim.height - inchesToPoints(0.32),
+        color: toPdfCmyk(spec.palette.accent)
+      });
+    }
+
+    const textLayout = layoutPageText(spec.productType, specPage.textBlocks, specPage.assetSlots, fontCache);
+    svgPagesLayout.push({ page: specPage, textLayout });
+
+    for (const { block, lines, lineXOffsets, lineHeight } of textLayout) {
+      const font = lookupEmbeddedFont(fontCache, block);
+      if (!font) {
+        throw new Error(`Missing embedded font for ${block.weight}`);
+      }
+      const baseX = geometry.trim.x + inchesToPoints(block.x);
+      lines.forEach((line, index) => {
+        page.drawText(line, {
+          x: baseX + (lineXOffsets[index] ?? 0),
+          y: geometry.trim.y + inchesToPoints(block.y) - index * lineHeight,
+          size: block.fontSize,
+          font,
+          color: toPdfCmyk(block.color),
+          lineHeight
+        });
+      });
+    }
+
+    if (spec.cropMarks) {
+      drawExteriorCropMarks(page, geometry);
+    }
   }
 
   const pdfBytes = await pdfDoc.save({ useObjectStreams: false });
   await fs.writeFile(sourcePdfPath, pdfBytes);
-  await fs.writeFile(svgMasterPath, createSvgMaster(spec, textLayout, options.assets));
+  await fs.writeFile(svgMasterPath, createSvgMaster(spec, svgPagesLayout, options.assets));
 
   return {
     sourcePdfPath,
     svgMasterPath,
-    geometry
+    geometry,
+    pageCount: pages.length
   };
 }

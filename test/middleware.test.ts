@@ -2,12 +2,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { NextRequest } from "next/server";
 import { middleware } from "@/middleware";
 
-describe("app middleware redirects", () => {
+describe("app middleware progressive onboarding & protected checkout redirects", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
 
-  it("builds the signup redirect from the configured origin when the Host header is forged", () => {
+  it("builds the signup redirect from the configured origin when advanced mode is requested unauthenticated", () => {
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "https://trimproof.com");
 
     const response = middleware(new NextRequest("https://attacker.example/app?mode=advanced"));
@@ -20,16 +20,24 @@ describe("app middleware redirects", () => {
     expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
-  it("fails closed in production when no configured origin is usable", () => {
+  it("fails closed in production when no configured origin is usable for protected redirects", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("NEXT_PUBLIC_APP_URL", "");
     vi.stubEnv("APP_URL", "");
     vi.spyOn(console, "error").mockImplementation(() => undefined);
 
-    const response = middleware(new NextRequest("https://attacker.example/app"));
+    const response = middleware(new NextRequest("https://attacker.example/app?mode=advanced"));
 
     expect(response.status).toBe(503);
     expect(response.headers.get("location")).toBeNull();
+  });
+
+  it("allows progressive guest entry into /app with X-Robots-Tag: noindex, nofollow", () => {
+    const response = middleware(new NextRequest("https://trimproof.com/app?product=poster"));
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("passes through to the app when an account session cookie exists", () => {

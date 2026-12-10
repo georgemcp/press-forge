@@ -67,7 +67,7 @@ export function wrapDraftTextLines(
   return lines.length > 0 ? lines : [""];
 }
 
-export function getCropMarkSegments(spec: LayoutSpec) {
+export function getCropMarkSegments(spec: Pick<LayoutSpec, "productType">) {
   const geometry = getPageGeometry(spec.productType);
   const height = geometry.mediaBox.height;
   const mark = inchesToPoints(0.08);
@@ -75,7 +75,8 @@ export function getCropMarkSegments(spec: LayoutSpec) {
   const right = geometry.trim.x + geometry.trim.width;
   const bottom = geometry.trim.y;
   const top = geometry.trim.y + geometry.trim.height;
-  const bleedGap = geometry.bleed * 0.45;
+  // Strictly exterior crop marks starting at the outer BleedBox boundary (0.125 in outside TrimBox)
+  const bleedGap = geometry.bleed;
 
   const pdfSegments: Array<[number, number, number, number]> = [
     [left - bleedGap - mark, bottom, left - bleedGap, bottom],

@@ -5,7 +5,19 @@ import { sendServerAnalyticsEvent } from "@/lib/analytics/server-events";
 import { getAppUrl } from "@/lib/billing/stripe";
 import { createServiceSupabaseClient } from "@/lib/db/supabase";
 import { getAdminSignupRecipients, sendTransactionalEmail } from "@/lib/email/transactional";
-import { checkRateLimit, getRequestIp, isSameOriginMutation, rateLimitResponse } from "@/lib/security/request";
+import { PRODUCT_TYPES } from "@/lib/print/constants";
+import {
+  hasTriggeredHoneypot,
+  isGibberishBotSignupProfile,
+  verifyTurnstileIfConfigured
+} from "@/lib/security/bot-defense";
+import {
+  checkDistributedRateLimit,
+  checkRateLimit,
+  getRequestIp,
+  isSameOriginMutation,
+  rateLimitResponse
+} from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
 export const runtime = "nodejs";
@@ -19,6 +31,25 @@ const analyticsSchema = z
   })
   .optional();
 
+const inspectionSummarySchema = z
+  .object({
+    fileName: z.string().trim().max(180).optional(),
+    trimSizeLabel: z.string().trim().max(80).optional(),
+    issueCount: z.number().int().min(0).max(20).optional(),
+    failedCount: z.number().int().min(0).max(20).optional(),
+    checks: z
+      .array(
+        z.object({
+          label: z.string().trim().max(100),
+          status: z.enum(["passed", "needs_attention", "failed"]),
+          summary: z.string().trim().max(320)
+        })
+      )
+      .max(8)
+      .optional()
+  })
+  .optional();
+
 const sampleLeadSchema = z.object({
   fullName: z.string().trim().min(2).max(120),
   email: z.string().trim().email().max(180),
@@ -26,7 +57,8 @@ const sampleLeadSchema = z.object({
   phone: z.string().trim().max(40).optional(),
   source: z.string().trim().min(1).max(80).default("pdf_inspector"),
   sampleKind: z.enum(["sample_no_bleed", "sample_pdfx_ready", "user_pdf"]).default("sample_no_bleed"),
-  matchedProduct: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"]).optional(),
+  matchedProduct: z.enum(PRODUCT_TYPES).optional(),
+  inspectionSummary: inspectionSummarySchema,
   analytics: analyticsSchema
 });
 
@@ -57,35 +89,101 @@ function buildSampleFollowUpEmail(input: {
   email: string;
   fullName: string;
   matchedProduct?: string;
+  inspectionSummary?: z.infer<typeof inspectionSummarySchema>;
 }) {
   const appOrigin = getAppUrl() ?? "https://trimproof.com";
   const nextPath = input.matchedProduct ? `/app?product=${encodeURIComponent(input.matchedProduct)}` : "/app";
+  const fixPath = input.matchedProduct
+    ? `/app?tab=fix_pdf&product=${encodeURIComponent(input.matchedProduct)}`
+    : "/app?tab=fix_pdf";
+  const studioUrl = `${appOrigin}${nextPath}`;
+  const fixUrl = `${appOrigin}${fixPath}`;
   const signupUrl = `${appOrigin}/signup?intent=demo&next=${encodeURIComponent(nextPath)}`;
   const safeName = escapeHtml(input.fullName);
   const safeEmail = escapeHtml(input.email);
   const safeSignupUrl = escapeHtml(signupUrl);
+  const safeStudioUrl = escapeHtml(studioUrl);
+  const safeFixUrl = escapeHtml(fixUrl);
+
+  const summary = input.inspectionSummary;
+  const checkRows =
+    summary?.checks && summary.checks.length > 0
+      ? summary.checks
+      : [
+          {
+            label: "1. TrimBox & Page Geometry",
+            status: "needs_attention" as const,
+            summary: "Set explicit /TrimBox matching finished cut size (e.g. 3.5 x 2.0 in card, 6 x 4 in postcard, 8.5 x 11 in flyer)."
+          },
+          {
+            label: "2. BleedBox & +0.125 in Bleed Margin",
+            status: "needs_attention" as const,
+            summary: "Extend background artwork 0.125 in (9 pt / 3 mm) past TrimBox on all four edges to prevent white cut slivers."
+          },
+          {
+            label: "3. Exterior Crop Marks & Safe Margin",
+            status: "needs_attention" as const,
+            summary: "Place crop marks strictly outside BleedBox (>= 0.125 in offset) and keep live copy inside safe margins."
+          },
+          {
+            label: "4. Embedded Static Fonts & 100% K Small Copy",
+            status: "needs_attention" as const,
+            summary: "Embed 100% of vector fonts and set body text under 12 pt to single-plate 100% K black."
+          },
+          {
+            label: "5. 300+ Placed DPI & CMYK PDF/X-1a:2001 OutputIntent",
+            status: "needs_attention" as const,
+            summary: "Convert RGB vectors/images to profiled CMYK (SWOP v2, GRACoL2013, or FOGRA39) at >= 300 effective placed DPI."
+          }
+        ];
+
+  const statusTag = (st: "passed" | "needs_attention" | "failed") =>
+    st === "passed" ? "PASS" : st === "failed" ? "ACTION REQUIRED" : "CHECK";
+
+  const fileHeading = summary?.fileName
+    ? `Inspected file: ${summary.fileName}${summary.trimSizeLabel ? ` (${summary.trimSizeLabel})` : ""}${typeof summary.issueCount === "number" ? ` — ${summary.issueCount} issue${summary.issueCount === 1 ? "" : "s"} flagged` : ""}`
+    : "5-Point Commercial Prepress Checklist";
 
   const text = [
     `Hi ${input.fullName},`,
     "",
-    "Thanks for running a sample preflight check on Trim Proof.",
+    "Here is your Trim Proof prepress preflight checklist:",
+    fileHeading,
     "",
-    "Trim Proof generates print-ready PDF/X-1a proofs from plain-English briefs with explicit 0.125 in BleedBox and TrimBox metadata, embedded vector fonts, CMYK ICC color profiles (SWOP v2, GRACoL2013, FOGRA39), and automated 300 DPI preflight verification.",
+    ...checkRows.map((c) => `- [${statusTag(c.status)}] ${c.label}: ${c.summary}`),
     "",
-    `Create a free demo account to generate watermarked proofs across all 6 commercial print formats, or unlock clean PDF/X-1a downloads starting at $12: ${signupUrl}`,
+    `Already have a finished Canva, Figma, Illustrator, or Word PDF? Fix bleed, crop marks & CMYK PDF/X-1a in 1 click: ${fixUrl}`,
+    `Or open the interactive 2-sided print studio (with SVG/PNG logo upload, vector 100% K QR codes & 3 free watermarked AI previews): ${studioUrl}`,
+    `Create or verify your free account: ${signupUrl}`,
     "",
     "Trim Proof"
   ].join("\n");
 
+  const htmlChecklist = checkRows
+    .map((c) => {
+      const badgeColor = c.status === "passed" ? "#0c6352" : c.status === "failed" ? "#b91c1c" : "#92400e";
+      const badgeBg = c.status === "passed" ? "#e6f5f1" : c.status === "failed" ? "#fef2f2" : "#fffbeb";
+      return `<li style="margin:0 0 10px;padding:10px 12px;border:1px solid #e5e7eb;border-radius:6px">
+        <span style="display:inline-block;padding:2px 8px;border-radius:4px;font-size:11px;font-weight:700;background:${badgeBg};color:${badgeColor}">${statusTag(c.status)}</span>
+        <strong style="margin-left:6px;color:#111827">${escapeHtml(c.label)}</strong>
+        <div style="margin-top:4px;font-size:13px;color:#374151">${escapeHtml(c.summary)}</div>
+      </li>`;
+    })
+    .join("");
+
   return {
     to: input.email,
-    subject: "Your Trim Proof sample preflight checklist & studio link",
+    subject: summary?.fileName
+      ? `Prepress checklist for ${summary.fileName.slice(0, 60)} — Trim Proof`
+      : "Your Trim Proof sample preflight checklist & studio link",
     text,
     html: `
-      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937">
-        <h1 style="font-size:22px;margin:0 0 12px">Hi ${safeName}, thanks for trying a Trim Proof sample.</h1>
-        <p>Trim Proof turns plain-English print briefs into checked PDF/X-1a proofs with explicit 0.125 in BleedBox and TrimBox metadata, embedded vector typography, CMYK ICC profiles, and 300 DPI preflight verification.</p>
-        <p><a href="${safeSignupUrl}">Create your free Trim Proof account</a> to build watermarked sample proofs across flyers, posters, tri-fold brochures, business cards, postcards, and letterhead—or unlock clean production PDF/X-1a downloads starting at $12.</p>
+      <div style="font-family:Arial,sans-serif;line-height:1.6;color:#1f2937;max-width:620px">
+        <h1 style="font-size:21px;margin:0 0 8px">Hi ${safeName}, here is your Trim Proof prepress checklist.</h1>
+        <p style="margin:0 0 14px;font-size:14px;color:#4b5563"><strong>${escapeHtml(fileHeading)}</strong></p>
+        <ul style="list-style:none;padding:0;margin:0 0 18px">${htmlChecklist}</ul>
+        <p style="margin:0 0 10px"><a href="${safeFixUrl}" style="font-weight:700;color:#0c6352">1-Click Fix My Existing PDF (Add 0.125 in Bleed + Crop Marks + CMYK PDF/X-1a)</a></p>
+        <p style="margin:0 0 14px"><a href="${safeStudioUrl}" style="font-weight:700;color:#111827">Open Interactive Print Studio</a> or <a href="${safeSignupUrl}">create your free Trim Proof account</a> (includes 3 free watermarked 4K AI previews · $12 single clean PDF/X export · $49/mo Pro).</p>
         <p style="font-size:13px;color:#6b7280">Contact email: ${safeEmail}</p>
         <p>Trim Proof</p>
       </div>
@@ -271,9 +369,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Cross-site sample requests are not allowed." }, { status: 403 });
   }
 
-  const ipLimit = checkRateLimit({
+  const requestIp = getRequestIp(request);
+  const ipLimit = await checkDistributedRateLimit({
     namespace: "sample-lead-ip",
-    key: getRequestIp(request),
+    key: requestIp,
     limit: 15,
     windowMs: 60 * 60 * 1000
   });
@@ -282,8 +381,32 @@ export async function POST(request: Request) {
   }
 
   const payload = await request.json().catch(() => undefined);
+  if (hasTriggeredHoneypot(payload)) {
+    return NextResponse.json(
+      { error: "Enter your full name and a valid work email to unlock the sample preflight report." },
+      { status: 400 }
+    );
+  }
+  const rawTurnstile =
+    payload && typeof payload === "object"
+      ? String((payload as Record<string, unknown>).turnstileToken ?? "")
+      : "";
+  const turnstile = await verifyTurnstileIfConfigured(rawTurnstile || undefined, requestIp);
+  if (!turnstile.ok) {
+    return NextResponse.json(
+      { error: "Complete the security check before unlocking the preflight report." },
+      { status: 400 }
+    );
+  }
   const parsed = sampleLeadSchema.safeParse(payload);
-  if (!parsed.success) {
+  if (
+    !parsed.success ||
+    isGibberishBotSignupProfile({
+      email: parsed.data.email,
+      fullName: parsed.data.fullName,
+      companyName: parsed.data.companyName
+    })
+  ) {
     return NextResponse.json(
       { error: "Enter your full name and a valid work email to unlock the sample preflight report." },
       { status: 400 }
@@ -340,6 +463,7 @@ export async function POST(request: Request) {
         source: parsed.data.source,
         sampleKind: parsed.data.sampleKind,
         matchedProduct: parsed.data.matchedProduct,
+        inspectionSummary: parsed.data.inspectionSummary,
         sendCustomerConfirmation: isNewSignup,
         attribution: parsed.data.analytics
       })
@@ -357,6 +481,7 @@ async function notifySampleLead(input: {
   source: string;
   sampleKind: string;
   matchedProduct?: string;
+  inspectionSummary?: z.infer<typeof inspectionSummarySchema>;
   sendCustomerConfirmation: boolean;
   attribution: z.infer<typeof analyticsSchema>;
 }) {
@@ -366,7 +491,8 @@ async function notifySampleLead(input: {
           buildSampleFollowUpEmail({
             email: input.email,
             fullName: input.fullName,
-            matchedProduct: input.matchedProduct
+            matchedProduct: input.matchedProduct,
+            inspectionSummary: input.inspectionSummary
           })
         )
       : ({ status: "skipped", configured: true } as const);

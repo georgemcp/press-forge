@@ -1,7 +1,19 @@
 import { z } from "zod";
 
 export const monthlyPrintJobs = ["1-3", "4-10", "11-25", "26-plus"] as const;
-export const primaryUseCases = ["business_cards", "flyers", "posters", "brochures", "postcards", "letterhead", "mixed_print"] as const;
+export const primaryUseCases = [
+  "business_cards",
+  "flyers",
+  "posters",
+  "brochures",
+  "postcards",
+  "letterhead",
+  "rack_cards",
+  "door_hangers",
+  "eddm_flats",
+  "pdf_preflight",
+  "mixed_print"
+] as const;
 export const planInterests = ["demo", "single_export", "pro"] as const;
 
 export const accountProfileSchema = z.object({

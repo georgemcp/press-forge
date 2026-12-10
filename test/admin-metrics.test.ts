@@ -67,6 +67,7 @@ function user(overrides: Partial<UserRow>): UserRow {
     monthly_print_jobs: overrides.monthly_print_jobs ?? null,
     primary_use_case: overrides.primary_use_case ?? null,
     plan_interest: overrides.plan_interest ?? null,
+    free_ai_previews_used: overrides.free_ai_previews_used ?? 0,
     marketing_consent: overrides.marketing_consent ?? true,
     onboarding_completed_at: overrides.onboarding_completed_at ?? null,
     created_at: overrides.created_at ?? "2026-06-01T12:00:00Z",

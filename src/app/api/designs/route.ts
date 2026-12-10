@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { createServiceSupabaseClient } from "@/lib/db/supabase";
+import { PRODUCT_TYPES } from "@/lib/print/constants";
 import { describeServerError } from "@/lib/security/server-error";
 import type { Json } from "@/types/supabase";
 import { layoutSpecSchema, type LayoutSpec } from "@/lib/print/layout-spec";
@@ -13,11 +14,13 @@ const uploadReferenceSchema = z.string().max(200).regex(/^\/api\/upload\?file_id
 const saveDesignSchema = z.object({
   id: z.string().uuid().optional(),
   name: z.string().trim().min(1).max(200).optional(),
+  clientName: z.string().trim().max(140).optional(),
+  jobName: z.string().trim().max(140).optional(),
   brief: z.string().max(6000).optional(),
   enhancedBrief: briefEnhancementSchema.nullable().optional(),
   layoutSpec: layoutSpecSchema,
   designRationale: z.string().max(4000).optional(),
-  productType: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"]).optional(),
+  productType: z.enum(PRODUCT_TYPES).optional(),
   referenceImageUrls: z.array(uploadReferenceSchema).max(8).optional(),
   iterationCount: z.number().int().min(1).max(100).optional()
 });
@@ -26,6 +29,8 @@ export interface SavedDesign {
   id: string;
   userId: string;
   name: string;
+  clientName: string;
+  jobName: string;
   brief: string;
   enhancedBrief: BriefEnhancementResult | null;
   layoutSpec: LayoutSpec;
@@ -36,8 +41,6 @@ export interface SavedDesign {
   createdAt: string;
   updatedAt: string;
 }
-
-// ── GET /api/designs — list saved designs ──────────────────────────────────────
 
 export async function GET(request: Request) {
   const account = await getAccountSessionFromCookies();
@@ -53,7 +56,6 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const designId = searchParams.get("id");
 
-  // Load a single design by ID
   if (designId) {
     const { data, error } = await supabase
       .from("saved_designs")
@@ -76,6 +78,8 @@ export async function GET(request: Request) {
         id: row.id as string,
         userId: row.user_id as string,
         name: (row.name as string) || "Untitled Design",
+        clientName: (row.client_name as string) || "",
+        jobName: (row.job_name as string) || "",
         brief: (row.brief as string) || "",
         enhancedBrief: (row.enhanced_brief as BriefEnhancementResult | null) || null,
         layoutSpec: parsedSpec.data,
@@ -84,12 +88,11 @@ export async function GET(request: Request) {
         referenceImageUrls: (row.reference_image_urls as string[]) || [],
         iterationCount: (row.iteration_count as number) || 1,
         createdAt: row.created_at as string,
-        updatedAt: row.updated_at as string,
-      },
+        updatedAt: row.updated_at as string
+      }
     });
   }
 
-  // List all designs
   const limit = Math.min(Number(searchParams.get("limit")) || 20, 50);
 
   const { data, error } = await supabase
@@ -108,6 +111,8 @@ export async function GET(request: Request) {
     id: row.id as string,
     userId: row.user_id as string,
     name: (row.name as string) || "Untitled Design",
+    clientName: (row.client_name as string) || "",
+    jobName: (row.job_name as string) || "",
     brief: (row.brief as string) || "",
     enhancedBrief: (row.enhanced_brief as BriefEnhancementResult | null) || null,
     layoutSpec: row.layout_spec as LayoutSpec,
@@ -116,13 +121,11 @@ export async function GET(request: Request) {
     referenceImageUrls: (row.reference_image_urls as string[]) || [],
     iterationCount: (row.iteration_count as number) || 1,
     createdAt: row.created_at as string,
-    updatedAt: row.updated_at as string,
+    updatedAt: row.updated_at as string
   }));
 
   return NextResponse.json({ designs });
 }
-
-// ── DELETE /api/designs?id=… ──────────────────────────────────────────────────
 
 export async function DELETE(request: Request) {
   const account = await getAccountSessionFromCookies();
@@ -155,8 +158,6 @@ export async function DELETE(request: Request) {
   return NextResponse.json({ success: true });
 }
 
-// ── POST /api/designs — save a design ─────────────────────────────────────────
-
 export async function POST(request: Request) {
   const account = await getAccountSessionFromCookies();
   if (!account) {
@@ -177,17 +178,18 @@ export async function POST(request: Request) {
   const designData = {
     user_id: account.userId,
     name: payload.name || "Untitled Design",
+    client_name: payload.clientName ?? "",
+    job_name: payload.jobName ?? "",
     brief: payload.brief || "",
-    enhanced_brief: payload.enhancedBrief as Json || null,
+    enhanced_brief: (payload.enhancedBrief as Json) || null,
     layout_spec: payload.layoutSpec as unknown as Json,
     design_rationale: payload.designRationale || null,
-    product_type: payload.productType || "business_card",
+    product_type: payload.productType || payload.layoutSpec.productType || "business_card",
     reference_image_urls: payload.referenceImageUrls || [],
-    iteration_count: payload.iterationCount || 1,
+    iteration_count: payload.iterationCount || 1
   };
 
   if (payload.id) {
-    // Update existing design
     const { data, error } = await supabase
       .from("saved_designs")
       .update(designData)
@@ -204,7 +206,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: true, id: data.id });
   }
 
-  // Insert new design
   const { data, error } = await supabase
     .from("saved_designs")
     .insert(designData)
