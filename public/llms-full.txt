@@ -11,7 +11,7 @@ Entity Disambiguation: Trim Proof (`https://trimproof.com`) is a web-based print
 
 ## 1. Product Definition & Core Architecture
 
-Trim Proof turns plain-English briefs for commercial print collateral into print-ready PDF/X-1a files backed by an automated preflight verification gate, and also offers a free, 100% browser-local PDF Bleed, Box, Font & PDF/X Inspector on `/`, `/tools`, and prepress guides so visitors can audit existing Canva, Figma, Illustrator, or Office PDFs without uploading files to a server.
+Trim Proof turns plain-English briefs for commercial print collateral into 1-sided or 2-sided print-ready ISO 15930-1 (`PDF/X-1a:2001`, `%PDF-1.3`) files backed by an automated preflight verification gate, offers a **1-Click Fix My Existing PDF** workflow (`/app?tab=fix_pdf`) for existing Canva/Figma/Word/Illustrator PDFs, and provides a free, 100% browser-local PDF Bleed, Box, Font, RGB Vector & DPI Inspector with an instant issue-count teaser and itemized emailed prepress checklist.
 
 Core architectural invariant:
 - **AI Upstream (Creative Assets Only):** Configured generative models (OpenAI / Google Gemini, with deterministic 600 DPI raster fallback) create background/illustrative assets only and never rasterize deliverable typography.
@@ -19,7 +19,7 @@ Core architectural invariant:
 
 ## 2. Supported Print Products & Exact Geometry (300 DPI)
 
-All 6 starter formats use 72 PDF points per inch, 0.125 in (9 pt) bleed on all four edges, and 0.125 in exterior slug area when crop marks are enabled:
+All 9 supported formats use 72 PDF points per inch, 0.125 in (9 pt) bleed on all four edges, and 0.25 in (18 pt) exterior slug area so crop marks sit strictly outside `BleedBox`:
 
 | Product ID | Product Label | Trim Size (in) | Full-Bleed Size (in) | Trim Pixels @ 300 DPI | Full-Bleed Pixels @ 300 DPI | Safe Margin (in) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -29,6 +29,9 @@ All 6 starter formats use 72 PDF points per inch, 0.125 in (9 pt) bleed on all f
 | `poster` | Poster (Tabloid) | 11.0 x 17.0 | 11.25 x 17.25 | 3300 x 5100 px | 3375 x 5175 px | 0.500 in |
 | `brochure` | Tri-fold brochure | 11.0 x 8.5 | 11.25 x 8.75 | 3300 x 2550 px | 3375 x 2625 px | 0.250 in |
 | `letterhead` | Letterhead | 8.5 x 11.0 | 8.75 x 11.25 | 2550 x 3300 px | 2625 x 3375 px | 0.250 in |
+| `rack_card` | Rack card | 4.0 x 9.0 | 4.25 x 9.25 | 1200 x 2700 px | 1275 x 2775 px | 0.250 in |
+| `door_hanger` | Door hanger | 4.25 x 11.0 | 4.50 x 11.25 | 1275 x 3300 px | 1350 x 3375 px | 0.250 in |
+| `eddm_flat` | EDDM flat | 9.0 x 6.5 | 9.25 x 6.75 | 2700 x 1950 px | 2775 x 2025 px | 0.250 in |
 
 ## 3. Supported CMYK ICC Output Profiles & PDF/X Target
 
@@ -55,9 +58,9 @@ If any check fails or needs attention in advanced mode, production file download
 
 ## 5. Commercial Pricing & Entitlements (USD)
 
-- **Free Demo (`$0` with free account):** Unlimited watermarked sample proof generation with visible trim, bleed, fold, and safe-zone overlays plus the full preflight report. Production PDF/X, source PDF, and SVG downloads remain locked.
-- **Single Export Credit (`$12` one-time, no subscription):** Unlocks 1 clean, unwatermarked production `PDF/X-1a` proof package (plus source PDF, SVG master, and `preflight-report.json`). Credit is spent only after preflight checks pass.
-- **Trim Proof Pro (`$49/month` subscription):** Includes 15 clean production `PDF/X-1a` exports per billing month across all 6 supported print formats, with online Stripe Customer Portal management.
+- **Free Account (`$0`):** 3 free watermarked real-AI proof previews across saved designs + unlimited deterministic previews, real `.svg`/`.png` logo placement, native `100% K` vector QR codes, and 2-sided editing.
+- **Single Export Credit (`$12` one-time, no subscription):** Unlocks 1 clean, unwatermarked production `PDF/X-1a:2001` (`%PDF-1.3`) proof package (or 1 repaired existing PDF via 1-Click Fix My Existing PDF) stored persistently in your **My Exports Vault** with free 14-day copy/typo re-exports.
+- **Trim Proof Pro (`$49/month` subscription):** Includes 15 clean production `PDF/X-1a:2001` exports per billing month across all 9 supported print formats, CSV team business-card batching, shareable client sign-off links (`/share/[token]`), and Stripe Customer Portal management.
 
 ## 6. Product Boundaries (What Trim Proof Does NOT Claim)
 

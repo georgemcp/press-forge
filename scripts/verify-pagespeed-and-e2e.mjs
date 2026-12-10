@@ -178,9 +178,10 @@ async function getFreePort() {
 async function prepareStandaloneAssets() {
   const standaloneDir = path.join(root, ".next/standalone");
   await fs.access(path.join(standaloneDir, "server.js"));
-  await fs.cp(path.join(root, "public"), path.join(standaloneDir, "public"), { recursive: true });
+  await fs.cp(path.join(root, "public"), path.join(standaloneDir, "public"), { recursive: true, force: true });
+  await fs.cp(path.join(root, "assets"), path.join(standaloneDir, "assets"), { recursive: true, force: true });
   await fs.mkdir(path.join(standaloneDir, ".next"), { recursive: true });
-  await fs.cp(path.join(root, ".next/static"), path.join(standaloneDir, ".next/static"), { recursive: true });
+  await fs.cp(path.join(root, ".next/static"), path.join(standaloneDir, ".next/static"), { recursive: true, force: true });
   return standaloneDir;
 }
 
@@ -276,6 +277,8 @@ createRoot(document.getElementById("root")).render(
         return reply({ url: `${origin}/?mode=advanced&checkout=success&session_id=cs_roundtrip` });
       }
       if (url.pathname === "/api/upload") return reply({ files: [] });
+      if (url.pathname === "/api/exports/vault") return reply({ exports: [], freeAiPreviewsRemaining: 3 });
+      if (url.pathname === "/api/designs/share") return reply({ shares: [] });
       if (url.pathname === "/api/designs") {
         if (route.request().method() === "POST") {
           return reply({ success: true, id: "saved_poster_ai" });
@@ -360,7 +363,7 @@ createRoot(document.getElementById("root")).render(
     await page.getByRole("button", { name: "Specs" }).click();
     await page.getByRole("button", { name: "Poster", exact: true }).click();
     await page.getByRole("button", { name: /Crop marks/i }).click();
-    await page.getByRole("button", { name: "Generate press proof", exact: true }).click();
+    await page.getByRole("button", { name: "Approve & Export Clean PDF/X", exact: true }).click();
     await page.getByRole("link", { name: "Download PDF/X proof", exact: true }).waitFor();
 
     // Verify all 4 paid deliverables are rendered in PressForgeWorkspace
@@ -382,7 +385,7 @@ createRoot(document.getElementById("root")).render(
     // Switch back to Business card, then load saved Poster design and verify custom AI spec is NOT wiped out
     await page.getByRole("button", { name: "Business card", exact: true }).click();
     await page.getByText("Blue Note Poster").click();
-    await page.getByRole("button", { name: "Generate press proof", exact: true }).click();
+    await page.getByRole("button", { name: "Approve & Export Clean PDF/X", exact: true }).click();
     await page.getByRole("link", { name: "Download PDF/X proof", exact: true }).waitFor();
     assert.equal(proofPayloads.length, 2);
     assert.equal(proofPayloads[1].spec.productType, "poster");
@@ -393,7 +396,7 @@ createRoot(document.getElementById("root")).render(
     // Verify full Stripe Checkout round-trip preserves the active custom Poster design across full page navigation
     await page.getByRole("button", { name: "Buy credit · $12", exact: true }).click();
     await page.waitForURL(`${origin}/?mode=advanced&checkout=success&session_id=cs_roundtrip`);
-    await page.getByRole("button", { name: "Generate press proof", exact: true }).click();
+    await page.getByRole("button", { name: "Approve & Export Clean PDF/X", exact: true }).click();
     await page.getByRole("link", { name: "Download PDF/X proof", exact: true }).waitFor();
     assert.equal(proofPayloads.length, 3);
     assert.equal(proofPayloads[2].checkoutSessionId, "cs_roundtrip");
@@ -431,15 +434,18 @@ async function runLighthouseSweep(baseUrl, executablePath, authCookie) {
       path: "/app",
       preset: "mobile",
       indexable: false,
-      extraHeaders: { Cookie: "trimproof_account=stale" },
-      label: "/app (unauth fallback gate)"
+      label: "/app (progressive guest studio)"
     },
     {
       path: "/app",
       preset: "desktop",
       indexable: false,
-      extraHeaders: { Cookie: "trimproof_account=stale" },
-      label: "/app (unauth fallback gate)"
+      label: "/app (progressive guest studio)"
+    },
+    {
+      path: "/forgot-password",
+      preset: "mobile",
+      indexable: false
     },
     {
       path: "/app?mode=advanced&product=poster",
@@ -585,7 +591,7 @@ async function main() {
     await waitForHealth(baseUrl);
 
     // 1. Static & crawl endpoints verification
-    const [favicon, iconSvg, appleIcon, robotsTxt, sitemapXml, feedXml, llmsTxt, llmsFullTxt, appBareRes, appStaleCookieRes] = await Promise.all([
+    const [favicon, iconSvg, appleIcon, robotsTxt, sitemapXml, feedXml, llmsTxt, llmsFullTxt, appBareRes, appAdvRedirectRes] = await Promise.all([
       fetch(`${baseUrl}/favicon.ico`),
       fetch(`${baseUrl}/icon.svg`),
       fetch(`${baseUrl}/apple-touch-icon.png`),
@@ -595,7 +601,7 @@ async function main() {
       fetch(`${baseUrl}/llms.txt`),
       fetch(`${baseUrl}/llms-full.txt`),
       fetch(`${baseUrl}/app`, { redirect: "manual" }),
-      fetch(`${baseUrl}/app`, { headers: { Cookie: "trimproof_account=stale" } })
+      fetch(`${baseUrl}/app?mode=advanced`, { redirect: "manual" })
     ]);
     assert.equal(favicon.status, 200, "favicon.ico must return 200");
     assert.equal(iconSvg.status, 200, "icon.svg must return 200");
@@ -612,12 +618,13 @@ async function main() {
       "robots.txt must list Sitemap: https://trimproof.com/feed.xml"
     );
 
-    assert.equal(appBareRes.status, 307, "Bare unauthenticated /app must redirect to /signup?next=%2Fapp");
-    assert.ok(appBareRes.headers.get("location")?.includes("/signup?next=%2Fapp"), "Bare /app redirect must preserve next=/app");
-    assert.equal(appBareRes.headers.get("x-robots-tag"), "noindex, nofollow");
+    assert.equal(appAdvRedirectRes.status, 307, "Unauthenticated /app?mode=advanced must redirect to /signup");
+    assert.ok(appAdvRedirectRes.headers.get("location")?.includes("/signup?next="), "Unauthenticated advanced redirect must preserve next");
+    assert.equal(appAdvRedirectRes.headers.get("x-robots-tag"), "noindex, nofollow");
 
-    assert.equal(appStaleCookieRes.status, 200, "Stale-cookie /app must render 200 unauthenticated fallback gate");
-    const appUnauthHead = (await appStaleCookieRes.text()).split("</head>")[0] ?? "";
+    assert.equal(appBareRes.status, 200, "Progressive guest /app must return 200 OK");
+    assert.equal(appBareRes.headers.get("x-robots-tag"), "noindex, nofollow");
+    const appUnauthHead = (await appBareRes.text()).split("</head>")[0] ?? "";
     const appCanonicalMatch = appUnauthHead.match(/<link[^>]+rel="canonical"[^>]+href="([^"]+)"/i);
     assert.equal(
       appCanonicalMatch?.[1] ? new URL(appCanonicalMatch[1]).href : "",
@@ -769,7 +776,8 @@ async function main() {
       { path: "/tools/letterhead-format-guide", expectJsonLd: true, expectSpecTable: true },
       { path: "/tools/pdfx-4-print-ready-pdf", expectJsonLd: true, expectSpecTable: true },
       { path: "/signup?intent=demo&next=/app", expectJsonLd: false },
-      { path: "/login?verified=1", expectJsonLd: false }
+      { path: "/login?verified=1", expectJsonLd: false },
+      { path: "/forgot-password", expectJsonLd: false }
     ];
     const browser = await chromium.launch({ executablePath, headless: true });
     try {
@@ -849,6 +857,7 @@ async function main() {
         `Expected initial poster SVG draft to contain INDEPENDENT JAZZ FESTIVAL, got: ${initialSvgText}`
       );
       await authPage.locator("#workspace-design-brief").fill("Create a poster for Blue Note Club with contact info");
+      await authPage.locator('[data-testid="live-layout-draft"] svg', { hasText: "BLUE NOTE CLUB" }).waitFor();
       const updatedSvgText = await authPage.locator('[data-testid="live-layout-draft"] svg').textContent();
       assert.ok(
         updatedSvgText?.includes("BLUE NOTE CLUB"),
@@ -906,22 +915,22 @@ async function main() {
       );
       await inspectorPage.goto(`${baseUrl}/tools/pdf-preflight-checker`, { waitUntil: "load" });
       await inspectorPage.getByRole("button", { name: "Sample flat no-bleed PDF" }).click();
+      await inspectorPage.locator('[data-testid="inspector-teaser-banner"]').waitFor();
       await inspectorPage.locator('[data-testid="sample-contact-gate"]').waitFor();
       assert.equal(
-        await inspectorPage.getByText("sample-canva-style-no-bleed-flyer.pdf").count(),
+        await inspectorPage.getByRole("link", { name: "1-Click Fix This PDF" }).count(),
         0,
-        "Sample report must remain gated until contact info is submitted"
+        "Full report CTAs must remain gated until contact info is submitted"
       );
       await inspectorPage.getByLabel("Full name").fill("Mara Vale");
       await inspectorPage.getByLabel("Work email").fill("mara@northstar.test");
       await inspectorPage.getByLabel("Company (optional)").fill("Northstar Roastery");
       await inspectorPage.getByLabel("Phone (optional)").fill("206-555-0148");
-      await inspectorPage.getByRole("button", { name: "Unlock sample preflight report" }).click();
-      await inspectorPage.getByText("sample-canva-style-no-bleed-flyer.pdf").waitFor();
-      await inspectorPage.getByRole("link", { name: "Build flyer demo" }).waitFor();
+      await inspectorPage.getByRole("button", { name: "Unlock full report & email checklist" }).click();
+      await inspectorPage.getByRole("link", { name: "1-Click Fix This PDF" }).waitFor();
+      await inspectorPage.getByRole("link", { name: "Open flyer studio" }).waitFor();
       await inspectorPage.getByRole("button", { name: "Sample full-bleed PDF/X card" }).click();
-      await inspectorPage.getByText("sample-checked-business-card-pdfx.pdf").waitFor();
-      await inspectorPage.getByRole("link", { name: "Build business card demo" }).waitFor();
+      await inspectorPage.getByRole("link", { name: "Open business card studio" }).waitFor();
       assert.ok(capturedSampleLeads.length >= 1, "Sample inspector must POST contact details to /api/sample-lead");
       assert.equal(capturedSampleLeads[0].fullName, "Mara Vale");
       assert.equal(capturedSampleLeads[0].email, "mara@northstar.test");

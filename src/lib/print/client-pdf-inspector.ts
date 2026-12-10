@@ -1,5 +1,6 @@
 import {
   cmyk,
+  decodePDFRawStream,
   PDFArray,
   PDFDict,
   PDFDocument,
@@ -7,6 +8,7 @@ import {
   PDFName,
   PDFNumber,
   PDFPage,
+  PDFRawStream,
   PDFString,
   rgb,
   StandardFonts,
@@ -54,6 +56,12 @@ export interface ClientPdfInspectionResult {
   rgbImageCount: number;
   cmykOrIccImageCount: number;
   minImageSmallestEdgePx?: number;
+  minPlacedImageDpi?: number;
+  lowDpiImageCount: number;
+  rgbVectorOpCount: number;
+  hasRgbVectors: boolean;
+  issueCount: number;
+  failedCount: number;
   isPdfx: boolean;
   outputCondition?: string;
   checks: PdfInspectionCheck[];
@@ -104,11 +112,11 @@ const KNOWN_FORMATS: KnownPrintFormat[] = [
   { label: "US Letter Flyer / Letterhead (8.5 × 11.0 in)", trimW: 8.5, trimH: 11.0, productType: "flyer" },
   { label: "Tri-Fold Brochure Flat (11.0 × 8.5 in)", trimW: 11.0, trimH: 8.5, productType: "brochure" },
   { label: "Tabloid Poster (11.0 × 17.0 in)", trimW: 11.0, trimH: 17.0, productType: "poster" },
-  { label: "Rack Card (4.0 × 9.0 in)", trimW: 4.0, trimH: 9.0 },
-  { label: "Door Hanger (4.25 × 11.0 in)", trimW: 4.25, trimH: 11.0 },
-  { label: "Compact Door Hanger (3.5 × 8.5 in)", trimW: 3.5, trimH: 8.5 },
-  { label: "EDDM Direct-Mail Flat (9.0 × 6.5 in)", trimW: 9.0, trimH: 6.5 },
-  { label: "5 × 7 Postcard / Invite (5.0 × 7.0 in)", trimW: 5.0, trimH: 7.0 }
+  { label: "Rack Card (4.0 × 9.0 in)", trimW: 4.0, trimH: 9.0, productType: "rack_card" },
+  { label: "Door Hanger (4.25 × 11.0 in)", trimW: 4.25, trimH: 11.0, productType: "door_hanger" },
+  { label: "Compact Door Hanger (3.5 × 8.5 in)", trimW: 3.5, trimH: 8.5, productType: "door_hanger" },
+  { label: "EDDM Direct-Mail Flat (9.0 × 6.5 in)", trimW: 9.0, trimH: 6.5, productType: "eddm_flat" },
+  { label: "5 × 7 Postcard / Invite (5.0 × 7.0 in)", trimW: 5.0, trimH: 7.0, productType: "postcard" }
 ];
 
 function roundIn(points: number): number {
@@ -482,6 +490,313 @@ function inspectFontsAndImages(pdfDoc: PDFDocument) {
   };
 }
 
+type Ctm = [number, number, number, number, number, number];
+
+function multiplyCtm(current: Ctm, next: Ctm): Ctm {
+  const [a, b, c, d, e, f] = current;
+  const [aa, bb, cc, dd, ee, ff] = next;
+  return [
+    a * aa + c * bb,
+    b * aa + d * bb,
+    a * cc + c * dd,
+    b * cc + d * dd,
+    a * ee + c * ff + e,
+    b * ee + d * ff + f
+  ];
+}
+
+function decodeContentStreamLatin1(streamObj: unknown): string | undefined {
+  if (!(streamObj instanceof PDFRawStream)) {
+    return undefined;
+  }
+  try {
+    return new TextDecoder("latin1").decode(decodePDFRawStream(streamObj).decode());
+  } catch {
+    return undefined;
+  }
+}
+
+function tokenizePdfContentOperators(source: string): string[] {
+  const tokens: string[] = [];
+  const len = source.length;
+  let i = 0;
+
+  while (i < len) {
+    const ch = source.charCodeAt(i);
+    // Whitespace (NUL, TAB, LF, FF, CR, SPACE)
+    if (ch === 0 || ch === 9 || ch === 10 || ch === 12 || ch === 13 || ch === 32) {
+      i += 1;
+      continue;
+    }
+    // Comment % ... EOL
+    if (ch === 37) {
+      while (i < len && source.charCodeAt(i) !== 10 && source.charCodeAt(i) !== 13) {
+        i += 1;
+      }
+      continue;
+    }
+    // Literal string (...) — skip completely so text copy never triggers fake operator matches
+    if (ch === 40) {
+      let depth = 1;
+      i += 1;
+      while (i < len && depth > 0) {
+        const c = source.charCodeAt(i);
+        if (c === 92) {
+          i += 2;
+          continue;
+        }
+        if (c === 40) depth += 1;
+        else if (c === 41) depth -= 1;
+        i += 1;
+      }
+      tokens.push("()");
+      continue;
+    }
+    // Dict << >> or Hex string <...>
+    if (ch === 60) {
+      if (i + 1 < len && source.charCodeAt(i + 1) === 60) {
+        tokens.push("<<");
+        i += 2;
+        continue;
+      }
+      i += 1;
+      while (i < len && source.charCodeAt(i) !== 62) {
+        i += 1;
+      }
+      if (i < len) i += 1;
+      tokens.push("<>");
+      continue;
+    }
+    if (ch === 62 && i + 1 < len && source.charCodeAt(i + 1) === 62) {
+      tokens.push(">>");
+      i += 2;
+      continue;
+    }
+    if (ch === 91 || ch === 93 || ch === 123 || ch === 125) {
+      tokens.push(source[i]);
+      i += 1;
+      continue;
+    }
+    // Name /Foo
+    if (ch === 47) {
+      const start = i;
+      i += 1;
+      while (i < len) {
+        const c = source.charCodeAt(i);
+        if (
+          c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32 ||
+          c === 37 || c === 40 || c === 41 || c === 47 || c === 60 || c === 62 ||
+          c === 91 || c === 93 || c === 123 || c === 125
+        ) {
+          break;
+        }
+        i += 1;
+      }
+      tokens.push(source.slice(start, i));
+      continue;
+    }
+
+    const start = i;
+    while (i < len) {
+      const c = source.charCodeAt(i);
+      if (
+        c === 0 || c === 9 || c === 10 || c === 12 || c === 13 || c === 32 ||
+        c === 37 || c === 40 || c === 41 || c === 47 || c === 60 || c === 62 ||
+        c === 91 || c === 93 || c === 123 || c === 125
+      ) {
+        break;
+      }
+      i += 1;
+    }
+    const word = source.slice(start, i);
+    // Skip inline image binary data BI ... ID <bytes> EI
+    if (word === "BI") {
+      const eiMatch = source.slice(i).search(/\sEI(?=[\s/<(\[%]|$)/);
+      if (eiMatch !== -1) {
+        i += eiMatch + 3;
+      }
+      continue;
+    }
+    tokens.push(word);
+  }
+
+  return tokens;
+}
+
+function readMatrixFromArray(arr: PDFArray | undefined): Ctm {
+  if (!arr || arr.size() < 6) {
+    return [1, 0, 0, 1, 0, 0];
+  }
+  const nums: number[] = [];
+  for (let i = 0; i < 6; i += 1) {
+    const n = arr.lookupMaybe(i, PDFNumber)?.asNumber();
+    nums.push(typeof n === "number" && Number.isFinite(n) ? n : i === 0 || i === 3 ? 1 : 0);
+  }
+  return nums as Ctm;
+}
+
+function inspectContentStreamsForRgbAndPlacedDpi(pdfDoc: PDFDocument) {
+  let rgbVectorOpCount = 0;
+  let minPlacedImageDpi: number | undefined;
+  let lowDpiImageCount = 0;
+  const countedLowDpiImages = new Set<string>();
+
+  const scanStreamContent = (
+    contentText: string,
+    resources: PDFDict | undefined,
+    initialCtm: Ctm,
+    depth: number
+  ) => {
+    if (depth > 4 || !contentText) {
+      return;
+    }
+    const colorSpaceMap = resources?.lookupMaybe(PDFName.of("ColorSpace"), PDFDict);
+    const xObjectMap = resources?.lookupMaybe(PDFName.of("XObject"), PDFDict);
+
+    const resolveNamedCsIsRgb = (tokenName: string): boolean => {
+      const clean = tokenName.replace(/^\//, "");
+      if (/^(DeviceRGB|CalRGB|RGB)$/i.test(clean)) {
+        return true;
+      }
+      if (/^(DeviceCMYK|DeviceGray|CalGray|CMYK|G)$/i.test(clean)) {
+        return false;
+      }
+      const mapped = colorSpaceMap?.get(PDFName.of(clean));
+      if (!mapped) {
+        return false;
+      }
+      const kind = classifyPdfColorSpace(pdfDoc, mapped);
+      return kind === "device_rgb" || kind === "icc_rgb";
+    };
+
+    let state: { ctm: Ctm; fillRgb: boolean; strokeRgb: boolean } = {
+      ctm: [...initialCtm],
+      fillRgb: false,
+      strokeRgb: false
+    };
+    const stack: Array<typeof state> = [];
+    const operands: string[] = [];
+
+    for (const tok of tokenizePdfContentOperators(contentText)) {
+      if (
+        tok.startsWith("/") ||
+        tok === "()" ||
+        tok === "<>" ||
+        tok === "[" ||
+        tok === "]" ||
+        tok === "<<" ||
+        tok === ">>" ||
+        /^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(tok)
+      ) {
+        operands.push(tok);
+        if (operands.length > 32) {
+          operands.splice(0, operands.length - 16);
+        }
+        continue;
+      }
+
+      // Operator execution
+      if (tok === "q") {
+        stack.push({ ctm: [...state.ctm], fillRgb: state.fillRgb, strokeRgb: state.strokeRgb });
+      } else if (tok === "Q") {
+        const popped = stack.pop();
+        if (popped) state = popped;
+      } else if (tok === "cm" && operands.length >= 6) {
+        const nums = operands.slice(-6).map(Number);
+        if (nums.every((n) => Number.isFinite(n))) {
+          state.ctm = multiplyCtm(state.ctm, nums as Ctm);
+        }
+      } else if (tok === "rg") {
+        rgbVectorOpCount += 1;
+        state.fillRgb = true;
+      } else if (tok === "RG") {
+        rgbVectorOpCount += 1;
+        state.strokeRgb = true;
+      } else if (tok === "k" || tok === "g") {
+        state.fillRgb = false;
+      } else if (tok === "K" || tok === "G") {
+        state.strokeRgb = false;
+      } else if (tok === "cs" && operands.length >= 1) {
+        const csName = operands[operands.length - 1];
+        if (csName.startsWith("/")) {
+          state.fillRgb = resolveNamedCsIsRgb(csName);
+          if (state.fillRgb) rgbVectorOpCount += 1;
+        }
+      } else if (tok === "CS" && operands.length >= 1) {
+        const csName = operands[operands.length - 1];
+        if (csName.startsWith("/")) {
+          state.strokeRgb = resolveNamedCsIsRgb(csName);
+          if (state.strokeRgb) rgbVectorOpCount += 1;
+        }
+      } else if ((tok === "sc" || tok === "scn") && state.fillRgb) {
+        rgbVectorOpCount += 1;
+      } else if ((tok === "SC" || tok === "SCN") && state.strokeRgb) {
+        rgbVectorOpCount += 1;
+      } else if (tok === "Do" && operands.length >= 1 && xObjectMap) {
+        const xName = operands[operands.length - 1];
+        if (xName.startsWith("/")) {
+          const rawRef = xObjectMap.get(PDFName.of(xName.slice(1)));
+          const resolvedXObj = rawRef ? pdfDoc.context.lookup(rawRef) : undefined;
+          const xDict = extractDictFromObject(resolvedXObj);
+          const sub = decodePdfText(xDict?.lookup(PDFName.of("Subtype")));
+          if (sub === "Image" && xDict) {
+            const wPx = xDict.lookupMaybe(PDFName.of("Width"), PDFNumber)?.asNumber();
+            const hPx = xDict.lookupMaybe(PDFName.of("Height"), PDFNumber)?.asNumber();
+            if (wPx && hPx && wPx > 16 && hPx > 16) {
+              const placedWPt = Math.hypot(state.ctm[0], state.ctm[1]);
+              const placedHPt = Math.hypot(state.ctm[2], state.ctm[3]);
+              if (placedWPt > 2 && placedHPt > 2) {
+                const dpiX = wPx / (placedWPt / POINTS_PER_INCH);
+                const dpiY = hPx / (placedHPt / POINTS_PER_INCH);
+                const effDpi = Math.max(1, Math.round(Math.min(dpiX, dpiY)));
+                minPlacedImageDpi =
+                  minPlacedImageDpi === undefined ? effDpi : Math.min(minPlacedImageDpi, effDpi);
+                const dedupeId = `${xName}:${wPx}x${hPx}:${Math.round(placedWPt)}x${Math.round(placedHPt)}`;
+                if (effDpi < 300 && !countedLowDpiImages.has(dedupeId)) {
+                  countedLowDpiImages.add(dedupeId);
+                  lowDpiImageCount += 1;
+                }
+              }
+            }
+          } else if (sub === "Form" && xDict) {
+            const formStreamText = decodeContentStreamLatin1(resolvedXObj);
+            if (formStreamText) {
+              const formMatrix = readMatrixFromArray(xDict.lookupMaybe(PDFName.of("Matrix"), PDFArray));
+              const formResources = xDict.lookupMaybe(PDFName.of("Resources"), PDFDict) ?? resources;
+              scanStreamContent(formStreamText, formResources, multiplyCtm(state.ctm, formMatrix), depth + 1);
+            }
+          }
+        }
+      }
+
+      operands.length = 0;
+    }
+  };
+
+  for (const page of pdfDoc.getPages()) {
+    const inheritedResources = page.node.getInheritableAttribute(PDFName.of("Resources"));
+    const resDict = inheritedResources ? pdfDoc.context.lookupMaybe(inheritedResources, PDFDict) : undefined;
+    const contents = page.node.Contents();
+    if (!contents) continue;
+    const streams =
+      contents instanceof PDFArray
+        ? contents.asArray().map((ref) => pdfDoc.context.lookup(ref))
+        : [pdfDoc.context.lookup(contents)];
+    const combinedText = streams
+      .map((s) => decodeContentStreamLatin1(s))
+      .filter((t): t is string => Boolean(t))
+      .join("\n");
+    scanStreamContent(combinedText, resDict, [1, 0, 0, 1, 0, 0], 0);
+  }
+
+  return {
+    rgbVectorOpCount,
+    hasRgbVectors: rgbVectorOpCount > 0,
+    minPlacedImageDpi,
+    lowDpiImageCount
+  };
+}
+
 export async function inspectPdfBytes(
   bytes: Uint8Array,
   fileName = "document.pdf"
@@ -569,6 +884,7 @@ export async function inspectPdfBytes(
     );
 
     const internals = inspectFontsAndImages(pdfDoc);
+    const contentScan = inspectContentStreamsForRgbAndPlacedDpi(pdfDoc);
     const unembeddedFonts = internals.fonts.filter((f) => !f.embedded);
     const allFontsEmbedded = internals.fonts.length > 0 && unembeddedFonts.length === 0;
 
@@ -697,48 +1013,73 @@ export async function inspectPdfBytes(
       });
     }
 
-    // Check 4: Color Space & Raster Streams
+    // Check 4: Color Space, RGB Vector Streams & Placed Raster DPI
     const isPdfx4LateBoundRgb =
       internals.isPdfx &&
       internals.rgbImageCount > 0 &&
       internals.iccRgbImageCount === internals.rgbImageCount &&
+      contentScan.rgbVectorOpCount === 0 &&
       !/PDF\/X-1A/i.test(internals.pdfxVersion ?? "");
 
-    if (isPdfx4LateBoundRgb) {
+    const placedDpiSuffix =
+      contentScan.minPlacedImageDpi !== undefined
+        ? ` Minimum placed image resolution: ${contentScan.minPlacedImageDpi} effective DPI${contentScan.minPlacedImageDpi < 300 ? " (below 300 DPI commercial print floor)" : " (>= 300 DPI)"}.`
+        : "";
+
+    if (isPdfx4LateBoundRgb && contentScan.lowDpiImageCount === 0) {
       checks.push({
         id: "color_and_images",
         label: "Color space & raster images",
         status: "needs_attention",
         summary: `${internals.iccRgbImageCount} ICC-tagged RGB image${internals.iccRgbImageCount === 1 ? "" : "s"} in PDF/X container`,
         detail:
-          "ICC-tagged 3-channel RGB images are permitted in late-bound PDF/X-4 workflows on modern APPE RIPs, but are rejected by strict CMYK-only PDF/X-1a:2001 offset workflows."
+          `ICC-tagged 3-channel RGB images are permitted in late-bound PDF/X-4 workflows on modern APPE RIPs, but are rejected by strict CMYK-only PDF/X-1a:2001 offset workflows.${placedDpiSuffix}`
       });
-    } else if (internals.rgbImageCount > 0) {
+    } else if (internals.rgbImageCount > 0 || contentScan.rgbVectorOpCount > 0 || contentScan.lowDpiImageCount > 0) {
+      const summaryParts: string[] = [];
+      if (internals.rgbImageCount > 0) {
+        summaryParts.push(
+          `${internals.rgbImageCount} RGB image stream${internals.rgbImageCount === 1 ? "" : "s"} (${internals.imageCount} total)`
+        );
+      }
+      if (contentScan.rgbVectorOpCount > 0) {
+        summaryParts.push(
+          `${contentScan.rgbVectorOpCount} RGB vector op${contentScan.rgbVectorOpCount === 1 ? "" : "s"} (rg/RG)`
+        );
+      }
+      if (contentScan.lowDpiImageCount > 0 && contentScan.minPlacedImageDpi !== undefined) {
+        summaryParts.push(
+          `${contentScan.lowDpiImageCount} low-DPI placed image${contentScan.lowDpiImageCount === 1 ? "" : "s"} (${contentScan.minPlacedImageDpi} DPI)`
+        );
+      }
       checks.push({
         id: "color_and_images",
         label: "Color space & raster images",
         status: "needs_attention",
-        summary: `${internals.rgbImageCount} RGB image stream${internals.rgbImageCount === 1 ? "" : "s"} detected (${internals.imageCount} total)`,
+        summary: `${summaryParts.join(" · ")} detected`,
         detail:
-          "RGB images (including 3-channel sRGB ICCBased and indexed-RGB exports from Canva, Figma, and Word) can shift noticeably—especially vibrant blues, greens, and 4-color blacks—when converted to CMYK on press."
+          `RGB vectors (rg/RG) and RGB images from Canva, Figma, Illustrator, or Word shift noticeably on CMYK offset presses and fail strict PDF/X-1a:2001 preflight.${placedDpiSuffix}`
       });
     } else if (internals.imageCount > 0) {
       checks.push({
         id: "color_and_images",
         label: "Color space & raster images",
         status: "passed",
-        summary: `${internals.imageCount} print-color/CMYK image stream${internals.imageCount === 1 ? "" : "s"} (0 RGB)`,
-        detail: internals.minImageSmallestEdgePx
-          ? `No RGB image streams detected. Smallest embedded raster edge: ${internals.minImageSmallestEdgePx} px (always verify >= 300 effective placed DPI).`
-          : "No RGB image streams detected."
+        summary: `${internals.imageCount} print-color/CMYK image stream${internals.imageCount === 1 ? "" : "s"} (0 RGB${contentScan.minPlacedImageDpi ? `, >= ${contentScan.minPlacedImageDpi} DPI` : ""})`,
+        detail:
+          contentScan.minPlacedImageDpi !== undefined
+            ? `No RGB image or vector streams detected.${placedDpiSuffix}`
+            : internals.minImageSmallestEdgePx
+              ? `No RGB image or vector streams detected. Smallest embedded raster edge: ${internals.minImageSmallestEdgePx} px.`
+              : "No RGB image or vector streams detected."
       });
     } else {
       checks.push({
         id: "color_and_images",
         label: "Color space & raster images",
         status: "passed",
-        summary: "Pure vector page content (0 raster image streams)",
-        detail: "Vector geometry scales cleanly to 2400+ DPI commercial platesetters."
+        summary: "Pure CMYK/print vector page content (0 RGB operators, 0 raster streams)",
+        detail: "CMYK vector geometry scales cleanly to 2400+ DPI commercial platesetters without RGB color-shift risk."
       });
     }
 
@@ -762,8 +1103,10 @@ export async function inspectPdfBytes(
     });
   }
 
-  const hasFailed = checks.some((c) => c.status === "failed");
-  const hasWarn = checks.some((c) => c.status === "needs_attention");
+  const failedCount = checks.filter((c) => c.status === "failed").length;
+  const issueCount = checks.filter((c) => c.status !== "passed").length;
+  const hasFailed = failedCount > 0;
+  const hasWarn = issueCount > failedCount;
   const overallStatus: InspectionCheckStatus = hasFailed ? "failed" : hasWarn ? "needs_attention" : "passed";
 
   const matchedProduct = formatMatch.matched?.productType;
@@ -795,6 +1138,12 @@ export async function inspectPdfBytes(
     rgbImageCount: internals.rgbImageCount,
     cmykOrIccImageCount: internals.cmykOrIccImageCount,
     minImageSmallestEdgePx: internals.minImageSmallestEdgePx,
+    minPlacedImageDpi: contentScan.minPlacedImageDpi,
+    lowDpiImageCount: contentScan.lowDpiImageCount,
+    rgbVectorOpCount: contentScan.rgbVectorOpCount,
+    hasRgbVectors: contentScan.hasRgbVectors,
+    issueCount,
+    failedCount,
     isPdfx: internals.isPdfx,
     outputCondition: internals.outputCondition,
     checks

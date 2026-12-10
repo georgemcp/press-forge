@@ -10,6 +10,10 @@ export function inferPrimaryUseCaseFromNextPath(nextPath: string): string {
   if (match === "brochure") return "brochures";
   if (match === "postcard") return "postcards";
   if (match === "letterhead") return "letterhead";
+  if (match === "rack_card") return "rack_cards";
+  if (match === "door_hanger") return "door_hangers";
+  if (match === "eddm_flat") return "eddm_flats";
+  if (nextPath.includes("tab=fix_pdf")) return "pdf_preflight";
   return "business_cards";
 }
 

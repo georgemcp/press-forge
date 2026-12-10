@@ -92,13 +92,16 @@ describe("production PDF and SVG guide exclusion", () => {
       const page = pdf.getPage(0);
       const trimWidth = trimWidthIn * 72;
       const trimHeight = trimHeightIn * 72;
-      // Standard 1/8-inch bleed + 1/8-inch slug remain independent of visible guides.
-      const trim = { x: 18, y: 18, width: trimWidth, height: trimHeight };
-      const media = { x: 0, y: 0, width: trimWidth + 36, height: trimHeight + 36 };
+      // Standard 1/8-inch bleed (9pt) + 1/4-inch exterior slug (18pt) keep crop marks strictly outside BleedBox.
+      const bleed = 9;
+      const slug = 18;
+      const trim = { x: bleed + slug, y: bleed + slug, width: trimWidth, height: trimHeight };
+      const bleedBox = { x: slug, y: slug, width: trimWidth + bleed * 2, height: trimHeight + bleed * 2 };
+      const media = { x: 0, y: 0, width: trimWidth + (bleed + slug) * 2, height: trimHeight + (bleed + slug) * 2 };
       expect(page.getMediaBox()).toEqual(media);
       expect(page.getCropBox()).toEqual(media);
       expect(page.getTrimBox()).toEqual(trim);
-      expect(page.getBleedBox()).toEqual({ x: 9, y: 9, width: trimWidth + 18, height: trimHeight + 18 });
+      expect(page.getBleedBox()).toEqual(bleedBox);
 
       const contents = page.node.Contents();
       const streams = contents instanceof PDFArray
@@ -122,8 +125,13 @@ describe("production PDF and SVG guide exclusion", () => {
         const maxX = Math.max(start.x, end.x) + stroke.halfWidth;
         const minY = Math.min(start.y, end.y) - stroke.halfWidth;
         const maxY = Math.max(start.y, end.y) + stroke.halfWidth;
-        // Even the full stroke envelope must remain outside the finished page.
-        expect(maxX < trim.x || minX > trim.x + trim.width || maxY < trim.y || minY > trim.y + trim.height).toBe(true);
+        // Crop marks start strictly outside BleedBox so guillotine drift never leaves ink ticks inside trim or bleed.
+        expect(
+          maxX <= bleedBox.x + 0.01 ||
+          minX >= bleedBox.x + bleedBox.width - 0.01 ||
+          maxY <= bleedBox.y + 0.01 ||
+          minY >= bleedBox.y + bleedBox.height - 0.01
+        ).toBe(true);
         expect(minX).toBeGreaterThanOrEqual(media.x);
         expect(minY).toBeGreaterThanOrEqual(media.y);
         expect(maxX).toBeLessThanOrEqual(media.width);
@@ -132,7 +140,7 @@ describe("production PDF and SVG guide exclusion", () => {
 
       const svg = await fs.readFile(result.svgMasterPath, "utf8");
       expect(svg).toContain(`viewBox="0 0 ${media.width} ${media.height}"`);
-      expect(svg.match(/<rect\b/g)).toHaveLength(2); // Paper and accent artwork only.
+      expect(svg.match(/<rect\b/g)).toHaveLength(1); // Paper rect only when accentBar is disabled by default.
       expect(svg).not.toMatch(/<(?:line|path|polyline|polygon)\b|\bstroke(?:-[\w-]+)?\s*=/i);
       expect(svg).not.toMatch(/\bfill\s*=\s*["']none["']/i);
     });

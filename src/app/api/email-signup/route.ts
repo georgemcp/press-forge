@@ -4,7 +4,12 @@ import { createServiceSupabaseClient } from "@/lib/db/supabase";
 import { sendServerAnalyticsEvent } from "@/lib/analytics/server-events";
 import { getAppUrl } from "@/lib/billing/stripe";
 import { getAdminSignupRecipients, sendTransactionalEmail } from "@/lib/email/transactional";
-import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
+import {
+  hasTriggeredHoneypot,
+  isBotDisposableEmailDomain,
+  verifyTurnstileIfConfigured
+} from "@/lib/security/bot-defense";
+import { checkDistributedRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
 const analyticsSchema = z
@@ -86,9 +91,10 @@ function adminNotificationEmail(email: string, source: string, recipients: strin
 }
 
 export async function POST(request: Request) {
-  const ipLimit = checkRateLimit({
+  const requestIp = getRequestIp(request);
+  const ipLimit = await checkDistributedRateLimit({
     namespace: "email-signup-ip",
-    key: getRequestIp(request),
+    key: requestIp,
     limit: 5,
     windowMs: 60 * 60 * 1000
   });
@@ -97,13 +103,24 @@ export async function POST(request: Request) {
   }
 
   const payload = await request.json().catch(() => undefined);
+  if (hasTriggeredHoneypot(payload)) {
+    return NextResponse.json({ error: "Invalid email signup payload." }, { status: 400 });
+  }
+  const rawTurnstile =
+    payload && typeof payload === "object"
+      ? String((payload as Record<string, unknown>).turnstileToken ?? "")
+      : "";
+  const turnstile = await verifyTurnstileIfConfigured(rawTurnstile || undefined, requestIp);
+  if (!turnstile.ok) {
+    return NextResponse.json({ error: "Complete the security check and try again." }, { status: 400 });
+  }
   const parsed = emailSignupSchema.safeParse(payload);
-  if (!parsed.success) {
+  if (!parsed.success || isBotDisposableEmailDomain(parsed.data.email)) {
     return NextResponse.json({ error: "Invalid email signup payload." }, { status: 400 });
   }
 
   const email = parsed.data.email.trim().toLowerCase();
-  const emailLimit = checkRateLimit({
+  const emailLimit = await checkDistributedRateLimit({
     namespace: "email-signup-address",
     key: email,
     limit: 1,

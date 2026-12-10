@@ -40,7 +40,8 @@ describe("worker proof runtime", () => {
   it("wires retention and isolated output into the BullMQ processor", () => {
     expect(workerSource).toContain("await startWorkerProofRetention(generatedRoot");
     expect(workerSource).toContain("const outputDir = createWorkerProofOutputDir(generatedRoot)");
-    expect(workerSource).toContain("generateProof(spec, outputDir)");
+    expect(workerSource).toContain("generateProof(spec, outputDir,");
+    expect(workerSource).toContain("writeProofDeliveryManifest(");
     expect(workerSource).not.toContain("generateProof(spec);");
   });
 

@@ -1,4 +1,5 @@
 import { Worker } from "bullmq";
+import { writeProofDeliveryManifest } from "@/lib/print/delivery-manifest";
 import { layoutSpecSchema } from "@/lib/print/layout-spec";
 import { generateProof } from "@/lib/print/proof";
 import { describeServerError } from "@/lib/security/server-error";
@@ -40,12 +41,22 @@ const worker = new Worker(
   "trimproof-exports",
   async (job) => {
     const spec = layoutSpecSchema.parse(job.data.spec);
+    const mode = job.data.mode === "dummy" ? "dummy" : "advanced";
+    const ownerUserId = typeof job.data.ownerUserId === "string" ? job.data.ownerUserId : undefined;
     const outputDir = createWorkerProofOutputDir(generatedRoot);
-    const proof = await generateProof(spec, outputDir);
+    const proof = await generateProof(spec, outputDir, {
+      watermarkDemoArt: mode === "dummy",
+      allowModelAssets: mode === "advanced",
+      ownerUserId
+    });
+    if (ownerUserId) {
+      await writeProofDeliveryManifest(outputDir, mode, ownerUserId, proof.report.status);
+    }
     if (proof.report.status === "failed") {
       throw new Error(`Preflight failed for job ${job.id}`);
     }
     return {
+      outputDir,
       report: proof.report,
       pdfPath: proof.report.pdfPath
     };

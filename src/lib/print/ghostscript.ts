@@ -2,22 +2,22 @@ import { execFile } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
-import { PDFDocument } from "pdf-lib";
 import { PRINT_PROFILES, type PrintProfileId } from "./constants";
 
 const execFileAsync = promisify(execFile);
-const commandTimeoutMs = 60_000;
+const commandTimeoutMs = 90_000;
 
 export interface GhostscriptResult {
   available: boolean;
   outputPdfPath?: string;
+  iccProfilePath?: string;
   command?: string[];
   stdout?: string;
   stderr?: string;
   error?: string;
 }
 
-interface PdfBoxes {
+export interface PdfBoxes {
   mediaBox: {
     x: number;
     y: number;
@@ -39,7 +39,7 @@ interface PdfBoxes {
 }
 
 const OUTPUT_CONDITION_IDENTIFIERS: Record<PrintProfileId, string> = {
-  USWebCoatedSWOP: "CGATS TR001",
+  USWebCoatedSWOP: "CGATS TR 001",
   GRACoL2013: "CGATS21-2-CRPC6",
   FOGRA39: "FOGRA39"
 };
@@ -65,10 +65,13 @@ async function firstExisting(paths: string[]) {
   return undefined;
 }
 
-export async function locateCmykProfile() {
-  const explicit = process.env.CMYK_ICC_PROFILE_PATH;
+export async function locateCmykProfile(printProfile: PrintProfileId = "USWebCoatedSWOP") {
+  const explicit = process.env.CMYK_ICC_PROFILE_PATH?.trim();
+  const profile = PRINT_PROFILES[printProfile];
+  const bundledPath = path.join(process.cwd(), "assets", "icc", profile.iccFileName);
   const candidates = [
     explicit,
+    bundledPath,
     "/opt/homebrew/Cellar/ghostscript/10.07.1/share/ghostscript/iccprofiles/default_cmyk.icc",
     "/opt/homebrew/share/ghostscript/iccprofiles/default_cmyk.icc",
     "/opt/homebrew/share/ghostscript/10.07.1/iccprofiles/default_cmyk.icc",
@@ -80,64 +83,87 @@ export async function locateCmykProfile() {
   return firstExisting(candidates);
 }
 
-async function locatePdfxDefinition() {
-  const versionedSharePath = await firstExisting(
-    await fs
-      .readdir("/usr/share/ghostscript", { withFileTypes: true })
-      .then((entries) =>
-        entries
-          .filter((entry) => entry.isDirectory())
-          .map((entry) => path.join("/usr/share/ghostscript", entry.name, "lib", "PDFX_def.ps"))
-          .sort()
-          .reverse()
-      )
-      .catch(() => [])
-  );
-
-  return firstExisting([
-    "/opt/homebrew/Cellar/ghostscript/10.07.1/share/ghostscript/lib/PDFX_def.ps",
-    "/opt/homebrew/share/ghostscript/lib/PDFX_def.ps",
-    "/usr/local/share/ghostscript/lib/PDFX_def.ps",
-    versionedSharePath,
-    "/usr/share/ghostscript/lib/PDFX_def.ps"
-  ].filter(Boolean) as string[]);
-}
-
 function postScriptString(value: string) {
   return value.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-async function writePdfxDefinition(outputDir: string, printProfile: PrintProfileId, iccPath?: string) {
-  const definitionPath = await locatePdfxDefinition();
-  if (!definitionPath) {
-    return undefined;
-  }
+function fmtPt(n: number) {
+  return Number(n.toFixed(4)).toString();
+}
+
+export async function writePdfxDefinition(
+  outputDir: string,
+  printProfile: PrintProfileId,
+  iccPath?: string,
+  boxes?: PdfBoxes
+) {
   const profile = PRINT_PROFILES[printProfile];
   const conditionIdentifier = OUTPUT_CONDITION_IDENTIFIERS[printProfile];
-  const definition = await fs.readFile(definitionPath, "utf8");
-  const patched = definition
-    .replace(/PDF\/X-3:2002/g, "PDF/X-1a:2001")
-    .replace(/^\/ICCProfile .*$/m, iccPath ? `/ICCProfile (${postScriptString(iccPath)}) def` : "")
-    .replace(/^  \/OutputCondition .*$/m, `  /OutputCondition (${postScriptString(profile.market)})`)
-    .replace(/^  \/Info .*$/m, `  /Info (${postScriptString(profile.label)})`)
-    .replace(/^  \/OutputConditionIdentifier .*$/m, `  /OutputConditionIdentifier (${postScriptString(conditionIdentifier)})`);
+
+  const lines: string[] = [
+    "%!PS",
+    "% Trim Proof deterministic ISO 15930-1 (PDF/X-1a:2001) PostScript pdfmark definition",
+    "[ /GTS_PDFXVersion (PDF/X-1a:2001)",
+    "  /GTS_PDFXConformance (PDF/X-1a:2001)",
+    "  /Title (Trim Proof Print-Ready Proof)",
+    "  /Trapped /False",
+    "/DOCINFO pdfmark"
+  ];
+
+  if (iccPath) {
+    lines.push(
+      "[/_objdef {icc_PDFX} /type /stream /OBJ pdfmark",
+      "[{icc_PDFX} << /N 4 /Alternate /DeviceCMYK >> /PUT pdfmark",
+      `[{icc_PDFX} (${postScriptString(iccPath)}) (r) file /PUT pdfmark`
+    );
+  }
+
+  lines.push(
+    "[/_objdef {OutputIntent_PDFX} /type /dict /OBJ pdfmark",
+    "[{OutputIntent_PDFX} <<",
+    "  /Type /OutputIntent",
+    "  /S /GTS_PDFX",
+    `  /OutputCondition (${postScriptString(profile.market)})`,
+    `  /Info (${postScriptString(profile.label)})`,
+    `  /OutputConditionIdentifier (${postScriptString(conditionIdentifier)})`,
+    "  /RegistryName (http://www.color.org)",
+    ...(iccPath ? ["  /DestOutputProfile {icc_PDFX}"] : []),
+    ">> /PUT pdfmark",
+    "[{Catalog} << /OutputIntents [ {OutputIntent_PDFX} ] >> /PUT pdfmark"
+  );
+
+  if (boxes) {
+    const mx1 = fmtPt(boxes.mediaBox.x);
+    const my1 = fmtPt(boxes.mediaBox.y);
+    const mx2 = fmtPt(boxes.mediaBox.x + boxes.mediaBox.width);
+    const my2 = fmtPt(boxes.mediaBox.y + boxes.mediaBox.height);
+    const bx1 = fmtPt(boxes.bleedBox.x);
+    const by1 = fmtPt(boxes.bleedBox.y);
+    const bx2 = fmtPt(boxes.bleedBox.x + boxes.bleedBox.width);
+    const by2 = fmtPt(boxes.bleedBox.y + boxes.bleedBox.height);
+    const tx1 = fmtPt(boxes.trim.x);
+    const ty1 = fmtPt(boxes.trim.y);
+    const tx2 = fmtPt(boxes.trim.x + boxes.trim.width);
+    const ty2 = fmtPt(boxes.trim.y + boxes.trim.height);
+
+    // Stamp CropBox, BleedBox, and TrimBox directly inside Ghostscript pdfwrite on every page
+    // without post-modifying the file in pdf-lib (preserving pure %PDF-1.3 ISO 15930-1 conformance).
+    lines.push(
+      `<< /EndPage { exch pop 2 lt { [ /CropBox [${mx1} ${my1} ${mx2} ${my2}] /BleedBox [${bx1} ${by1} ${bx2} ${by2}] /TrimBox [${tx1} ${ty1} ${tx2} ${ty2}] /PAGE pdfmark true } { false } ifelse } >> setpagedevice`
+    );
+  }
+
   const customPath = path.join(outputDir, "PDFX_def.trimproof.ps");
-  await fs.writeFile(customPath, patched);
+  await fs.writeFile(customPath, `${lines.join("\n")}\n`, "utf8");
   return customPath;
 }
 
-async function restorePageBoxes(pdfPath: string, boxes: PdfBoxes) {
-  const pdfBytes = await fs.readFile(pdfPath);
-  const doc = await PDFDocument.load(pdfBytes, { updateMetadata: false });
-  const page = doc.getPage(0);
-  page.setMediaBox(boxes.mediaBox.x, boxes.mediaBox.y, boxes.mediaBox.width, boxes.mediaBox.height);
-  page.setCropBox(boxes.mediaBox.x, boxes.mediaBox.y, boxes.mediaBox.width, boxes.mediaBox.height);
-  page.setBleedBox(boxes.bleedBox.x, boxes.bleedBox.y, boxes.bleedBox.width, boxes.bleedBox.height);
-  page.setTrimBox(boxes.trim.x, boxes.trim.y, boxes.trim.width, boxes.trim.height);
-  await fs.writeFile(pdfPath, await doc.save({ useObjectStreams: false }));
-}
-
-export async function convertToPdfX(sourcePdfPath: string, outputDir: string, boxes?: PdfBoxes, printProfile: PrintProfileId = "USWebCoatedSWOP"): Promise<GhostscriptResult> {
+export async function convertToPdfX(
+  sourcePdfPath: string,
+  outputDir: string,
+  boxes?: PdfBoxes,
+  printProfile: PrintProfileId = "USWebCoatedSWOP"
+): Promise<GhostscriptResult> {
   const available = await commandExists("gs");
   if (!available) {
     return {
@@ -148,16 +174,17 @@ export async function convertToPdfX(sourcePdfPath: string, outputDir: string, bo
 
   await fs.mkdir(outputDir, { recursive: true });
   const outputPdfPath = path.join(outputDir, `${path.basename(sourcePdfPath, ".source.pdf")}.pdfx.pdf`);
-  const iccPath = await locateCmykProfile();
-  const pdfxDefinitionPath = await writePdfxDefinition(outputDir, printProfile, iccPath);
+  const iccPath = await locateCmykProfile(printProfile);
+  const pdfxDefinitionPath = await writePdfxDefinition(outputDir, printProfile, iccPath, boxes);
 
   const args = [
+    "-dPDFX",
     "-dBATCH",
     "-dNOPAUSE",
     "-dSAFER",
     ...(iccPath ? [`--permit-file-read=${iccPath}`] : []),
     "-sDEVICE=pdfwrite",
-    "-dCompatibilityLevel=1.4",
+    "-dCompatibilityLevel=1.3",
     "-dPDFSETTINGS=/prepress",
     "-dEmbedAllFonts=true",
     "-dSubsetFonts=false",
@@ -166,23 +193,21 @@ export async function convertToPdfX(sourcePdfPath: string, outputDir: string, bo
     "-dProcessColorModel=/DeviceCMYK",
     "-dConvertCMYKImagesToRGB=false",
     "-dDetectDuplicateImages=true",
-    "-sOutputFile=" + outputPdfPath
+    `-sOutputFile=${outputPdfPath}`,
+    pdfxDefinitionPath,
+    sourcePdfPath
   ];
 
-  if (pdfxDefinitionPath) {
-    args.push(pdfxDefinitionPath);
-  }
-
-  args.push(sourcePdfPath);
-
   try {
-    const result = await execFileAsync("gs", args, { maxBuffer: 1024 * 1024 * 8, timeout: commandTimeoutMs, killSignal: "SIGKILL" });
-    if (boxes) {
-      await restorePageBoxes(outputPdfPath, boxes);
-    }
+    const result = await execFileAsync("gs", args, {
+      maxBuffer: 1024 * 1024 * 8,
+      timeout: commandTimeoutMs,
+      killSignal: "SIGKILL"
+    });
     return {
       available: true,
       outputPdfPath,
+      iccProfilePath: iccPath,
       command: ["gs", ...args],
       stdout: result.stdout,
       stderr: result.stderr
@@ -192,6 +217,7 @@ export async function convertToPdfX(sourcePdfPath: string, outputDir: string, bo
     return {
       available: true,
       outputPdfPath,
+      iccProfilePath: iccPath,
       command: ["gs", ...args],
       stdout: err.stdout,
       stderr: err.stderr,

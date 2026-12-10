@@ -24,7 +24,10 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
     poster: "Create an 11 x 17 campaign poster for an independent jazz festival with clear date, venue, and ticket info.",
     brochure: "Create an 8.5 x 11 tri-fold service brochure with clear panel hierarchy, brand overview, and contact details.",
     postcard: "Create a 6 x 4 direct-mail postcard offer with bold headline, seasonal promotion, and clean safe margins.",
-    letterhead: "Create an 8.5 x 11 corporate letterhead with refined header contact details and generous writing margins."
+    letterhead: "Create an 8.5 x 11 corporate letterhead with refined header contact details and generous writing margins.",
+    rack_card: "Create a 4 x 9 visitor rack card for a waterfront kayak tour company with clear departure hours and QR booking.",
+    door_hanger: "Create a 4.25 x 11 residential solar door hanger with neighborhood offer and contact details.",
+    eddm_flat: "Create a 9 x 6.5 EDDM retail direct-mail flat for a seasonal furniture sale with offer code and address block."
   };
 
   it("extracts brands starting with A, An, or The without stripping leading letters", () => {
@@ -68,14 +71,14 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
       const page = pdf.getPage(0);
 
       expect(page.getTrimBox()).toEqual({
-        x: 18,
-        y: 18,
+        x: 27,
+        y: 27,
         width: profile.trimWidthIn * 72,
         height: profile.trimHeightIn * 72
       });
       expect(page.getBleedBox()).toEqual({
-        x: 9,
-        y: 9,
+        x: 18,
+        y: 18,
         width: (profile.trimWidthIn + 0.25) * 72,
         height: (profile.trimHeightIn + 0.25) * 72
       });
@@ -92,8 +95,11 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
       pdfxLevel: sampleBusinessCardLayout.pdfxLevel,
       cropMarks: true,
       spec: sampleBusinessCardLayout,
+      activeSide: "front" as const,
+      selectedBlockId: null,
       proof: undefined,
       error: undefined,
+      authPromptReason: undefined,
       checkoutPending: undefined,
       accessPending: false,
       portalPending: false,
@@ -114,9 +120,15 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
       isChatPending: false,
       savedDesigns: [],
       currentDesignId: null,
+      designName: "",
+      clientName: "",
+      jobName: "",
       isSaving: false,
       isLoadingDesigns: false,
-      saveMessage: null
+      saveMessage: null,
+      vaultExports: [],
+      freeAiPreviewsRemaining: 3,
+      shareUrl: null
     };
 
     // Editing the brief directly in starter mode updates spec headline
@@ -168,7 +180,7 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
     expect(consumePostVerifyNextPath()).toBeUndefined();
   });
 
-  it("handles extreme 500-character and wide-glyph (W/M) briefs across all 6 formats without text overlaps or page overflow", async () => {
+  it("handles extreme 500-character and wide-glyph (W/M) briefs across all 9 formats (1-sided and 2-sided) without text overlaps or page overflow", async () => {
     const adversarialBriefs = [
       "Brand: Supercalifragilisticexpialidocious International Architectural Engineering Studio LLC, Tagline: Precision structural engineering, seismic retrofitting, sustainable commercial masterplanning, and deterministic prepress verification for high-rise developments across North America, Name: Dr. Maximilian Bartholomew Montgomery-Weatherby III, Contact: maximilian.montgomery-weatherby@supercalifragilistic-engineering.example.com",
       "Create a business card for \"The Grand Metropolitan Museum of Contemporary Botanical Illustration & Horticultural Design\" tagline: Annual Winter Exhibition Opening Gala & Rare Print Archive Symposium December 18-22 at The Conservatory Pavilion name: Genevieve St. Clair-Kensington",
@@ -178,8 +190,10 @@ describe("multi-format brief derivation, PDF box geometry & workspace state regr
 
     for (const productType of Object.keys(PRODUCT_PROFILES) as ProductType[]) {
       for (const brief of adversarialBriefs) {
-        const spec = deriveLayoutSpecFromBrief({ brief, productType });
-        await expect(validatePrintableText(spec)).resolves.toBeUndefined();
+        const single = deriveLayoutSpecFromBrief({ brief, productType, sides: 1 });
+        await expect(validatePrintableText(single)).resolves.toBeUndefined();
+        const doubleSided = deriveLayoutSpecFromBrief({ brief, productType, sides: 2 });
+        await expect(validatePrintableText(doubleSided)).resolves.toBeUndefined();
       }
     }
   });

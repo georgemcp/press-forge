@@ -13,7 +13,8 @@ export interface ProofDeliveryManifest {
   createdAt: string;
 }
 
-const productionArtifactPattern = /^pressforge-(?:business-card|postcard|flyer|poster|brochure|letterhead)\.(?:source\.pdf|pdfx\.pdf|master\.svg)$/;
+const productionArtifactPattern =
+  /^pressforge-(?:business-card|postcard|flyer|poster|brochure|letterhead|rack-card|door-hanger|eddm-flat|fixed-pdf|batch-cards)\.(?:source\.pdf|pdfx\.pdf|master\.svg)$/;
 const jobDirectoryPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let lastCleanupAt = 0;
 
@@ -21,7 +22,11 @@ export function isProductionArtifact(fileName: string) {
   return productionArtifactPattern.test(fileName);
 }
 
-export function createProofDeliveryManifest(mode: "dummy" | "advanced", ownerUserId: string, preflightStatus: PreflightStatus): ProofDeliveryManifest {
+export function createProofDeliveryManifest(
+  mode: "dummy" | "advanced",
+  ownerUserId: string,
+  preflightStatus: PreflightStatus
+): ProofDeliveryManifest {
   return {
     version: 2,
     ownerUserId,
@@ -32,7 +37,12 @@ export function createProofDeliveryManifest(mode: "dummy" | "advanced", ownerUse
   };
 }
 
-export async function writeProofDeliveryManifest(outputDir: string, mode: "dummy" | "advanced", ownerUserId: string, preflightStatus: PreflightStatus) {
+export async function writeProofDeliveryManifest(
+  outputDir: string,
+  mode: "dummy" | "advanced",
+  ownerUserId: string,
+  preflightStatus: PreflightStatus
+) {
   const manifest = createProofDeliveryManifest(mode, ownerUserId, preflightStatus);
   await fs.writeFile(path.join(outputDir, deliveryManifestFileName), JSON.stringify(manifest, null, 2));
   return manifest;
@@ -45,10 +55,11 @@ export async function canServeProofFile(outputDir: string, fileName: string, own
     if (manifest.version !== 2 || manifest.ownerUserId !== ownerUserId) {
       return false;
     }
-    return !isProductionArtifact(fileName) || (
-      manifest.mode === "advanced" &&
-      manifest.preflightStatus === "passed" &&
-      manifest.canDownloadProductionFiles === true
+    return (
+      !isProductionArtifact(fileName) ||
+      (manifest.mode === "advanced" &&
+        manifest.preflightStatus === "passed" &&
+        manifest.canDownloadProductionFiles === true)
     );
   } catch {
     return false;

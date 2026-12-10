@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { enhanceBrief } from "@/lib/ai/brief-enhancer";
+import { PRODUCT_TYPES } from "@/lib/print/constants";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
@@ -9,7 +10,7 @@ export const runtime = "nodejs";
 
 const briefRequestSchema = z.object({
   brief: z.string().trim().min(3).max(6000),
-  productType: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"]).optional(),
+  productType: z.enum(PRODUCT_TYPES).optional(),
   referenceImageDescriptions: z.array(z.string().min(1).max(200)).max(8).optional()
 });
 

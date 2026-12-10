@@ -1,6 +1,7 @@
 import OpenAI from "openai";
 import { GoogleGenAI } from "@google/genai";
 import { z } from "zod";
+import { PRODUCT_TYPES } from "@/lib/print/constants";
 import { describeServerError } from "@/lib/security/server-error";
 
 const boundedText = z.string().min(1).max(4000);
@@ -26,11 +27,11 @@ export const briefEnhancementSchema = z.object({
   }),
   designNotes: z.array(z.string().min(1).max(1000)).max(10),
   assetSuggestions: z.array(z.object({
-    kind: z.enum(["background", "photo", "illustration", "logo", "icon"]),
+    kind: z.enum(["background", "photo", "illustration", "logo", "icon", "qr"]),
     description: z.string().min(1).max(2000),
     placement: z.string().min(1).max(1000)
   })).max(8),
-  productTypeHint: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"])
+  productTypeHint: z.enum(PRODUCT_TYPES)
 });
 
 export type BriefEnhancementResult = z.infer<typeof briefEnhancementSchema>;
@@ -74,7 +75,7 @@ function buildEnhancementPrompt(options: BriefEnhanceOptions): string {
     "- suggestedContent: { headline, subhead, body, contactInfo } — write actual compelling copy (not placeholders).",
     "- designNotes: Array of 3-5 specific design recommendations (e.g., 'Use asymmetric layout with heavy left margin', 'Large bold typography for the headline').",
     "- assetSuggestions: Array of { kind, description, placement } for visual assets to generate or include. 'kind' is one of: background, photo, illustration, logo, icon.",
-    "- productTypeHint: One of 'business_card', 'postcard', 'flyer', 'poster', 'brochure', 'letterhead' based on what fits the brief best.",
+    "- productTypeHint: One of 'business_card', 'postcard', 'flyer', 'poster', 'brochure', 'letterhead', 'rack_card', 'door_hanger', 'eddm_flat' based on what fits the brief best.",
     "",
     "Make creative, specific choices. Do not use generic filler. Every suggestion should be actionable for print production.",
     "Preserve supplied names, event details, contact information, legal notices and any copy the user requests verbatim. Do not replace supplied copy with longer promotional paragraphs. Do not invent factual claims, offers, addresses or dates.",

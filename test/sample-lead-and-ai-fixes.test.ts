@@ -494,6 +494,7 @@ describe("AI design generation, chat normalization, cross-provider image fallbac
     };
 
     const assets = await resolveLayoutAssets(spec, dir, {
+      cacheDir: path.join(dir, "cache"),
       allowModelAssets: true,
       watermarkDemoArt: false
     });
@@ -838,8 +839,11 @@ describe("AI design generation, chat normalization, cross-provider image fallbac
         pdfxLevel: "PDF/X-1a:2001",
         cropMarks: true,
         spec: sampleBusinessCardLayout,
+        activeSide: "front",
+        selectedBlockId: null,
         proof: undefined,
         error: undefined,
+        authPromptReason: undefined,
         checkoutPending: undefined,
         accessPending: false,
         portalPending: false,
@@ -860,9 +864,15 @@ describe("AI design generation, chat normalization, cross-provider image fallbac
         isChatPending: false,
         savedDesigns: [],
         currentDesignId: null,
+        designName: "",
+        clientName: "",
+        jobName: "",
         isSaving: false,
         isLoadingDesigns: false,
-        saveMessage: null
+        saveMessage: null,
+        vaultExports: [],
+        freeAiPreviewsRemaining: 3,
+        shareUrl: null
       },
       {
         type: "RESTORE_CHECKOUT_DRAFT",

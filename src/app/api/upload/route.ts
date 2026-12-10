@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { createServiceSupabaseClient } from "@/lib/db/supabase";
+import { sanitizeUploadedSvg } from "@/lib/print/svg-upload";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 import { canonicalUploadPath, isUploadUuid } from "@/lib/security/upload";
@@ -14,7 +15,7 @@ const MAX_ACCOUNT_STORAGE = 100 * 1024 * 1024;
 const MAX_IMAGE_PIXELS = 40_000_000;
 const MAX_IMAGE_DIMENSION = 4096;
 const CATEGORY = "reference";
-const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp"]);
+const ALLOWED_TYPES = new Set(["image/png", "image/jpeg", "image/webp", "image/svg+xml"]);
 
 function uploadUrl(fileId: string) {
   return `/api/upload?file_id=${encodeURIComponent(fileId)}`;
@@ -40,7 +41,10 @@ async function listUploads(supabase: NonNullable<ReturnType<typeof createService
 
 async function releaseUpload(supabase: NonNullable<ReturnType<typeof createServiceSupabaseClient>>, storagePath: string) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const { error } = await supabase.storage.from("design-assets").remove([storagePath]).catch((caught: unknown) => ({ error: caught }));
+    const { error } = await supabase.storage
+      .from("design-assets")
+      .remove([storagePath])
+      .catch((caught: unknown) => ({ error: caught }));
     if (!error) return;
     console.error("Upload reservation release failed", { error: describeServerError(error) });
   }
@@ -79,46 +83,71 @@ export async function POST(request: Request) {
   if (file.size > MAX_FILE_SIZE) {
     return NextResponse.json({ error: "File too large. Maximum size is 10MB." }, { status: 413 });
   }
-  if (!ALLOWED_TYPES.has(file.type)) {
-    return NextResponse.json({ error: "Only PNG, JPEG, and WebP images are allowed." }, { status: 415 });
+  const isSvgUpload =
+    file.type === "image/svg+xml" || (file.type === "" && file.name.toLowerCase().endsWith(".svg"));
+  if (!isSvgUpload && !ALLOWED_TYPES.has(file.type)) {
+    return NextResponse.json({ error: "Only SVG, PNG, JPEG, and WebP images are allowed." }, { status: 415 });
   }
 
   try {
     const source = Buffer.from(await file.arrayBuffer());
-    const normalized = await sharp(source, {
-      failOn: "error",
-      limitInputPixels: MAX_IMAGE_PIXELS,
-      animated: false
-    })
-      .rotate()
-      .resize({
-        width: MAX_IMAGE_DIMENSION,
-        height: MAX_IMAGE_DIMENSION,
-        fit: "inside",
-        withoutEnlargement: true
+    let normalized: Buffer;
+    let widthPx: number | undefined;
+    let heightPx: number | undefined;
+
+    if (isSvgUpload) {
+      const cleanSvg = sanitizeUploadedSvg(source);
+      normalized = await sharp(cleanSvg, {
+        density: 600,
+        failOn: "error",
+        limitInputPixels: MAX_IMAGE_PIXELS
       })
-      .png({ compressionLevel: 9 })
-      .toBuffer();
+        .resize({
+          width: MAX_IMAGE_DIMENSION,
+          height: MAX_IMAGE_DIMENSION,
+          fit: "inside",
+          withoutEnlargement: false
+        })
+        .png({ compressionLevel: 9 })
+        .toBuffer();
+      const meta = await sharp(normalized).metadata();
+      widthPx = meta.width ?? MAX_IMAGE_DIMENSION;
+      heightPx = meta.height ?? MAX_IMAGE_DIMENSION;
+    } else {
+      normalized = await sharp(source, {
+        failOn: "error",
+        limitInputPixels: MAX_IMAGE_PIXELS,
+        animated: false
+      })
+        .rotate()
+        .resize({
+          width: MAX_IMAGE_DIMENSION,
+          height: MAX_IMAGE_DIMENSION,
+          fit: "inside",
+          withoutEnlargement: true
+        })
+        .png({ compressionLevel: 9 })
+        .toBuffer();
+      const meta = await sharp(normalized).metadata();
+      widthPx = meta.width;
+      heightPx = meta.height;
+    }
 
     if (normalized.length > MAX_FILE_SIZE) {
       return NextResponse.json({ error: "The normalized image is too large." }, { status: 413 });
     }
 
-    // Cheap pre-check alongside the recount below: refuse a request that is already over the limit before
-    // paying to upload it. Best-effort only — if this list fails, fall through and let the post-upload
-    // recount decide, so the pre-check can never reject an upload the recount would have accepted.
     const precheck = await listUploads(supabase, account.userId).catch(() => null);
     if (precheck && !precheck.error) {
       const usage = (precheck.data ?? []).reduce((total, item) => total + Number(item.metadata?.size ?? 0), 0);
       if (usage + normalized.length > configuredStorageLimit()) {
-        return NextResponse.json({ error: "Account upload storage limit reached. Delete an image before uploading another." }, { status: 413 });
+        return NextResponse.json(
+          { error: "Account upload storage limit reached. Delete an image before uploading another." },
+          { status: 413 }
+        );
       }
     }
 
-    // Insert-first-then-recount: there is no usage counter or uploads table to update conditionally, so the
-    // object itself is the reservation. Upload it, then sum the account's objects (which now include it) and
-    // roll our own object back if the total is over the limit. Of any set of parallel uploads, the one that
-    // lists last sees every other object, so the accepted total can never stay above the limit.
     const fileId = randomUUID();
     const storagePath = canonicalUploadPath(account.userId, fileId);
     const { error: uploadError } = await supabase.storage.from("design-assets").upload(storagePath, normalized, {
@@ -144,7 +173,10 @@ export async function POST(request: Request) {
     }
     if (overLimit) {
       await releaseUpload(supabase, storagePath);
-      return NextResponse.json({ error: "Account upload storage limit reached. Delete an image before uploading another." }, { status: 413 });
+      return NextResponse.json(
+        { error: "Account upload storage limit reached. Delete an image before uploading another." },
+        { status: 413 }
+      );
     }
 
     return NextResponse.json({
@@ -153,10 +185,16 @@ export async function POST(request: Request) {
       url: uploadUrl(fileId),
       originalName: safeOriginalName(file.name),
       contentType: "image/png",
-      size: normalized.length
+      size: normalized.length,
+      ...(widthPx ? { widthPx } : {}),
+      ...(heightPx ? { heightPx } : {}),
+      ...(isSvgUpload ? { isVector: true } : {})
     });
   } catch (error) {
     console.error("Upload failed", { error: describeServerError(error) });
+    if (isSvgUpload) {
+      return NextResponse.json({ error: "SVG upload failed security or geometry validation." }, { status: 400 });
+    }
     return NextResponse.json({ error: "Upload failed. Provide a valid PNG, JPEG, or WebP image." }, { status: 400 });
   }
 }
@@ -177,7 +215,9 @@ export async function GET(request: Request) {
     if (!isUploadUuid(fileId)) {
       return NextResponse.json({ error: "Invalid upload identifier." }, { status: 400 });
     }
-    const { data, error } = await supabase.storage.from("design-assets").download(canonicalUploadPath(account.userId, fileId));
+    const { data, error } = await supabase.storage
+      .from("design-assets")
+      .download(canonicalUploadPath(account.userId, fileId));
     if (error || !data) {
       return NextResponse.json({ error: "Upload not found." }, { status: 404 });
     }
@@ -228,7 +268,9 @@ export async function DELETE(request: Request) {
   if (!supabase) {
     return NextResponse.json({ error: "Storage is not configured." }, { status: 503 });
   }
-  const { error } = await supabase.storage.from("design-assets").remove([canonicalUploadPath(account.userId, fileId)]);
+  const { error } = await supabase.storage
+    .from("design-assets")
+    .remove([canonicalUploadPath(account.userId, fileId)]);
   if (error) {
     return NextResponse.json({ error: "Upload could not be deleted." }, { status: 500 });
   }

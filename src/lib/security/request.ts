@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import Redis from "ioredis";
 import { NextResponse } from "next/server";
 
 interface RateLimitBucket {
@@ -133,4 +134,73 @@ export function rateLimitResponse(result: RateLimitResult, message = "Too many r
 
 export function clearRateLimitState() {
   rateLimitBuckets.clear();
+}
+
+let sharedRateLimitRedis: Redis | null | undefined;
+
+function getRateLimitRedis(): Redis | null {
+  if (process.env.VITEST) {
+    return null;
+  }
+  if (sharedRateLimitRedis !== undefined) {
+    return sharedRateLimitRedis;
+  }
+  const redisUrl = process.env.REDIS_URL?.trim();
+  if (!redisUrl) {
+    sharedRateLimitRedis = null;
+    return null;
+  }
+  try {
+    const client = new Redis(redisUrl, {
+      lazyConnect: true,
+      maxRetriesPerRequest: 1,
+      connectTimeout: 800,
+      commandTimeout: 800,
+      enableOfflineQueue: false
+    });
+    client.on("error", () => {
+      // Fall back gracefully to in-memory buckets when Redis is unreachable.
+    });
+    sharedRateLimitRedis = client;
+    return client;
+  } catch {
+    sharedRateLimitRedis = null;
+    return null;
+  }
+}
+
+export async function checkDistributedRateLimit(
+  options: RateLimitOptions,
+  now = Date.now()
+): Promise<RateLimitResult> {
+  const redis = getRateLimitRedis();
+  if (!redis) {
+    return checkRateLimit(options, now);
+  }
+
+  const key = `tp:rl:${bucketKey(options)}`;
+  try {
+    if (redis.status === "wait") {
+      await redis.connect();
+    }
+    const count = await redis.incr(key);
+    if (count === 1) {
+      await redis.pexpire(key, options.windowMs);
+    }
+    let ttlMs = await redis.pttl(key);
+    if (ttlMs <= 0) {
+      await redis.pexpire(key, options.windowMs);
+      ttlMs = options.windowMs;
+    }
+    const resetAt = now + ttlMs;
+    return {
+      allowed: count <= options.limit,
+      limit: options.limit,
+      remaining: Math.max(0, options.limit - count),
+      retryAfterSeconds: Math.max(1, Math.ceil(ttlMs / 1000)),
+      resetAt
+    };
+  } catch {
+    return checkRateLimit(options, now);
+  }
 }

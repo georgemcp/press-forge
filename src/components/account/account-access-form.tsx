@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { ArrowRight, Building2, Loader2, LockKeyhole, Mail, Phone, UserRound } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowRight, Building2, Loader2, LockKeyhole, Mail, Phone, Sparkles, UserRound } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { trackEventAndFlush } from "@/lib/analytics/events";
 import {
@@ -23,7 +23,7 @@ interface LoginFormProps {
 }
 
 const planLabels: Record<PlanInterest, string> = {
-  demo: "Create account and start demo",
+  demo: "Create account and start studio",
   single_export: "Create account for export",
   pro: "Create account for Pro"
 };
@@ -44,6 +44,7 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
     setNotice(undefined);
     setPending(true);
     const form = new FormData(event.currentTarget);
+    const hp = String(form.get("websiteUrlHp") ?? "").trim();
     const payload = {
       email: String(form.get("email") ?? ""),
       password: String(form.get("password") ?? ""),
@@ -55,7 +56,8 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
       monthlyPrintJobs: String(form.get("monthlyPrintJobs") ?? "1-3"),
       primaryUseCase: String(form.get("primaryUseCase") ?? "business_cards"),
       planInterest,
-      marketingConsent: form.get("marketingConsent") === "on"
+      marketingConsent: form.get("marketingConsent") === "on",
+      ...(hp ? { websiteUrlHp: hp } : {})
     };
 
     try {
@@ -85,6 +87,10 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
     <form action="/api/auth/signup" className="grid gap-4" method="post" onSubmit={submit}>
       <input name="nextPath" type="hidden" value={nextPath} />
       <input name="planInterest" type="hidden" value={planInterest} />
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="account-websiteUrlHp">Leave this field blank</label>
+        <input autoComplete="off" id="account-websiteUrlHp" name="websiteUrlHp" tabIndex={-1} type="text" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field icon={UserRound} label="Full name" name="fullName" placeholder="Mara Vale" required />
         <Field icon={Mail} label="Work email" name="email" placeholder="you@company.com" required type="email" />
@@ -108,9 +114,13 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
           <option value="business_cards">Business cards</option>
           <option value="flyers">Flyers</option>
           <option value="posters">Posters</option>
-          <option value="brochures">Brochures</option>
+          <option value="brochures">Tri-fold brochures</option>
           <option value="postcards">Postcards</option>
           <option value="letterhead">Letterhead</option>
+          <option value="rack_cards">Rack cards (4 × 9 in)</option>
+          <option value="door_hangers">Door hangers (4.25 × 11 in)</option>
+          <option value="eddm_flats">EDDM direct-mail flats</option>
+          <option value="pdf_preflight">Fix existing Canva / Figma PDFs</option>
           <option value="mixed_print">Mixed print work</option>
         </SelectField>
       </div>
@@ -150,12 +160,16 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
 }
 
 export function LoginForm({ nextPath }: LoginFormProps) {
+  const [emailInput, setEmailInput] = useState("");
   const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [magicPending, setMagicPending] = useState(false);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(undefined);
+    setNotice(undefined);
     setPending(true);
     const form = new FormData(event.currentTarget);
     try {
@@ -183,22 +197,223 @@ export function LoginForm({ nextPath }: LoginFormProps) {
     }
   }
 
+  async function requestMagicLink() {
+    const cleanEmail = emailInput.trim();
+    if (!cleanEmail || !cleanEmail.includes("@")) {
+      setError("Enter your work email above first to receive a magic sign-in link.");
+      return;
+    }
+    setError(undefined);
+    setNotice(undefined);
+    setMagicPending(true);
+    try {
+      const response = await fetch("/api/auth/magic-link", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: cleanEmail, nextPath })
+      });
+      if (!response.ok) {
+        setError(await parseError(response));
+        return;
+      }
+      const payload = (await response.json().catch(() => undefined)) as { message?: string } | undefined;
+      setNotice(payload?.message ?? "If an account exists for that email, a one-click sign-in link has been sent.");
+    } finally {
+      setMagicPending(false);
+    }
+  }
+
   return (
     <form action="/api/auth/login" className="grid gap-4" method="post" onSubmit={submit}>
       <input name="nextPath" type="hidden" value={nextPath} />
-      <Field icon={Mail} label="Work email" name="email" placeholder="you@company.com" required type="email" />
-      <Field icon={LockKeyhole} label="Password" name="password" placeholder="Your password" required type="password" />
+      <Field
+        icon={Mail}
+        label="Work email"
+        name="email"
+        onChange={(e) => setEmailInput(e.target.value)}
+        placeholder="you@company.com"
+        required
+        type="email"
+        value={emailInput}
+      />
+      <div className="grid gap-1">
+        <Field icon={LockKeyhole} label="Password" name="password" placeholder="Your password" required type="password" />
+        <div className="flex justify-end">
+          <Link
+            className="text-xs font-semibold text-brand hover:underline"
+            href={`/forgot-password?next=${encodeURIComponent(nextPath)}`}
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </div>
+
       {error ? <p className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
-      <button className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-5 text-sm font-bold text-white disabled:opacity-60" disabled={pending} type="submit">
+      {notice ? <p className="rounded-[8px] border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">{notice}</p> : null}
+
+      <button className="inline-flex h-12 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-5 text-sm font-bold text-white disabled:opacity-60" disabled={pending || magicPending} type="submit">
         {pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <ArrowRight aria-hidden className="h-4 w-4" />}
         Sign in and continue
       </button>
+
+      <button
+        className="inline-flex h-10 items-center justify-center gap-2 rounded-[8px] border border-border bg-background px-4 text-xs font-bold text-surface-ink transition hover:border-brand disabled:opacity-60"
+        disabled={pending || magicPending}
+        onClick={() => void requestMagicLink()}
+        type="button"
+      >
+        {magicPending ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : <Sparkles aria-hidden className="h-3.5 w-3.5 text-brand" />}
+        Email me a one-click sign-in link instead
+      </button>
+
       <p className="text-center text-sm text-muted">
         New to Trim Proof?{" "}
         <Link className="font-bold text-surface-ink hover:underline" href={`/signup?next=${encodeURIComponent(nextPath)}`}>
           Create an account
         </Link>
       </p>
+    </form>
+  );
+}
+
+export function ForgotPasswordForm({ nextPath }: { nextPath: string }) {
+  const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(undefined);
+    setNotice(undefined);
+    setPending(true);
+    const form = new FormData(event.currentTarget);
+    const hp = String(form.get("websiteUrlHp") ?? "").trim();
+    try {
+      const response = await fetch("/api/auth/forgot-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: String(form.get("email") ?? ""),
+          ...(hp ? { websiteUrlHp: hp } : {})
+        })
+      });
+      if (!response.ok) {
+        setError(await parseError(response));
+        return;
+      }
+      const payload = (await response.json().catch(() => undefined)) as { message?: string } | undefined;
+      setNotice(payload?.message ?? "If an account exists for that email, a password reset link has been sent.");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <form className="grid gap-4" onSubmit={submit}>
+      <div aria-hidden="true" className="hidden">
+        <label htmlFor="forgot-websiteUrlHp">Leave blank</label>
+        <input autoComplete="off" id="forgot-websiteUrlHp" name="websiteUrlHp" tabIndex={-1} type="text" />
+      </div>
+      <Field icon={Mail} label="Work email" name="email" placeholder="you@company.com" required type="email" />
+      {error ? <p className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
+      {notice ? <p className="rounded-[8px] border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">{notice}</p> : null}
+      <button className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-5 text-sm font-bold text-white disabled:opacity-60" disabled={pending} type="submit">
+        {pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <ArrowRight aria-hidden className="h-4 w-4" />}
+        Send password reset link
+      </button>
+      <p className="text-center text-sm text-muted">
+        Remembered your password?{" "}
+        <Link className="font-bold text-surface-ink hover:underline" href={`/login?next=${encodeURIComponent(nextPath)}`}>
+          Back to sign in
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({
+  tokenHash,
+  code,
+  hasRecoverySession = false
+}: {
+  tokenHash?: string;
+  code?: string;
+  hasRecoverySession?: boolean;
+}) {
+  const [accessToken, setAccessToken] = useState<string>();
+  const [error, setError] = useState<string>();
+  const [notice, setNotice] = useState<string>();
+  const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+    const token = hashParams.get("access_token");
+    if (token) {
+      setAccessToken(token);
+    }
+  }, []);
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(undefined);
+    setNotice(undefined);
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const confirmPassword = String(form.get("confirmPassword") ?? "");
+    if (password !== confirmPassword) {
+      setError("Passwords do not match.");
+      return;
+    }
+
+    setPending(true);
+    try {
+      const response = await fetch("/api/auth/reset-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          password,
+          ...(accessToken ? { accessToken } : {}),
+          ...(tokenHash ? { tokenHash } : {}),
+          ...(code ? { code } : {})
+        })
+      });
+      if (!response.ok) {
+        setError(await parseError(response));
+        return;
+      }
+      setNotice("Password updated. Redirecting to your workspace…");
+      window.location.assign("/app");
+    } finally {
+      setPending(false);
+    }
+  }
+
+  const missingToken = !accessToken && !tokenHash && !code && !hasRecoverySession;
+
+  return (
+    <form className="grid gap-4" onSubmit={submit}>
+      {missingToken ? (
+        <p className="rounded-[8px] border border-border bg-background px-3 py-2.5 text-xs leading-5 text-muted">
+          Open this page directly from the password reset link emailed to you, or{" "}
+          <Link className="font-bold text-brand underline" href="/forgot-password">
+            request a fresh reset link
+          </Link>
+          .
+        </p>
+      ) : null}
+      <Field icon={LockKeyhole} label="New password" minLength={12} name="password" placeholder="At least 12 characters" required type="password" />
+      <Field icon={LockKeyhole} label="Confirm new password" minLength={12} name="confirmPassword" placeholder="Repeat new password" required type="password" />
+      {error ? <p className="rounded-[8px] border border-danger/30 bg-danger/10 px-3 py-2 text-sm font-semibold text-danger">{error}</p> : null}
+      {notice ? <p className="rounded-[8px] border border-success/30 bg-success/10 px-3 py-2 text-sm font-semibold text-success">{notice}</p> : null}
+      <button
+        className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-5 text-sm font-bold text-white disabled:opacity-60"
+        disabled={pending || missingToken}
+        type="submit"
+      >
+        {pending ? <Loader2 aria-hidden className="h-4 w-4 animate-spin" /> : <ArrowRight aria-hidden className="h-4 w-4" />}
+        Update password &amp; sign in
+      </button>
     </form>
   );
 }

@@ -2,7 +2,18 @@ import { NextResponse } from "next/server";
 import { accountProfileSchema, profileToUserUpdate } from "@/lib/auth/account-profile";
 import { isAccountAuthConfigured } from "@/lib/auth/account-session";
 import { createAnonSupabaseClient, createServiceSupabaseClient } from "@/lib/db/supabase";
-import { checkRateLimit, getRequestIp, getTrustedAppOrigin, isSameOriginMutation, rateLimitResponse } from "@/lib/security/request";
+import {
+  hasTriggeredHoneypot,
+  isGibberishBotSignupProfile,
+  verifyTurnstileIfConfigured
+} from "@/lib/security/bot-defense";
+import {
+  checkDistributedRateLimit,
+  getRequestIp,
+  getTrustedAppOrigin,
+  isSameOriginMutation,
+  rateLimitResponse
+} from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
 export const runtime = "nodejs";
@@ -88,9 +99,10 @@ export async function POST(request: Request) {
   if (!isSameOriginMutation(request)) {
     return NextResponse.json({ error: "Cross-site signup requests are not allowed." }, { status: 403 });
   }
-  const rateLimit = checkRateLimit({
+  const requestIp = getRequestIp(request);
+  const rateLimit = await checkDistributedRateLimit({
     namespace: "account-signup",
-    key: getRequestIp(request),
+    key: requestIp,
     limit: 5,
     windowMs: 60 * 60 * 1000
   });
@@ -103,9 +115,35 @@ export async function POST(request: Request) {
   }
 
   const { formPost, payload } = await readSignupPayload(request);
+  if (hasTriggeredHoneypot(payload)) {
+    return NextResponse.json({ error: "Account could not be created." }, { status: 400 });
+  }
+  const rawTurnstile =
+    payload && typeof payload === "object"
+      ? String(
+          (payload as Record<string, unknown>).turnstileToken ??
+            (payload as Record<string, unknown>)["cf-turnstile-response"] ??
+            ""
+        )
+      : "";
+  const turnstile = await verifyTurnstileIfConfigured(rawTurnstile || undefined, requestIp);
+  if (!turnstile.ok) {
+    return NextResponse.json({ error: "Complete the security check before creating an account." }, { status: 400 });
+  }
+
   const parsed = accountProfileSchema.safeParse(payload);
   if (!parsed.success) {
     return NextResponse.json({ error: "Complete the required account fields before starting Trim Proof." }, { status: 400 });
+  }
+  if (
+    isGibberishBotSignupProfile({
+      email: parsed.data.email,
+      fullName: parsed.data.fullName,
+      companyName: parsed.data.companyName,
+      role: parsed.data.role
+    })
+  ) {
+    return NextResponse.json({ error: "Enter a valid full name, company name, and work email." }, { status: 400 });
   }
 
   const authClient = createAnonSupabaseClient();

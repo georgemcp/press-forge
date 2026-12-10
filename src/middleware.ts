@@ -32,13 +32,25 @@ function signupUrl(request: NextRequest) {
 }
 
 export function middleware(request: NextRequest) {
-  if (request.nextUrl.pathname === "/app" && !request.cookies.get(accountSessionCookie)?.value) {
-    const url = signupUrl(request);
-    if (!url) {
-      console.error("Trim Proof app redirect is unavailable: NEXT_PUBLIC_APP_URL or APP_URL is not a valid absolute origin");
-      return new NextResponse("Service unavailable", { status: 503 });
+  if (request.nextUrl.pathname === "/app") {
+    const hasSessionCookie = Boolean(request.cookies.get(accountSessionCookie)?.value);
+    const mode = request.nextUrl.searchParams.get("mode");
+    const checkout = request.nextUrl.searchParams.get("checkout");
+    const sessionId = request.nextUrl.searchParams.get("session_id");
+    const requiresAccountRedirect = !hasSessionCookie && (mode === "advanced" || Boolean(checkout) || Boolean(sessionId));
+
+    if (requiresAccountRedirect) {
+      const url = signupUrl(request);
+      if (!url) {
+        console.error("Trim Proof app redirect is unavailable: NEXT_PUBLIC_APP_URL or APP_URL is not a valid absolute origin");
+        return new NextResponse("Service unavailable", { status: 503 });
+      }
+      const response = NextResponse.redirect(url);
+      response.headers.set("X-Robots-Tag", "noindex, nofollow");
+      return response;
     }
-    const response = NextResponse.redirect(url);
+
+    const response = NextResponse.next();
     response.headers.set("X-Robots-Tag", "noindex, nofollow");
     return response;
   }
