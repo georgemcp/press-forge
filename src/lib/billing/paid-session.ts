@@ -319,3 +319,41 @@ export async function releaseExportCredit(sessionId: string, proofJobId: string,
     throw new Error(error.message);
   }
 }
+
+export async function findActiveAccountPaidSession(
+  account: Pick<AccountSession, "userId" | "email">
+): Promise<PaidCheckoutSession | undefined> {
+  const supabase = createServiceSupabaseClient();
+  if (!supabase) {
+    return undefined;
+  }
+
+  const normalizedEmail = account.email.trim().toLowerCase();
+  const { data, error } = await supabase
+    .from("export_orders")
+    .select("stripe_session_id, entitlement, status, created_at")
+    .eq("customer_email", normalizedEmail)
+    .eq("status", "paid")
+    .order("created_at", { ascending: false })
+    .limit(10);
+
+  if (error || !Array.isArray(data) || data.length === 0) {
+    return undefined;
+  }
+
+  for (const row of data) {
+    if (typeof row?.stripe_session_id !== "string" || !row.stripe_session_id.startsWith("cs_")) {
+      continue;
+    }
+    try {
+      const verified = await verifyPaidCheckoutSession(row.stripe_session_id, account);
+      if (verified && !verified.consumed) {
+        return verified;
+      }
+    } catch {
+      // Skip expired, refunded, cancelled, or mismatched orders.
+    }
+  }
+
+  return undefined;
+}

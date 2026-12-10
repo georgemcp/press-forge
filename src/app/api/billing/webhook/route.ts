@@ -97,14 +97,95 @@ async function syncUserSubscriptionStatusByCustomer(
   }
 }
 
-async function handleLifecycleEvent(supabase: SupabaseClient, event: Stripe.Event) {
+const FOREIGN_STRIPE_METADATA_KEYS = [
+  "app",
+  "tenant",
+  "invarent_account_id",
+  "invarent_plan_code",
+  "dramwell_plan_key",
+  "dramwell_signup_kind",
+  "product_key"
+] as const;
+
+function isForeignSharedStripeMetadata(metadata?: Stripe.Metadata | null) {
+  if (!metadata) {
+    return false;
+  }
+  if (metadata.product && metadata.product !== "trimproof") {
+    return true;
+  }
+  if (!metadata.product && FOREIGN_STRIPE_METADATA_KEYS.some((key) => Boolean(metadata[key]))) {
+    return true;
+  }
+  return false;
+}
+
+async function isTrimProofPaymentIntentForRefundTombstone(
+  stripe: NonNullable<ReturnType<typeof getStripeClient>>,
+  supabase: SupabaseClient,
+  paymentIntentId: string,
+  chargeMetadata?: Stripe.Metadata | null
+): Promise<boolean> {
+  if (isForeignSharedStripeMetadata(chargeMetadata)) {
+    return false;
+  }
+  if (chargeMetadata?.product === "trimproof") {
+    return true;
+  }
+
+  // If the order row already exists in Trim Proof's export_orders, transition it directly without calling Stripe.
+  const { data: existing, error: existingError } = await supabase
+    .from("export_orders")
+    .select("id")
+    .eq("stripe_payment_intent_id", paymentIntentId)
+    .limit(1);
+  if (existingError) {
+    throw new Error(existingError.message);
+  }
+  if (existing && existing.length > 0) {
+    return true;
+  }
+
+  // Before writing an early-refund tombstone on a shared Stripe account, confirm the PaymentIntent belongs to a Trim Proof Checkout Session.
+  const listSessions = stripe.checkout?.sessions?.list;
+  if (typeof listSessions !== "function") {
+    return true;
+  }
+  const sessions = await listSessions.call(stripe.checkout.sessions, {
+    payment_intent: paymentIntentId,
+    limit: 1
+  });
+  const matched = sessions?.data?.[0];
+  if (!matched) {
+    return false;
+  }
+  return matched.metadata?.product === "trimproof";
+}
+
+async function handleLifecycleEvent(
+  supabase: SupabaseClient,
+  stripe: NonNullable<ReturnType<typeof getStripeClient>>,
+  event: Stripe.Event
+) {
   if (event.type === "checkout.session.expired" || event.type === "checkout.session.async_payment_failed") {
     const session = event.data.object;
+    if (isForeignSharedStripeMetadata(session.metadata)) {
+      return;
+    }
     await updateExportOrderBySessionId(supabase, session.id, "expired");
   } else if (event.type === "charge.refunded") {
     const charge = event.data.object;
     const paymentIntentId = stripeObjectId(charge.payment_intent);
     if (charge.refunded && paymentIntentId) {
+      const belongsToTrimProof = await isTrimProofPaymentIntentForRefundTombstone(
+        stripe,
+        supabase,
+        paymentIntentId,
+        charge.metadata
+      );
+      if (!belongsToTrimProof) {
+        return;
+      }
       await updateExportOrdersByPaymentIntentId(supabase, paymentIntentId, "refunded");
     }
   } else if (event.type === "invoice.paid") {
@@ -123,6 +204,9 @@ async function handleLifecycleEvent(supabase: SupabaseClient, event: Stripe.Even
     }
   } else if (event.type === "customer.subscription.created" || event.type === "customer.subscription.updated" || event.type === "customer.subscription.deleted") {
     const subscription = event.data.object;
+    if (isForeignSharedStripeMetadata(subscription.metadata)) {
+      return;
+    }
     await updateExportOrdersBySubscriptionId(supabase, subscription.id, exportOrderStatusForSubscription(subscription.status));
     const targetUserStatus = event.type === "customer.subscription.deleted" ? "canceled" : userSubscriptionStatusForStripe(subscription.status);
     await syncUserSubscriptionStatusByCustomer(supabase, stripeObjectId(subscription.customer), targetUserStatus);
@@ -163,8 +247,7 @@ export async function POST(request: Request) {
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object;
-    const product = session.metadata?.product;
-    if (product && product !== "trimproof") {
+    if (isForeignSharedStripeMetadata(session.metadata)) {
       return NextResponse.json({ received: true, ignored: true });
     }
     const entitlement = session.metadata?.entitlement;
@@ -269,7 +352,7 @@ export async function POST(request: Request) {
     }
   } else {
     try {
-      await handleLifecycleEvent(supabase, event);
+      await handleLifecycleEvent(supabase, stripe, event);
     } catch (error) {
       // A 0-row lifecycle update is a logged no-op; only database failures reach here, and Stripe should retry them.
       console.error("Trim Proof Stripe webhook lifecycle update failed", {

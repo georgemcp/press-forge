@@ -91,6 +91,7 @@ export function createFakeOrders(initial: FakeRow[] = []) {
         filters.push({ column, values });
         return builder;
       }),
+      order: vi.fn(() => builder),
       limit: vi.fn(() => builder),
       maybeSingle: vi.fn(() => {
         single = true;

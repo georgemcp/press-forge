@@ -3,7 +3,7 @@ import { z } from "zod";
 import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { designChat } from "@/lib/ai/design-agent";
 import { briefEnhancementSchema } from "@/lib/ai/brief-enhancer";
-import { assetSlotSchema, layoutSpecSchema, textBlockSchema } from "@/lib/print/layout-spec";
+import { assetSlotSchema, layoutSpecPatchSchema, layoutSpecSchema, textBlockSchema } from "@/lib/print/layout-spec";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
 import { describeServerError } from "@/lib/security/server-error";
 
@@ -26,7 +26,7 @@ const chatRequestSchema = z.object({
 
 const chatResponseSchema = z.object({
   message: z.string().min(1).max(4000),
-  specChanges: layoutSpecSchema.partial().optional(),
+  specChanges: layoutSpecPatchSchema.optional(),
   newAssetSlots: z.array(assetSlotSchema).max(8).optional(),
   newTextBlocks: z.array(textBlockSchema).max(64).optional(),
   newStyleDirection: z.string().min(1).max(2000).optional(),

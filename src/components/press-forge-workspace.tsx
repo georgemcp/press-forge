@@ -28,7 +28,7 @@ import {
   Clock,
 } from "lucide-react";
 import { PRINT_PROFILES, PRODUCT_PROFILES, type PrintProfileId, type ProductType } from "@/lib/print/constants";
-import type { LayoutSpec } from "@/lib/print/layout-spec";
+import { layoutSpecSchema, type LayoutSpec } from "@/lib/print/layout-spec";
 import type { BriefEnhancementResult } from "@/lib/ai/brief-enhancer";
 import {
   workspaceReducer,
@@ -54,6 +54,88 @@ interface PressForgeWorkspaceProps {
   initialBrief?: string;
   initialSpec: LayoutSpec;
   initialMode?: WorkspaceMode;
+}
+
+const CHECKOUT_DRAFT_STORAGE_KEY = "trimproof_checkout_draft_v1";
+const CHECKOUT_DRAFT_TTL_MS = 2 * 60 * 60 * 1000;
+
+interface StoredCheckoutDraft {
+  accountEmail: string;
+  savedAt: number;
+  brief: string;
+  enhancedBrief: BriefEnhancementResult | null;
+  spec: LayoutSpec;
+  designRationale: string | null;
+  currentDesignId: string | null;
+  chatMessages: ChatMessage[];
+  designVariations: DesignVariation[];
+  activeVariationId: string | null;
+}
+
+function writeCheckoutDraft(draft: StoredCheckoutDraft) {
+  if (typeof window === "undefined") {
+    return;
+  }
+  try {
+    window.sessionStorage.setItem(CHECKOUT_DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota or privacy-mode errors.
+  }
+}
+
+function readCheckoutDraft(accountEmail: string, clearOnRead: boolean): StoredCheckoutDraft | undefined {
+  if (typeof window === "undefined") {
+    return undefined;
+  }
+  try {
+    const raw = window.sessionStorage.getItem(CHECKOUT_DRAFT_STORAGE_KEY);
+    if (!raw) {
+      return undefined;
+    }
+    const parsed = JSON.parse(raw) as Partial<StoredCheckoutDraft>;
+    if (
+      typeof parsed.accountEmail !== "string" ||
+      parsed.accountEmail.trim().toLowerCase() !== accountEmail.trim().toLowerCase() ||
+      typeof parsed.savedAt !== "number" ||
+      Date.now() - parsed.savedAt > CHECKOUT_DRAFT_TTL_MS
+    ) {
+      window.sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+      return undefined;
+    }
+    const parsedSpec = layoutSpecSchema.safeParse(parsed.spec);
+    if (!parsedSpec.success) {
+      window.sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+      return undefined;
+    }
+    if (clearOnRead) {
+      window.sessionStorage.removeItem(CHECKOUT_DRAFT_STORAGE_KEY);
+    }
+    const variations = Array.isArray(parsed.designVariations)
+      ? parsed.designVariations
+          .filter((v): v is DesignVariation => Boolean(v && typeof v.id === "string" && layoutSpecSchema.safeParse(v.layoutSpec).success))
+          .map((v) => ({ ...v, proof: undefined }))
+      : [];
+    const messages = Array.isArray(parsed.chatMessages)
+      ? parsed.chatMessages.filter(
+          (m): m is ChatMessage =>
+            Boolean(m && (m.role === "user" || m.role === "assistant") && typeof m.content === "string")
+        )
+      : [];
+    return {
+      accountEmail: parsed.accountEmail,
+      savedAt: parsed.savedAt,
+      brief: typeof parsed.brief === "string" && parsed.brief.trim() ? parsed.brief : "",
+      enhancedBrief: (parsed.enhancedBrief as BriefEnhancementResult | null) ?? null,
+      spec: parsedSpec.data,
+      designRationale: typeof parsed.designRationale === "string" ? parsed.designRationale : null,
+      currentDesignId: typeof parsed.currentDesignId === "string" ? parsed.currentDesignId : null,
+      chatMessages: messages,
+      designVariations: variations,
+      activeVariationId: typeof parsed.activeVariationId === "string" ? parsed.activeVariationId : null
+    };
+  } catch {
+    return undefined;
+  }
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────────
@@ -105,14 +187,47 @@ export function PressForgeWorkspace({
   const chatInputRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Handle checkout session verification on mount
+  // Restore pre-checkout workspace draft on return from Stripe, and verify explicit or active paid entitlement
   useEffect(() => {
+    if (checkoutSessionId || checkoutState === "success" || checkoutState === "cancelled") {
+      const restored = readCheckoutDraft(accountEmail, checkoutState === "success");
+      if (restored) {
+        dispatch({
+          type: "RESTORE_CHECKOUT_DRAFT",
+          spec: restored.spec,
+          brief: restored.brief || initialBrief || "Create a premium business card for a modern tech startup.",
+          enhancedBrief: restored.enhancedBrief,
+          designRationale: restored.designRationale,
+          currentDesignId: restored.currentDesignId,
+          chatMessages: restored.chatMessages,
+          designVariations: restored.designVariations,
+          activeVariationId: restored.activeVariationId
+        });
+      }
+    }
+
     if (!checkoutSessionId) {
       if (checkoutState === "cancelled") {
         dispatch({ type: "SET_ERROR", error: "Checkout was cancelled. Advanced export is still locked." });
       }
-      return;
+      let cancelled = false;
+      void (async () => {
+        try {
+          const response = await fetch("/api/billing/session?active=1");
+          if (!response.ok || cancelled) return;
+          const payload = (await response.json().catch(() => undefined)) as { paid?: boolean; session?: PaidSession } | undefined;
+          if (!cancelled && payload?.paid && payload.session) {
+            dispatch({ type: "SET_PAID_SESSION", paidSession: payload.session });
+          }
+        } catch {
+          // Non-blocking background check for returning subscribers / credit holders.
+        }
+      })();
+      return () => {
+        cancelled = true;
+      };
     }
+
     let cancelled = false;
     dispatch({ type: "SET_SESSION_PENDING", sessionPending: true });
     void (async () => {
@@ -129,7 +244,7 @@ export function PressForgeWorkspace({
       dispatch({ type: "SET_SESSION_PENDING", sessionPending: false });
     })();
     return () => { cancelled = true; };
-  }, [checkoutSessionId, checkoutState]);
+  }, [accountEmail, checkoutSessionId, checkoutState, initialBrief]);
 
   // Load uploads on mount
   useEffect(() => {
@@ -235,21 +350,23 @@ export function PressForgeWorkspace({
     } catch { /* noop */ }
   }
 
-  // Silent save used for auto-save after generation (no UI messages)
-  async function handleSaveDesignSilent(specOverride?: LayoutSpec, rationaleOverride?: string) {
+  // Silent save used for auto-save after generation, chat updates, or pre-checkout persistence (no UI messages)
+  async function handleSaveDesignSilent(specOverride?: LayoutSpec, rationaleOverride?: string, existingId?: string | null) {
+    const targetSpec = specOverride || state.spec;
     try {
       const res = await fetch("/api/designs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          id: existingId || undefined,
           name: state.enhancedBrief?.brandName
-            ? `${state.enhancedBrief.brandName} ${PRODUCT_PROFILES[state.productType].label}`
-            : `Untitled ${PRODUCT_PROFILES[state.productType].label}`,
+            ? `${state.enhancedBrief.brandName} ${PRODUCT_PROFILES[targetSpec.productType].label}`
+            : `Untitled ${PRODUCT_PROFILES[targetSpec.productType].label}`,
           brief: state.brief,
           enhancedBrief: state.enhancedBrief,
-          layoutSpec: specOverride || state.spec,
+          layoutSpec: targetSpec,
           designRationale: rationaleOverride || state.designRationale,
-          productType: state.productType,
+          productType: targetSpec.productType,
           referenceImageUrls: state.uploadedFiles.map(f => f.url),
           iterationCount: state.designVariations.length + 1,
         }),
@@ -529,9 +646,12 @@ export function PressForgeWorkspace({
         };
         dispatch({ type: "ADD_DESIGN_VARIATION", variation: newVariation });
         dispatch({ type: "SET_ACTIVE_VARIATION", variationId: newVariation.id });
+        if (state.currentDesignId) {
+          void handleSaveDesignSilent(updatedSpec, data.message, state.currentDesignId);
+        }
       }
 
-      if (data.suggestedAction === "regenerate") {
+      if (data.suggestedAction === "regenerate" && !hasSpecChanges && state.enhancedBrief) {
         await handleGenerateDesign();
       }
     } catch (error) {
@@ -547,6 +667,21 @@ export function PressForgeWorkspace({
     dispatch({ type: "SET_ACCESS_MESSAGE", accessMessage: undefined });
     dispatch({ type: "SET_CHECKOUT_PENDING", checkoutPending: mode });
     try {
+      writeCheckoutDraft({
+        accountEmail,
+        savedAt: Date.now(),
+        brief: state.brief,
+        enhancedBrief: state.enhancedBrief,
+        spec: state.spec,
+        designRationale: state.designRationale,
+        currentDesignId: state.currentDesignId,
+        chatMessages: state.chatMessages,
+        designVariations: state.designVariations.map((v) => ({ ...v, proof: undefined })),
+        activeVariationId: state.activeVariationId
+      });
+      if (state.enhancedBrief || state.currentDesignId || state.chatMessages.length > 0) {
+        await handleSaveDesignSilent(state.spec, state.designRationale ?? undefined, state.currentDesignId);
+      }
       const response = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

@@ -7,6 +7,7 @@ import { buildAdminAccountSummaries, type AdminEconomicsConfig } from "@/lib/adm
 import { normalizeDesignChatResponse } from "@/lib/ai/design-agent";
 import type { BriefEnhancementResult } from "@/lib/ai/brief-enhancer";
 import { sampleBusinessCardLayout } from "@/lib/print/sample-layout";
+import type { LayoutSpec } from "@/lib/print/layout-spec";
 import { clearRateLimitState } from "@/lib/security/request";
 
 const mocks = vi.hoisted(() => ({
@@ -17,7 +18,14 @@ const mocks = vi.hoisted(() => ({
   openaiChatCreate: vi.fn(),
   openaiImagesGenerate: vi.fn(),
   geminiGenerateContent: vi.fn(),
-  constructEvent: vi.fn()
+  constructEvent: vi.fn(),
+  stripeSessionsList: vi.fn(),
+  stripeSessionsRetrieve: vi.fn(),
+  stripeSubscriptionsRetrieve: vi.fn(),
+  accountSession: {
+    userId: "user_paid",
+    email: "buyer@northstar.test"
+  } as { userId: string; email: string } | undefined
 }));
 
 vi.mock("next/server", async (importOriginal) => ({
@@ -43,9 +51,24 @@ vi.mock("@/lib/db/supabase", () => ({
   createServiceSupabaseClient: () => mocks.supabase
 }));
 
+vi.mock("@/lib/auth/account-server", () => ({
+  getAccountSessionFromCookies: async () => mocks.accountSession
+}));
+
 vi.mock("@/lib/billing/stripe", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/billing/stripe")>()),
-  getStripeClient: () => ({ webhooks: { constructEvent: mocks.constructEvent } })
+  getStripeClient: () => ({
+    webhooks: { constructEvent: mocks.constructEvent },
+    checkout: {
+      sessions: {
+        list: mocks.stripeSessionsList,
+        retrieve: mocks.stripeSessionsRetrieve
+      }
+    },
+    subscriptions: {
+      retrieve: mocks.stripeSubscriptionsRetrieve
+    }
+  })
 }));
 
 vi.mock("openai", () => ({
@@ -63,8 +86,13 @@ vi.mock("@google/genai", () => ({
 
 import { POST as sampleLeadPost } from "@/app/api/sample-lead/route";
 import { POST as webhookPost } from "@/app/api/billing/webhook/route";
+import { GET as billingSessionGet } from "@/app/api/billing/session/route";
+import { POST as designChatPost } from "@/app/api/design/chat/route";
 import { generateDesignSpec } from "@/lib/ai/design-generator";
 import { resolveLayoutAssets } from "@/lib/print/assets";
+import { validatePrintableText } from "@/lib/print/pdf-export";
+import { workspaceReducer } from "@/lib/print/workspace-state";
+import { deriveLayoutSpecFromBrief } from "@/lib/print/brief-layout";
 import { createFakeOrders } from "./helpers/fake-orders";
 
 const economics: AdminEconomicsConfig = {
@@ -503,5 +531,354 @@ describe("AI design generation, chat normalization, cross-provider image fallbac
     expect(await res.json()).toEqual({ received: true, ignored: true });
     expect(fake.rows).toHaveLength(0);
     expect(mocks.analytics).not.toHaveBeenCalled();
+  });
+
+  it("never injects Zod default assetSlots=[] / cropMarks=true into specChanges and preserves untouched blocks on 1-block complete patches", async () => {
+    vi.stubEnv("OPENAI_API_KEY", "sk-test");
+    mocks.accountSession = { userId: "user_paid", email: "buyer@northstar.test" };
+
+    const cardWithAssetsAndCustomSpecs = {
+      ...sampleBusinessCardLayout,
+      printProfile: "FOGRA39" as const,
+      cropMarks: false,
+      assetSlots: [
+        {
+          id: "bg-01",
+          kind: "background" as const,
+          prompt: "Warm cream paper texture print background",
+          providerHint: "gemini" as const,
+          x: 0,
+          y: 0,
+          width: 3.5,
+          height: 2,
+          minimumDpi: 300
+        }
+      ]
+    };
+
+    const firstBlock = cardWithAssetsAndCustomSpecs.textBlocks[0];
+    mocks.openaiChatCreate.mockReset();
+    mocks.openaiChatCreate.mockResolvedValueOnce({
+      choices: [
+        {
+          message: {
+            content: JSON.stringify({
+              message: "Updated the brand text to NORTHSTAR ROASTERY SEATTLE.",
+              specChanges: [],
+              newTextBlocks: [
+                {
+                  ...firstBlock,
+                  content: "NORTHSTAR ROASTERY SEATTLE"
+                }
+              ],
+              newAssetSlots: [],
+              newStyleDirection: null,
+              suggestedAction: "tweak"
+            })
+          }
+        }
+      ]
+    });
+
+    const chatRes = await designChatPost(
+      new Request("https://trimproof.com/api/design/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: [{ role: "user", content: "Change ONLY the brand text to NORTHSTAR ROASTERY SEATTLE" }],
+          context: {
+            brief: "Northstar Roastery card",
+            currentSpec: cardWithAssetsAndCustomSpecs,
+            iteration: 1,
+            productType: "business_card"
+          }
+        })
+      })
+    );
+
+    expect(chatRes.status).toBe(200);
+    const body = (await chatRes.json()) as {
+      specChanges?: Record<string, unknown>;
+      newTextBlocks?: typeof sampleBusinessCardLayout.textBlocks;
+      newAssetSlots?: unknown;
+    };
+
+    // Must preserve all 6 text blocks instead of wiping out the other 5 blocks
+    expect(body.newTextBlocks).toHaveLength(cardWithAssetsAndCustomSpecs.textBlocks.length);
+    expect(body.newTextBlocks?.[0]?.content).toBe("NORTHSTAR ROASTERY SEATTLE");
+
+    // Must NOT inject default assetSlots=[], cropMarks=true, or printProfile=USWebCoatedSWOP
+    expect(body.newAssetSlots).toBeUndefined();
+    expect(body.specChanges?.assetSlots).toBeUndefined();
+    expect(body.specChanges?.cropMarks).toBeUndefined();
+    expect(body.specChanges?.printProfile).toBeUndefined();
+
+    const mergedSpec = {
+      ...cardWithAssetsAndCustomSpecs,
+      ...(body.specChanges ?? {}),
+      ...(body.newTextBlocks ? { textBlocks: body.newTextBlocks } : {}),
+      ...(body.newAssetSlots ? { assetSlots: body.newAssetSlots as typeof cardWithAssetsAndCustomSpecs.assetSlots } : {})
+    };
+    expect(mergedSpec.assetSlots).toHaveLength(1);
+    expect(mergedSpec.cropMarks).toBe(false);
+    expect(mergedSpec.printProfile).toBe("FOGRA39");
+    await expect(validatePrintableText(mergedSpec)).resolves.toBeUndefined();
+  });
+
+  it("reflows multi-turn oversized 48pt+ chat edits and preserves background asset updates without silently dropping user copy", async () => {
+    let spec: LayoutSpec = {
+      ...sampleBusinessCardLayout,
+      assetSlots: [
+        {
+          id: "bg-01",
+          kind: "background" as const,
+          prompt: "Warm cream paper texture print background",
+          providerHint: "gemini" as const,
+          x: 0,
+          y: 0,
+          width: 3.5,
+          height: 2,
+          minimumDpi: 300
+        }
+      ]
+    };
+
+    // Turn 1: Extreme 48pt headline + long uppercase copy on a 3.5 x 2 in card + new dark espresso background prompt
+    const turn1 = await normalizeDesignChatResponse(
+      {
+        message: "Updated the headline to 48pt and switched the background to dark roasted espresso paper.",
+        newTextBlocks: spec.textBlocks.map((b, idx) =>
+          idx === 0
+            ? {
+                ...b,
+                content: "ARTISAN SMALL-BATCH ESPRESSO & SINGLE ORIGIN COFFEE ROASTERS",
+                fontSize: 48
+              }
+            : b
+        ),
+        newAssetSlots: [
+          {
+            id: "bg-01",
+            kind: "background",
+            prompt: "Rich dark roasted espresso craft paper texture without text",
+            providerHint: "gemini",
+            x: 0,
+            y: 0,
+            width: 3.5,
+            height: 2,
+            minimumDpi: 300
+          }
+        ],
+        suggestedAction: "tweak"
+      },
+      spec,
+      "Make the headline 48pt, change it to ARTISAN SMALL-BATCH ESPRESSO & SINGLE ORIGIN COFFEE ROASTERS, and change background to dark roasted espresso paper"
+    );
+
+    expect(turn1.newTextBlocks).toBeDefined();
+    expect(turn1.newTextBlocks?.[0]?.content).toBe(
+      "ARTISAN SMALL-BATCH ESPRESSO & SINGLE ORIGIN COFFEE ROASTERS"
+    );
+    expect(turn1.newTextBlocks![0].fontSize).toBeLessThan(48);
+    expect(turn1.message).toContain("scaled to fit cleanly");
+    expect(turn1.newAssetSlots?.[0]?.prompt).toContain("dark roasted espresso");
+
+    spec = {
+      ...spec,
+      ...(turn1.specChanges ?? {}),
+      ...(turn1.newTextBlocks ? { textBlocks: turn1.newTextBlocks } : {}),
+      ...(turn1.newAssetSlots ? { assetSlots: turn1.newAssetSlots } : {})
+    };
+    await expect(validatePrintableText(spec)).resolves.toBeUndefined();
+
+    // Turn 2: Add a foreground corner icon + 36pt subhead while preserving existing background art
+    const turn2 = await normalizeDesignChatResponse(
+      {
+        message: "Added a coffee bean icon in the top right and increased the subhead.",
+        newTextBlocks: spec.textBlocks.map((b, idx) => (idx === 1 ? { ...b, fontSize: 36 } : b)),
+        newAssetSlots: [
+          {
+            id: "icon-bean",
+            kind: "icon",
+            prompt: "Minimalist geometric coffee bean line mark",
+            providerHint: "openai",
+            x: 1.0,
+            y: 1.5,
+            width: 0.9,
+            height: 0.9,
+            minimumDpi: 300
+          }
+        ]
+      },
+      spec,
+      "Add a minimalist coffee bean icon in the top right corner and make the subhead 36pt"
+    );
+
+    expect(turn2.newTextBlocks).toBeDefined();
+    expect(turn2.newAssetSlots?.some((s) => s.id === "bg-01")).toBe(true);
+    spec = {
+      ...spec,
+      ...(turn2.specChanges ?? {}),
+      ...(turn2.newTextBlocks ? { textBlocks: turn2.newTextBlocks } : {}),
+      ...(turn2.newAssetSlots ? { assetSlots: turn2.newAssetSlots } : {})
+    };
+    await expect(validatePrintableText(spec)).resolves.toBeUndefined();
+  });
+
+  it("ignores charge.refunded events from foreign apps on the shared Stripe account without writing bogus refund tombstones", async () => {
+    vi.stubEnv("STRIPE_WEBHOOK_SECRET", "whsec_test");
+    const fake = createFakeOrders();
+    mocks.supabase = fake.supabase;
+
+    // Foreign app refund: Stripe Checkout lookup returns a non-trimproof session (or no session)
+    mocks.stripeSessionsList.mockReset();
+    mocks.stripeSessionsList.mockResolvedValueOnce({
+      data: [{ id: "cs_foreign", metadata: { app: "djottanta", product_key: "academy_membership" } }]
+    });
+    mocks.constructEvent.mockReturnValueOnce({
+      id: "evt_foreign_refund",
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_foreign",
+          refunded: true,
+          payment_intent: "pi_foreign_app",
+          metadata: {}
+        }
+      }
+    });
+
+    const foreignRes = await webhookPost(
+      new Request("https://trimproof.com/api/billing/webhook", { method: "POST", body: "evt" })
+    );
+    expect(foreignRes.status).toBe(200);
+    expect(fake.rows).toHaveLength(0);
+
+    // Genuine Trim Proof early refund (arriving before checkout.session.completed): writes refund tombstone
+    mocks.stripeSessionsList.mockResolvedValueOnce({
+      data: [{ id: "cs_tp_real", metadata: { product: "trimproof", entitlement: "export_credit" } }]
+    });
+    mocks.constructEvent.mockReturnValueOnce({
+      id: "evt_tp_early_refund",
+      type: "charge.refunded",
+      data: {
+        object: {
+          id: "ch_tp_real",
+          refunded: true,
+          payment_intent: "pi_tp_real",
+          metadata: {}
+        }
+      }
+    });
+
+    const tpRes = await webhookPost(
+      new Request("https://trimproof.com/api/billing/webhook", { method: "POST", body: "evt" })
+    );
+    expect(tpRes.status).toBe(200);
+    expect(fake.rows).toHaveLength(1);
+    expect(fake.rows[0]).toMatchObject({
+      stripe_session_id: "refund-tombstone:pi_tp_real",
+      status: "refunded"
+    });
+  });
+
+  it("auto-unlocks active Pro subscriptions and unused export credits via GET /api/billing/session?active=1 and restores pre-checkout workspace drafts", async () => {
+    mocks.accountSession = { userId: "user_paid", email: "buyer@northstar.test" };
+    const fake = createFakeOrders([
+      {
+        stripe_session_id: "cs_pro_active",
+        entitlement: "subscription",
+        status: "paid",
+        customer_email: "buyer@northstar.test"
+      }
+    ]);
+    mocks.supabase = fake.supabase;
+    mocks.stripeSessionsRetrieve.mockReset();
+    mocks.stripeSessionsRetrieve.mockResolvedValueOnce({
+      id: "cs_pro_active",
+      metadata: { product: "trimproof", entitlement: "subscription", user_id: "user_paid" },
+      client_reference_id: "user_paid",
+      mode: "subscription",
+      status: "complete",
+      payment_status: "paid",
+      customer: "cus_pro",
+      subscription: "sub_pro",
+      customer_details: { email: "buyer@northstar.test" }
+    });
+    mocks.stripeSubscriptionsRetrieve.mockReset();
+    mocks.stripeSubscriptionsRetrieve.mockResolvedValueOnce({
+      id: "sub_pro",
+      status: "active",
+      current_period_start: 1796000000,
+      current_period_end: 1798600000
+    });
+
+    const activeRes = await billingSessionGet(
+      new Request("https://trimproof.com/api/billing/session?active=1")
+    );
+    expect(activeRes.status).toBe(200);
+    const activeBody = (await activeRes.json()) as { paid: boolean; session?: { id: string; entitlement: string } };
+    expect(activeBody.paid).toBe(true);
+    expect(activeBody.session?.id).toBe("cs_pro_active");
+    expect(activeBody.session?.entitlement).toBe("subscription");
+
+    // Also verify RESTORE_CHECKOUT_DRAFT preserves a custom flyer across Stripe Checkout return
+    const flyerSpec = deriveLayoutSpecFromBrief({
+      brief: "Grand opening flyer for Northstar Roastery Saturday",
+      productType: "flyer",
+      cropMarks: false
+    });
+    const restoredState = workspaceReducer(
+      {
+        mode: "advanced",
+        brief: "Default card brief",
+        enhancedBrief: null,
+        productType: "business_card",
+        printProfile: "USWebCoatedSWOP",
+        pdfxLevel: "PDF/X-1a:2001",
+        cropMarks: true,
+        spec: sampleBusinessCardLayout,
+        proof: undefined,
+        error: undefined,
+        checkoutPending: undefined,
+        accessPending: false,
+        portalPending: false,
+        accessMessage: undefined,
+        paidSession: undefined,
+        sessionPending: true,
+        isPending: false,
+        isEnhancing: false,
+        isGenerating: false,
+        uploadedFiles: [],
+        designVariations: [],
+        chatMessages: [],
+        activeVariationId: null,
+        designRationale: null,
+        leftPanelTab: "brief",
+        enhanceError: null,
+        chatError: null,
+        isChatPending: false,
+        savedDesigns: [],
+        currentDesignId: null,
+        isSaving: false,
+        isLoadingDesigns: false,
+        saveMessage: null
+      },
+      {
+        type: "RESTORE_CHECKOUT_DRAFT",
+        spec: flyerSpec,
+        brief: "Grand opening flyer for Northstar Roastery Saturday",
+        enhancedBrief: null,
+        designRationale: "Custom flyer rationale",
+        currentDesignId: "design-flyer-1",
+        chatMessages: [{ role: "user", content: "Make headline bold" }],
+        designVariations: [],
+        activeVariationId: null
+      }
+    );
+    expect(restoredState.productType).toBe("flyer");
+    expect(restoredState.spec.productType).toBe("flyer");
+    expect(restoredState.cropMarks).toBe(false);
+    expect(restoredState.currentDesignId).toBe("design-flyer-1");
   });
 });

@@ -206,8 +206,15 @@ import { createRoot } from "react-dom/client";
 import { PressForgeWorkspace } from "./src/components/press-forge-workspace";
 import { sampleBusinessCardLayout } from "./src/lib/print/sample-layout";
 window.dataLayer = [];
+const qs = new URLSearchParams(window.location.search);
 createRoot(document.getElementById("root")).render(
-  <PressForgeWorkspace accountEmail="buyer@example.test" checkoutSessionId="cs_test" initialMode="advanced" initialSpec={sampleBusinessCardLayout} />
+  <PressForgeWorkspace
+    accountEmail="buyer@example.test"
+    checkoutSessionId={qs.get("session_id") || "cs_test"}
+    checkoutState={qs.get("checkout") || undefined}
+    initialMode="advanced"
+    initialSpec={sampleBusinessCardLayout}
+  />
 );`,
       loader: "tsx",
       resolveDir: root
@@ -261,9 +268,18 @@ createRoot(document.getElementById("root")).render(
       if (!url.pathname.startsWith("/api/")) return route.continue();
       const reply = (body, status = 200) =>
         route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-      if (url.pathname === "/api/billing/session") return reply({ session: { id: "cs_test", entitlement: "subscription" } });
+      if (url.pathname === "/api/billing/session") {
+        const sid = url.searchParams.get("session_id") || "cs_test";
+        return reply({ paid: true, session: { id: sid, entitlement: sid === "cs_roundtrip" ? "export_credit" : "subscription" } });
+      }
+      if (url.pathname === "/api/billing/checkout") {
+        return reply({ url: `${origin}/?mode=advanced&checkout=success&session_id=cs_roundtrip` });
+      }
       if (url.pathname === "/api/upload") return reply({ files: [] });
       if (url.pathname === "/api/designs") {
+        if (route.request().method() === "POST") {
+          return reply({ success: true, id: "saved_poster_ai" });
+        }
         const id = url.searchParams.get("id");
         if (id === "saved_poster_ai") {
           return reply({
@@ -373,6 +389,16 @@ createRoot(document.getElementById("root")).render(
     assert.equal(proofPayloads[1].spec.printProfile, "FOGRA39");
     assert.equal(proofPayloads[1].spec.styleDirection, "Saved AI Brutalist Jazz Poster");
     assert.equal(proofPayloads[1].spec.textBlocks[0].content, "BLUE NOTE FESTIVAL");
+
+    // Verify full Stripe Checkout round-trip preserves the active custom Poster design across full page navigation
+    await page.getByRole("button", { name: "Buy credit · $12", exact: true }).click();
+    await page.waitForURL(`${origin}/?mode=advanced&checkout=success&session_id=cs_roundtrip`);
+    await page.getByRole("button", { name: "Generate press proof", exact: true }).click();
+    await page.getByRole("link", { name: "Download PDF/X proof", exact: true }).waitFor();
+    assert.equal(proofPayloads.length, 3);
+    assert.equal(proofPayloads[2].checkoutSessionId, "cs_roundtrip");
+    assert.equal(proofPayloads[2].spec.productType, "poster", "Post-checkout redirect must restore pre-checkout poster design");
+    assert.equal(proofPayloads[2].spec.textBlocks[0].content, "BLUE NOTE FESTIVAL");
   } finally {
     await browser.close();
     await new Promise((resolve) => server.close(resolve));

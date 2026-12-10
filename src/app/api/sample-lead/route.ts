@@ -149,8 +149,8 @@ async function persistSampleContactDetails(
 ) {
   const auditAllowance = checkRateLimit({
     namespace: "sample-lead-audit",
-    key: `${input.email}:${input.sampleKind}`,
-    limit: 1,
+    key: `${input.email}:${input.source}:${input.sampleKind}`,
+    limit: 2,
     windowMs: 60 * 60 * 1000
   });
   if (!auditAllowance.allowed) {
