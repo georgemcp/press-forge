@@ -93,13 +93,10 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
         <Field icon={Building2} label="Company" name="companyName" placeholder="Acme Print Studio" required />
         <Field label="Role" name="role" placeholder="Owner, designer, production lead" required />
       </div>
-      <details className="rounded-[8px] border border-border px-3 py-3">
-        <summary className="cursor-pointer text-sm font-semibold text-surface-ink">Add contact details (optional)</summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          <Field label="Company website" name="companyWebsite" placeholder="company.com" />
-          <Field icon={Phone} label="Phone" name="phone" placeholder="Optional" type="tel" />
-        </div>
-      </details>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="Company website (optional)" name="companyWebsite" placeholder="company.com" />
+        <Field icon={Phone} label="Phone (optional)" name="phone" placeholder="Optional" type="tel" />
+      </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <SelectField label="Monthly print jobs" name="monthlyPrintJobs">
           <option value="1-3">1-3 jobs</option>

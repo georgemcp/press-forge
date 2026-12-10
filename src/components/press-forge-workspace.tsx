@@ -502,9 +502,18 @@ export function PressForgeWorkspace({
       dispatch({ type: "ADD_CHAT_MESSAGE", message: { role: "assistant", content: data.message } });
 
       // Apply changes if any
-      if (data.newTextBlocks || data.newAssetSlots || data.newStyleDirection) {
+      const hasSpecChanges = Boolean(
+        data.newTextBlocks ||
+        data.newAssetSlots ||
+        data.newStyleDirection ||
+        (data.specChanges && Object.keys(data.specChanges).length > 0)
+      );
+      if (hasSpecChanges) {
+        const baseSpec = activeVariation?.layoutSpec || state.spec;
         const updatedSpec: LayoutSpec = {
-          ...(activeVariation?.layoutSpec || state.spec),
+          ...baseSpec,
+          ...(data.specChanges ?? {}),
+          productType: baseSpec.productType,
           ...(data.newTextBlocks ? { textBlocks: data.newTextBlocks } : {}),
           ...(data.newAssetSlots ? { assetSlots: data.newAssetSlots } : {}),
           ...(data.newStyleDirection ? { styleDirection: data.newStyleDirection } : {}),

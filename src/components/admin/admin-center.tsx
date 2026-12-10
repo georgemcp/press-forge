@@ -219,8 +219,21 @@ export function AdminCenter({ data, range }: { data: AdminCenterData; range: Adm
                 <tr className="border-t border-border" key={account.email}>
                   <td className="px-3 py-3">
                     <div className="font-semibold text-surface-ink">{account.email}</div>
-                    <div className="text-xs text-muted">{account.companyName ?? account.accountSource}</div>
-                    {account.role || account.monthlyPrintJobs ? <div className="text-xs text-muted">{[account.role, account.monthlyPrintJobs ? `${account.monthlyPrintJobs} jobs/mo` : undefined].filter(Boolean).join(" · ")}</div> : null}
+                    <div className="text-xs text-muted">
+                      {[account.fullName, account.companyName ?? account.accountSource].filter(Boolean).join(" · ")}
+                    </div>
+                    {account.phone || account.role || account.monthlyPrintJobs ? (
+                      <div className="text-xs text-muted">
+                        {[account.phone, account.role, account.monthlyPrintJobs ? `${account.monthlyPrintJobs} jobs/mo` : undefined]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </div>
+                    ) : null}
+                    {account.signupSources?.length ? (
+                      <div className="text-[11px] font-medium text-brand">
+                        {account.signupSources.slice(0, 2).join(", ")}
+                      </div>
+                    ) : null}
                   </td>
                   <td className="px-3 py-3 font-semibold">{money(account.revenueCents)}</td>
                   <td className="px-3 py-3">

@@ -240,6 +240,7 @@ export async function getAdminCenterData(range: AdminRange): Promise<AdminCenter
     signups,
     users,
     management: accountManagement,
+    auditEvents,
     generatedProofs,
     economics,
     periodDays: rangeDays(range)
@@ -248,7 +249,7 @@ export async function getAdminCenterData(range: AdminRange): Promise<AdminCenter
   return {
     range,
     summary,
-    accounts: buildAdminAccountSummaries({ orders, signups, users, management: accountManagement, economics }),
+    accounts: buildAdminAccountSummaries({ orders, signups, users, management: accountManagement, auditEvents, economics }),
     orders,
     subscriptions: orders.filter((order) => order.entitlement === "subscription"),
     signups,

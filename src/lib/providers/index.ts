@@ -12,3 +12,13 @@ export function getCreativeProvider(slot: AssetSlot): CreativeProvider {
   }
   return new OpenAiImageProvider();
 }
+
+export function getFallbackCreativeProvider(primaryId: CreativeProvider["id"]): CreativeProvider | undefined {
+  if (primaryId === "gemini" && process.env.OPENAI_API_KEY) {
+    return new OpenAiImageProvider();
+  }
+  if (primaryId === "openai" && process.env.GEMINI_API_KEY) {
+    return new GeminiImageProvider();
+  }
+  return undefined;
+}

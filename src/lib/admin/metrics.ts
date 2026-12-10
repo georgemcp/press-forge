@@ -4,6 +4,7 @@ export type ExportOrderRow = Tables<"export_orders">;
 export type EmailSignupRow = Tables<"email_signups">;
 export type UserRow = Tables<"users">;
 export type AccountManagementRow = Tables<"account_management">;
+export type AdminAuditEventRow = Tables<"admin_audit_events">;
 
 export interface GeneratedProofJob {
   id: string;
@@ -33,10 +34,13 @@ export interface AdminAccountSummary {
   lastActivityAt?: string;
   fullName?: string;
   companyName?: string;
+  companyWebsite?: string;
+  phone?: string;
   role?: string;
   monthlyPrintJobs?: string;
   primaryUseCase?: string;
   planInterest?: string;
+  signupSources?: string[];
   stripeCustomerId?: string;
   managementStatus?: string;
   managementNotes?: string;
@@ -84,6 +88,7 @@ export interface AdminMetricsInput {
   signups: EmailSignupRow[];
   users: UserRow[];
   management?: AccountManagementRow[];
+  auditEvents?: AdminAuditEventRow[];
   generatedProofs: GeneratedProofJob[];
   economics: AdminEconomicsConfig;
   periodDays?: number;
@@ -149,8 +154,20 @@ export function getOrderAccountEmail(order: Pick<ExportOrderRow, "customer_email
   return order.customer_email ? normalizeAdminEmail(order.customer_email) : `${key}@stripe.trimproof`;
 }
 
-export function buildAdminAccountSummaries(input: Pick<AdminMetricsInput, "orders" | "signups" | "users" | "management" | "economics">) {
+export function buildAdminAccountSummaries(input: Pick<AdminMetricsInput, "orders" | "signups" | "users" | "management" | "auditEvents" | "economics">) {
   const accounts = new Map<string, AdminAccountSummary>();
+
+  function addSignupSource(account: AdminAccountSummary, rawSource?: string | null) {
+    const clean = rawSource?.trim();
+    if (!clean) {
+      return;
+    }
+    if (!account.signupSources) {
+      account.signupSources = [clean];
+    } else if (!account.signupSources.includes(clean)) {
+      account.signupSources.push(clean);
+    }
+  }
 
   function ensureAccount(email: string, source: AdminAccountSummary["accountSource"], createdAt?: string) {
     const normalized = normalizeAdminEmail(email);
@@ -188,6 +205,8 @@ export function buildAdminAccountSummaries(input: Pick<AdminMetricsInput, "order
     const account = ensureAccount(user.email, "user", user.created_at);
     account.fullName = user.full_name ?? account.fullName;
     account.companyName = user.company_name ?? account.companyName;
+    account.companyWebsite = user.company_website ?? account.companyWebsite;
+    account.phone = user.phone ?? account.phone;
     account.role = user.role ?? account.role;
     account.monthlyPrintJobs = user.monthly_print_jobs ?? account.monthlyPrintJobs;
     account.primaryUseCase = user.primary_use_case ?? account.primaryUseCase;
@@ -197,7 +216,39 @@ export function buildAdminAccountSummaries(input: Pick<AdminMetricsInput, "order
   }
 
   for (const signup of input.signups) {
-    ensureAccount(signup.email, "signup", signup.created_at);
+    const account = ensureAccount(signup.email, "signup", signup.created_at);
+    addSignupSource(account, signup.source);
+    if (!account.lastActivityAt || signup.updated_at > account.lastActivityAt) {
+      account.lastActivityAt = signup.updated_at;
+    }
+  }
+
+  for (const event of input.auditEvents ?? []) {
+    if (event.action !== "sample.contact_captured" || !event.target_id.includes("@")) {
+      continue;
+    }
+    const account = ensureAccount(event.target_id, "signup", event.created_at);
+    const meta =
+      event.metadata && typeof event.metadata === "object" && !Array.isArray(event.metadata)
+        ? (event.metadata as Record<string, unknown>)
+        : undefined;
+    if (meta) {
+      if (!account.fullName && typeof meta.fullName === "string" && meta.fullName.trim()) {
+        account.fullName = meta.fullName.trim();
+      }
+      if (!account.companyName && typeof meta.companyName === "string" && meta.companyName.trim()) {
+        account.companyName = meta.companyName.trim();
+      }
+      if (!account.phone && typeof meta.phone === "string" && meta.phone.trim()) {
+        account.phone = meta.phone.trim();
+      }
+      if (typeof meta.source === "string" && meta.source.trim()) {
+        addSignupSource(account, `sample_${meta.source.trim()}`);
+      }
+    }
+    if (!account.lastActivityAt || event.created_at > account.lastActivityAt) {
+      account.lastActivityAt = event.created_at;
+    }
   }
 
   for (const order of input.orders) {
