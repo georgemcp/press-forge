@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     template: "%s | Trim Proof"
   },
   description:
-    "Create flyers, posters, brochures, business cards, postcards, and letterhead with AI-assisted artwork and deterministic PDF/X-1a preflight checks for bleed, crop marks, CMYK, 300 DPI, and embedded vector fonts. Free watermarked demo; clean exports start at $12.",
+    "Create 1-sided or 2-sided flyers, posters, tri-fold brochures, business cards, postcards, letterhead, rack cards, door hangers, and USPS EDDM flats—or repair Canva, Figma, and Word PDFs in 1 click into verified ISO PDF/X-1a:2001 (%PDF-1.3) files with 0.125 in bleed, CMYK ICC profiles, 24 static fonts, and 300 DPI checks.",
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "32x32", type: "image/x-icon" },
@@ -32,9 +32,9 @@ export const metadata: Metadata = {
     apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }]
   },
   openGraph: {
-    title: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
+    title: "Trim Proof | Print-Ready PDF/X-1a Studio & 1-Click PDF Prepress Fixer",
     description:
-      "Turn a print brief into a checked PDF/X-1a file with 0.125 in bleed, crop marks, CMYK ICC profiles, 300 DPI verification, and embedded vector text. Free watermarked demo, $12 single export, or $49/month for 15 exports.",
+      "Test the live print studio with zero signup, get 3 free native 4K AI previews, or fix any Canva/Figma/Word PDF with 0.125 in bleed and CMYK PDF/X-1a:2001. $12 single export or $49/mo Pro (15 exports) with 14-day free typo re-exports.",
     url: "/",
     siteName: "Trim Proof",
     images: [
@@ -49,9 +49,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Trim Proof | Print-Ready PDF/X Generator & Prepress Preflight Studio",
+    title: "Trim Proof | Print-Ready PDF/X-1a Studio & 1-Click PDF Prepress Fixer",
     description:
-      "AI-assisted print design with deterministic PDF/X-1a preflight checks. Try a free watermarked demo; clean exports are $12 each or $49/month for 15 exports.",
+      "Design 9 print formats (1- or 2-sided) with .svg logos and 100% K vector QR codes—or repair existing PDFs to verified CMYK PDF/X-1a:2001. Credits never spend unless preflight passes.",
     images: ["/trim-proof-workspace-concept.png"]
   },
   ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION

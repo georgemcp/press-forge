@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowRight, CheckCircle2, TableProperties } from "lucide-react";
+import { ArrowRight, CheckCircle2, Sparkles, TableProperties, Wrench } from "lucide-react";
 import { TrackedCtaLink } from "@/components/marketing-client";
 import { PdfPreflightInspector } from "@/components/pdf-preflight-inspector";
 import { SiteFooter, SiteHeader } from "@/components/site-chrome";
@@ -33,7 +33,7 @@ function buildConversionPaths(inferredProduct?: string) {
       id: "demo" as const,
       name: "Create a demo account",
       price: "$0",
-      body: "See a watermarked sample proof, bleed guides, crop marks, and preflight report before buying a clean export.",
+      body: "Test the canvas with no signup, or create a free account for 3 watermarked 4K AI previews, .svg/.png logos, 100% K QR codes, and full preflight checks.",
       href: demoHref,
       cta: "Create demo account",
       event: "dummy_proof_started" as const
@@ -42,7 +42,7 @@ function buildConversionPaths(inferredProduct?: string) {
       id: "export" as const,
       name: "Buy one export credit",
       price: "$12",
-      body: "Use advanced mode for one production PDF/X-1a export when a specific print job is ready.",
+      body: "Unlock 1 clean ISO PDF/X-1a:2001 (%PDF-1.3) export OR 1-Click Fix My Existing PDF (up to 24 pages), with 14-day free typo re-exports in your Vault.",
       href: singleExportHref,
       cta: "Buy export credit",
       event: "advanced_mode_selected" as const
@@ -51,7 +51,7 @@ function buildConversionPaths(inferredProduct?: string) {
       id: "pro" as const,
       name: "Use Trim Proof Pro",
       price: "$49/mo",
-      body: "Choose the subscription when repeat flyers, cards, posters, brochures, postcards, or letterhead jobs need checked files.",
+      body: "Get 15 monthly exports across all 9 formats & PDF repairs, plus CSV Front+Back business-card batching and shareable client proof links.",
       href: proHref,
       cta: "Start Pro",
       event: "advanced_mode_selected" as const
@@ -94,6 +94,10 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
   const conversionPaths = buildConversionPaths(inferredProduct);
   const formatDemoHref = conversionPaths[0].href;
   const formatSingleExportHref = conversionPaths[1].href;
+  const instantStudioHref = inferredProduct ? `/app?product=${encodeURIComponent(inferredProduct)}` : "/app";
+  const instantFixPdfHref = inferredProduct
+    ? `/app?tab=fix_pdf&product=${encodeURIComponent(inferredProduct)}`
+    : "/app?tab=fix_pdf";
 
   const faqSchema = {
     "@context": "https://schema.org",
@@ -116,6 +120,10 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
             datePublished: publishedAt,
             dateModified: updatedAt,
             mainEntityOfPage: `${origin}/tools/${page.slug}`,
+            speakable: {
+              "@type": "SpeakableSpecification",
+              cssSelector: [".direct-answer"]
+            },
             image: `${origin}/trim-proof-workspace-concept.png`,
             keywords: page.keywords.join(", "),
             author: {
@@ -205,12 +213,36 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
 
           <h1 className="mt-4 font-display text-4xl font-bold leading-[1.06] text-surface-ink sm:text-5xl">{page.h1}</h1>
 
-          <div className="mt-6 rounded-[8px] border border-border bg-surface p-5 shadow-xs">
+          <div className="direct-summary direct-answer paper-card mt-6 rounded-[10px] p-5 sm:p-6">
             <p className="text-xs font-bold uppercase tracking-wider text-brand">Direct answer</p>
             <p className="mt-2 text-lg leading-8 text-surface-ink">{page.answer}</p>
           </div>
 
           <p className="mt-5 text-base leading-7 text-muted">{page.intent}</p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+            <TrackedCtaLink
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] bg-accent px-5 text-sm font-bold text-accent-ink shadow-sm transition hover:opacity-95"
+              event="dummy_proof_started"
+              href={instantStudioHref}
+              source={`tool_instant_studio_${page.slug}`}
+            >
+              <Sparkles aria-hidden className="h-4 w-4" />
+              {inferredProfile
+                ? `Open ${inferredProfile.label} Studio — No Signup`
+                : "Open Live Studio — No Signup"}
+              <ArrowRight aria-hidden className="h-4 w-4" />
+            </TrackedCtaLink>
+            <TrackedCtaLink
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-[8px] border border-border bg-surface px-5 text-sm font-bold text-surface-ink transition hover:border-surface-ink"
+              event="fix_pdf_bridge_clicked"
+              href={instantFixPdfHref}
+              source={`tool_instant_fix_${page.slug}`}
+            >
+              <Wrench aria-hidden className="h-4 w-4 text-brand" />
+              1-Click Fix My Existing PDF
+            </TrackedCtaLink>
+          </div>
 
           {inferredProfile ? (
             <div className="mt-6 flex flex-col gap-3 rounded-[8px] border border-brand/30 bg-brand-soft/45 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -219,11 +251,11 @@ export default async function ToolLandingPage({ params }: ToolPageProps) {
                   Supported {inferredProfile.label} profile: {inferredProfile.trimWidthIn} x {inferredProfile.trimHeightIn} in trim · +{inferredProfile.bleedIn} in bleed · {inferredProfile.safeMarginIn} in safe margin
                 </p>
                 <p className="text-xs font-medium text-muted">
-                  Open the Trim Proof workspace pre-selected for {inferredProfile.label.toLowerCase()} geometry with free watermarked demo checks.
+                  Open the Trim Proof workspace pre-selected for {inferredProfile.label.toLowerCase()} geometry with 1- &amp; 2-sided editing and free preflight checks.
                 </p>
               </div>
               <TrackedCtaLink
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-accent px-4 text-xs font-bold text-accent-ink transition hover:opacity-95"
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-xs font-bold text-white transition hover:opacity-92"
                 event="dummy_proof_started"
                 href={formatDemoHref}
                 source={`tool_banner_${page.slug}`}

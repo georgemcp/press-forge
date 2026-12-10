@@ -40,7 +40,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid min-h-screen max-w-5xl gap-8 px-4 py-8 md:grid-cols-[0.82fr_1fr] md:items-center">
         <section>
-          <Link className="mb-8 inline-flex items-center gap-3" href="/">
+          <Link className="mb-8 inline-flex items-center gap-3" href="/" prefetch={false}>
             <span className="grid h-11 w-11 place-items-center rounded-[8px] bg-surface-ink text-white">
               <Box aria-hidden className="h-5 w-5" />
             </span>

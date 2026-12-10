@@ -56,14 +56,37 @@ describe("2026-12 SEO, AEO, CSP & brand makeover invariants", () => {
     expect(getToolPage("postcard-size-guide")?.specTable?.rows.length).toBe(5);
   });
 
-  it("maps format-specific tool slugs onto deep-linked workspace product profiles", () => {
+  it("maps format-specific tool slugs onto all 9 deep-linked workspace product profiles", () => {
     expect(inferProductForToolSlug("vistaprint-and-moo-business-card-size-bleed")).toBe("business_card");
+    expect(inferProductForToolSlug("gotprint-and-uprinting-bleed-guide")).toBe("business_card");
     expect(inferProductForToolSlug("poster-maker")).toBe("poster");
     expect(inferProductForToolSlug("tri-fold-brochure-template")).toBe("brochure");
-    expect(inferProductForToolSlug("eddm-direct-mail-postcard-size-guide")).toBe("postcard");
+    expect(inferProductForToolSlug("eddm-direct-mail-postcard-size-guide")).toBe("eddm_flat");
+    expect(inferProductForToolSlug("eddm-postcard-maker")).toBe("eddm_flat");
+    expect(inferProductForToolSlug("rack-card-maker")).toBe("rack_card");
+    expect(inferProductForToolSlug("door-hanger-maker")).toBe("door_hanger");
     expect(inferProductForToolSlug("letterhead-format-guide")).toBe("letterhead");
     expect(inferProductForToolSlug("ai-flyer-generator")).toBe("flyer");
     expect(inferProductForToolSlug("rich-black-cmyk-print-guide")).toBeUndefined();
+  });
+
+  it("registers all 8 V3 commercial pillars including 1-Click PDF Repair and QR makers", () => {
+    const v3Slugs = [
+      "fix-pdf-for-print",
+      "qr-code-business-card-maker",
+      "double-sided-business-card-maker",
+      "door-hanger-maker",
+      "rack-card-maker",
+      "eddm-postcard-maker",
+      "qr-code-flyer-maker",
+      "gotprint-and-uprinting-bleed-guide"
+    ] as const;
+    for (const slug of v3Slugs) {
+      const page = getToolPage(slug);
+      expect(page, slug).toBeDefined();
+      expect(page?.specTable?.rows.length).toBeGreaterThanOrEqual(3);
+      expect(page?.faq.length).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it("explicitly allows all major AI answer-engine crawlers and avoids blocking linked noindex /login in robots.txt", () => {

@@ -14,7 +14,7 @@ const sections = [
   {
     heading: "1. Service scope and software nature",
     body:
-      "Trim Proof (trimproof.com) provides web-based print layout composition and deterministic PDF/X-1a:2001 prepress preflight software for supported starter print formats (flyers, posters, tri-fold brochures, business cards, postcards, and letterhead). Trim Proof is software only—not a physical commercial printing, folding, die-cutting, framing, shipping, or USPS mail-fulfillment vendor. Trim Proof software at trimproof.com is completely unaffiliated with Trimproof Limited textiles."
+      "Trim Proof (trimproof.com) provides web-based 1-sided and 2-sided print layout composition, 1-Click Fix My Existing PDF repair (up to 24 pages), and deterministic ISO 15930-1 PDF/X-1a:2001 (%PDF-1.3) prepress preflight software across 9 supported print formats (flyers, posters, 6-panel tri-fold brochures, business cards, postcards, letterhead, rack cards, door hangers, and USPS EDDM flats). Trim Proof is software only—not a physical commercial printing, folding, die-cutting, framing, shipping, or USPS mail-fulfillment vendor. Trim Proof software at trimproof.com is completely unaffiliated with Trimproof Limited textiles."
   },
   {
     heading: "2. Accounts and acceptable use",
@@ -22,9 +22,9 @@ const sections = [
       "To use the workspace, you must register a Trim Proof account with accurate contact details and maintain the confidentiality of your password. You represent that you own or hold permission to use all text, trademarks, logos, and reference images submitted to the service, and you agree not to submit unlawful, infringing, deceptive, or malicious content or attempt to bypass authentication, billing, or rate limits."
   },
   {
-    heading: "3. Free demo, $12 export credits, and $49/month Trim Proof Pro",
+    heading: "3. Free studio, $12 export credits, and $49/month Trim Proof Pro",
     body:
-      "Free demo accounts may generate watermarked sample proofs and review full preflight check reports without entering a payment card; clean production downloads remain locked in demo mode. Paid exports are processed in US Dollars via Stripe under two options: (a) a one-time $12 Export Credit that unlocks one clean production PDF/X-1a export package (PDF/X-1a proof, vector source PDF, SVG master, and JSON preflight report) with no recurring charge, or (b) Trim Proof Pro at $49 per month, which includes up to 15 clean production export packages per monthly billing cycle and renews automatically each month until canceled through the Stripe Customer Portal. Unused monthly Pro exports do not roll over to subsequent billing cycles."
+      "Visitors may test the interactive workspace canvas without an account; verified free accounts receive up to 3 watermarked native-4K AI proof previews alongside unlimited deterministic previews, SVG/PNG logo placement, and full 9-check preflight inspection (clean unwatermarked production downloads remain locked in demo mode). Paid exports are processed in US Dollars via Stripe under two options: (a) a one-time $12 Export Credit that unlocks one clean production PDF/X-1a:2001 export package (studio proof package or 1-Click repaired existing PDF) with no recurring charge, or (b) Trim Proof Pro at $49 per month, which includes up to 15 clean production export packages per monthly billing cycle, CSV team business-card batching, and shareable client proof sign-off links until canceled through the Stripe Customer Portal. Unused monthly Pro exports do not roll over to subsequent billing cycles."
   },
   {
     heading: "4. Preflight credit protection, cancellations, and billing support",
@@ -42,9 +42,9 @@ const sections = [
       "You retain ownership of the text copy, brand names, logos, and reference images you supply. Trim Proof retains all rights in its software, deterministic prepress engine, user interface, and documentation. Upstream AI-assisted background or illustrative assets are generated through configured third-party model providers (or Trim Proof's deterministic raster fallback) and are subject to applicable provider usage policies; upon valid paid export, you may use your exported proof package for commercial print production."
   },
   {
-    heading: "7. Artifact retention and service availability",
+    heading: "7. Export Vault persistence, 14-day typo re-exports, and availability",
     body:
-      "Generated proof download packages are retained temporarily on the application server under a 24-hour download window; download and archive your PDF/X-1a, source PDF, SVG master, and preflight JSON promptly after export. Saved design specifications in your account remain available until you delete them or close your account."
+      "Paid studio exports, repaired PDFs, and batch packages are persisted in your private Export Vault for instant re-download across browser refreshes. Eligible studio exports also include a 14-day free copy, phone, URL, font, color, QR, and logo typo re-export window (provided uncached AI artwork prompts are not regenerated). Saved design specifications in your account remain available until you delete them or close your account."
   },
   {
     heading: "8. Disclaimer of warranties and limitation of liability",

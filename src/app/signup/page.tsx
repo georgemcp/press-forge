@@ -46,7 +46,7 @@ export default async function SignupPage({ searchParams }: SignupPageProps) {
     <main className="min-h-screen bg-background text-foreground">
       <div className="mx-auto grid min-h-screen max-w-6xl gap-8 px-4 py-8 lg:grid-cols-[0.86fr_1.14fr] lg:items-center">
         <section className="max-w-xl">
-          <Link className="mb-8 inline-flex items-center gap-3" href="/">
+          <Link className="mb-8 inline-flex items-center gap-3" href="/" prefetch={false}>
             <span className="grid h-11 w-11 place-items-center rounded-[8px] bg-surface-ink text-white">
               <Box aria-hidden className="h-5 w-5" />
             </span>

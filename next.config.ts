@@ -19,6 +19,7 @@ const nextConfig = (phase: string): NextConfig => ({
   poweredByHeader: false,
   htmlLimitedBots: /.*/,
   experimental: {
+    inlineCss: true,
     serverActions: {
       bodySizeLimit: "8mb"
     }

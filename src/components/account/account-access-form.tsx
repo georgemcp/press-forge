@@ -132,11 +132,11 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
       </label>
       <p className="text-sm leading-6 text-muted">
         Account verification and essential account emails are sent separately from product updates. By creating an account, you agree to the{" "}
-        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/terms">
+        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/terms" prefetch={false}>
           Terms of Service
         </Link>{" "}
         and{" "}
-        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/privacy">
+        <Link className="font-semibold text-surface-ink underline underline-offset-2" href="/privacy" prefetch={false}>
           Privacy Policy
         </Link>
         .
@@ -151,7 +151,7 @@ export function SignupForm({ nextPath, planInterest }: SignupFormProps) {
       </button>
       <p className="text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link className="font-bold text-surface-ink hover:underline" href={`/login?next=${encodeURIComponent(nextPath)}`}>
+        <Link className="font-bold text-surface-ink hover:underline" href={`/login?next=${encodeURIComponent(nextPath)}`} prefetch={false}>
           Sign in
         </Link>
       </p>
@@ -242,6 +242,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           <Link
             className="text-xs font-semibold text-brand hover:underline"
             href={`/forgot-password?next=${encodeURIComponent(nextPath)}`}
+            prefetch={false}
           >
             Forgot password?
           </Link>
@@ -268,7 +269,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
       <p className="text-center text-sm text-muted">
         New to Trim Proof?{" "}
-        <Link className="font-bold text-surface-ink hover:underline" href={`/signup?next=${encodeURIComponent(nextPath)}`}>
+        <Link className="font-bold text-surface-ink hover:underline" href={`/signup?next=${encodeURIComponent(nextPath)}`} prefetch={false}>
           Create an account
         </Link>
       </p>

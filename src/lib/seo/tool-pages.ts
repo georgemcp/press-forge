@@ -292,36 +292,36 @@ export const toolPages: ToolPage[] = [
     slug: "online-proofing-software",
     title: "Online Proofing Software for Print-Ready PDFs",
     metaDescription:
-      "Compare online proofing software needs for print-ready PDFs, preflight reports, bleed, crop marks, PDF/X, CMYK, and approval workflows.",
+      "Compare online proofing software needs for print-ready PDFs, preflight reports, bleed, crop marks, PDF/X-1a, CMYK, and client sign-off links.",
     h1: "Online proofing software for print-ready PDF checks",
     pageType: "guide",
     answer:
-      "Online proofing software usually means either client review and markup, or print-production proof checks. Trim Proof fits the second category: it creates a checked PDF/X proof with visible trim, bleed, crop marks, vector text, CMYK-oriented output, image DPI checks, and preflight evidence. It is not a full client approval or annotation workflow.",
+      "Online proofing software falls into two layers: print-production preflight checks (boxes, bleed, CMYK, static fonts, 300 DPI) and client approval sign-off. Trim Proof pairs full ISO 15930-1 PDF/X-1a:2001 prepress validation across 9 formats—plus 1-Click Fix My Existing PDF—with Pro shareable read-only client proof sign-off links (/share/[token]), while keeping clear that it is not an enterprise multi-tier annotation or print-ERP suite.",
     keywords: ["proofing software", "online proofing software", "proof approval software", "PDF proofing software", "proofing software for printers"],
-    intent: "Use this page when you are comparing proofing tools and need to separate client approval workflows from the print-file checks that decide whether a PDF is ready to send.",
-    checks: ["Client approval need", "Print-production proof need", "Visible trim and bleed guides", "PDF/X status", "Embedded fonts", "CMYK-oriented output", "Preflight report"],
-    steps: ["Decide whether you need markup approval, print checks, or both", "Confirm the printer's trim, bleed, color, and PDF/X requirements", "Generate a proof with visible guides", "Review the preflight evidence", "Use a separate approval suite when comments, routing, and signoff are required"],
+    intent: "Use this page when you are comparing proofing tools and need print-production PDF/X-1a preflight plus lightweight client sign-off links without bloated agency seats.",
+    checks: ["Client approval link status (pending / approved / changes requested)", "Print-production proof need", "Visible trim and +0.125 in bleed guides", "ISO PDF/X-1a:2001 (%PDF-1.3) status", "24 static embedded fonts", "CMYK-oriented output (SWOP/GRACoL/FOGRA)", "9-check preflight certificate"],
+    steps: ["Confirm whether you need print-production verification, lightweight client sign-off, or deep enterprise annotation routing", "Generate or repair a proof in Trim Proof across any of 9 commercial formats", "Review the 9-check preflight certificate and 2-sided visual preview", "On Trim Proof Pro, generate a read-only /share/[token] link for client approval", "Export clean PDF/X-1a files from your Vault once approved"],
     relatedSlugs: ["prepress-automation-software", "online-pdf-prepress-tools", "pdf-preflight-checker"],
     sections: [
       {
-        heading: "Proof approval versus proof production",
+        heading: "Proof production first, client sign-off second",
         body:
-          "Approval software helps reviewers comment, route, and sign off. Print proof software should show whether the file itself has the right boxes, fonts, color workflow, image resolution, and export standard."
+          "A client saying 'looks good' on a 72 DPI screen PDF does not stop a commercial print shop from rejecting missing bleed, sRGB vectors, or 4-plate black micro-type. Proofing software should prove both press geometry and client approval."
       },
       {
         heading: "Where Trim Proof fits",
         body:
-          "Trim Proof is for creating and checking print-ready proofs, especially when a brief needs to become a flyer, poster, brochure, business card, postcard, or letterhead PDF. Teams that need annotation, version routing, and formal signoff should pair it with an approval workflow."
+          "Trim Proof generates 1- and 2-sided PDF/X-1a:2001 proofs across 9 formats, repairs uploaded Canva/Figma/Word PDFs in 1 click, and gives Pro subscribers shareable read-only client sign-off links (/share/[token]) backed by 14-day free copy/typo re-exports. Heavy multi-round creative teams requiring threaded pin annotations or ERP job ticketing should pair it with a dedicated DAM."
       }
     ],
     faq: [
       {
-        question: "Is Trim Proof proof approval software?",
-        answer: "No. Trim Proof is not a client approval suite. It creates print-ready PDF/X proofs and preflight evidence that can be reviewed before a file is sent."
+        question: "Does Trim Proof include client proof approval links?",
+        answer: "Yes on Trim Proof Pro ($49/month): agencies and print buyers can generate token-isolated read-only client proof approval links showing Front & Back renders so clients can click Approve or Request Changes before clean PDF/X-1a download. It is not a threaded enterprise annotation suite."
       },
       {
         question: "What proofing problem does Trim Proof solve?",
-        answer: "It solves the production-file problem: making sure generated proofs have explicit trim, bleed, crop marks, vector text, color workflow, PDF/X status, and preflight checks."
+        answer: "It solves both the production-file problem (ISO %PDF-1.3 PDF/X-1a boxes, +0.125 in bleed, exterior crop marks, 24 static embedded fonts, pre-resize 300 DPI optical gate, and CMYK ICC) and fast single-click client sign-off."
       }
     ]
   },
@@ -329,31 +329,35 @@ export const toolPages: ToolPage[] = [
     slug: "pdf-to-cmyk-converter",
     title: "PDF to CMYK Converter",
     metaDescription:
-      "Convert PDF color workflows toward CMYK with output-intent profiles and preflight checks for print production.",
+      "Convert RGB PDFs to profiled CMYK ISO PDF/X-1a:2001 with 0.125 in bleed, exterior crop marks, and Ghostscript ICC preflight checks.",
     h1: "PDF to CMYK conversion for print-ready exports",
     answer:
-      "PDF to CMYK conversion should use an ICC-aware print workflow, not a visual-only color filter. Trim Proof targets CMYK output through Ghostscript and validates the final file before download.",
+      "PDF to CMYK conversion should use an ICC-aware print workflow—not a browser RGB filter. Trim Proof's 1-Click Fix My Existing PDF converts both RGB raster images and RGB vector operators (rg/RG) across uploaded Canva, Figma, Illustrator, and Word PDFs (up to 24 pages) into SWOP v2, GRACoL2013, or FOGRA39 CMYK ISO PDF/X-1a:2001 (%PDF-1.3) via Ghostscript and validates all 9 preflight checks before download.",
     keywords: ["pdf to cmyk", "convert PDF to CMYK", "CMYK PDF converter", "convert RGB PDF to CMYK online"],
-    intent: "Use this page when an RGB or screen-first PDF needs a print-oriented color workflow before it goes to a commercial printer.",
-    checks: ["Explicit print profile", "PDF/X output intent", "CMYK-oriented export path", "Preflight report after conversion", "No hidden rasterized text requirement"],
-    steps: ["Choose the print profile expected by the printer", "Keep text as vector fonts", "Generate or upload the structured proof", "Convert through the deterministic prepress layer", "Inspect the preflight report before sending"],
-    relatedSlugs: ["canva-cmyk-print-quality", "canva-print-ready-pdf", "pdf-preflight-checker"],
+    intent: "Use this page when an RGB PDF exported from Canva, Figma, or PowerPoint needs real Ghostscript CMYK ICC conversion, optional 0.125 in bleed repair, and PDF/X-1a validation.",
+    checks: ["Explicit CMYK print profile (SWOP v2, GRACoL2013, FOGRA39)", "ISO PDF/X-1a:2001 (%PDF-1.3) /GTS_PDFXConformance", "Both raster and vector RGB conversion", "1:1 TrimBox preservation + optional 0.125 in mirrored bleed", "Pre-resize 300 DPI optical inspection", "Preflight report stored in Export Vault"],
+    steps: ["Drop your existing PDF into the free browser-local PDF Inspector below to detect RGB streams and missing boxes", "Click 1-Click Fix This PDF to open /app?tab=fix_pdf with your PDF pre-loaded", "Select USWebCoatedSWOP, GRACoL2013, or FOGRA39 and Crop Marks On/Off", "Run Ghostscript CMYK PDF/X-1a conversion and 9-check preflight", "Unlock the clean production PDF/X-1a file with a $12 credit or Pro plan (only spent when checks pass)"],
+    relatedSlugs: ["fix-pdf-for-print", "canva-cmyk-print-quality", "canva-print-ready-pdf", "pdf-preflight-checker"],
     sections: [
       {
         heading: "Why RGB PDFs cause print surprises",
         body:
-          "RGB colors are designed for screens. Print workflows need predictable separations and output intent, so colors should be converted with a known CMYK profile such as SWOP, GRACoL, or FOGRA."
+          "Screen-first tools embed RGB vectors (rg/RG) and unprofiled sRGB photos. When a print shop converts vivid screen blues, teals, or neon pinks on press without an OutputIntent ICC profile, colors shift unpredictably and small black type separates onto four plates."
       },
       {
-        heading: "How Trim Proof handles color",
+        heading: "How Trim Proof converts existing PDFs & studio designs to CMYK",
         body:
-          "The system stores print-profile choices in the LayoutSpec and routes final PDF output through the deterministic prepress stage. The default profile is configurable and should match the printer or market."
+          "Trim Proof bundles real SWOP v2, GRACoL2013, and FOGRA39 ICC profiles and runs Ghostscript 10 inside deterministic PDF/X-1a:2001 (%PDF-1.3) generation—whether repairing your uploaded PDF via Fix My Existing PDF or exporting a fresh 1- or 2-sided design from the studio."
       }
     ],
     faq: [
       {
+        question: "Can Trim Proof convert my existing Canva or Figma PDF from RGB to CMYK?",
+        answer: "Yes. Upload your existing PDF in 1-Click Fix My Existing PDF (/app?tab=fix_pdf) to convert up to 24 pages to profiled SWOP v2, GRACoL2013, or FOGRA39 CMYK ISO PDF/X-1a:2001 while preserving 1:1 TrimBox geometry and optionally adding 0.125 in mirrored bleed. Low-resolution raster assets inside the source PDF cannot gain new pixels."
+      },
+      {
         question: "Is CMYK conversion the same for every printer?",
-        answer: "No. The best profile depends on the printer, stock, region, and press workflow. Trim Proof keeps the profile explicit."
+        answer: "No. North American sheetfed printers often prefer GRACoL 2013, US web/digital shops commonly ask for US Web Coated (SWOP) v2, and European printers generally expect Coated FOGRA39. Trim Proof lets you pick the exact profile."
       }
     ]
   },
@@ -361,35 +365,35 @@ export const toolPages: ToolPage[] = [
     slug: "add-bleed-to-pdf-online",
     title: "Add Bleed to PDF Online",
     metaDescription:
-      "Add bleed, trim, safe-area guides, and crop marks to print files before export.",
+      "Add 0.125 in edge-mirrored bleed, 1:1 TrimBox & BleedBox geometry, exterior crop marks, and ISO PDF/X-1a:2001 CMYK conversion to your PDF in 1 click.",
     h1: "Add bleed to a PDF before it goes to print",
     answer:
-      "Bleed is artwork that extends beyond the trim edge so small cutting shifts do not leave white slivers. Trim Proof uses product-specific bleed geometry, usually 0.125 inches on each side by default.",
-    keywords: ["add bleed to PDF online", "PDF bleed generator", "crop marks and bleed PDF"],
-    intent: "Use this page when the artwork reaches the cut edge and the printer needs extra image area outside the final trim size.",
-    checks: ["0.125 inch default bleed for starter products", "Separate TrimBox and BleedBox", "Safe-area guide", "Crop marks", "Artwork placed through the bleed edge"],
-    steps: ["Confirm the final trim size", "Extend background artwork into bleed", "Keep important text inside the safe area", "Generate crop marks if requested", "Run preflight before downloading the PDF"],
-    relatedSlugs: ["canva-print-ready-pdf", "canva-cmyk-print-quality", "canva-bleed-and-crop-marks"],
+      "Bleed is extra artwork extending 0.125 inches beyond the finished cut edge so commercial guillotine drift does not leave white slivers. With Trim Proof's 1-Click Fix My Existing PDF (/app?tab=fix_pdf), you can add 0.125 in mirrored/extended bleed, explicit /TrimBox and /BleedBox metadata, optional exterior crop marks, and CMYK PDF/X-1a:2001 directly to an uploaded multi-page PDF without stretching or shrinking your interior layout.",
+    keywords: ["add bleed to PDF online", "PDF bleed generator", "crop marks and bleed PDF", "add 0.125 bleed to pdf"],
+    intent: "Use this page when your design is finished in Canva, Figma, Illustrator, or Word but lacks the +0.125 in bleed margin and PDF boxes your print shop demands.",
+    checks: ["0.125 inch (9 pt) bleed on all four edges", "1:1 TrimBox geometry (no shrinking your page content)", "Excess native bleed clipped safely to 0.125 in", "Exterior 0.45 pt crop marks placed strictly outside BleedBox", "CMYK PDF/X-1a:2001 conversion via Ghostscript"],
+    steps: ["Scan your PDF in the free local inspector below to see exact TrimBox/MediaBox dimensions", "Click 1-Click Fix This PDF to load /app?tab=fix_pdf automatically", "Select Mirrored edge bleed (best for edge photography/gradients) or Extended color bleed and toggle Crop Marks On/Off", "Verify the watermarked preview + BleedBox lines before spending a credit", "Download clean ISO PDF/X-1a:2001 (%PDF-1.3) for your printer"],
+    relatedSlugs: ["fix-pdf-for-print", "canva-print-ready-pdf", "canva-cmyk-print-quality", "canva-bleed-and-crop-marks"],
     sections: [
       {
         heading: "How much bleed should a file have?",
         body:
-          "Many US print workflows expect 0.125 inches of bleed on every edge, but printer specs can vary. Trim Proof keeps bleed as an explicit product setting instead of a visual guess."
+          "Standard US commercial presses require 0.125 inches (9 pt) on every edge (+0.25 in total width and height). Trim Proof stamps exact TrimBox and BleedBox dictionaries cleanly at 72 pt/in rather than stretching your artwork to fill the bigger sheet."
       },
       {
         heading: "Bleed is not just a bigger canvas",
         body:
-          "A printable file should preserve TrimBox and BleedBox values so prepress systems know the final cut size and extra artwork area."
+          "Enlarging a page carelessly distorts fonts and shifts interior margins. Trim Proof preserves your TrimBox 1:1, mirrors outer edge content cleanly into the 0.125 in bleed pocket, clips excess native bleed cleanly, and places crop marks outside BleedBox."
       }
     ],
     faq: [
       {
         question: "Do crop marks replace bleed?",
-        answer: "No. Crop marks show where to cut; bleed provides artwork beyond that cut."
+        answer: "No. Crop marks show where the guillotine cuts; bleed provides artwork extending past that cut so ±1/16 in cutting shift never exposes white paper."
       },
       {
-        question: "What if a Canva PDF is missing bleed or crop marks?",
-        answer: "First check the printer's requested bleed and mark settings. If the current export cannot satisfy the spec, Trim Proof can create a fresh print-ready proof from a structured brief with explicit bleed, trim, safe-area, and crop-mark settings."
+        question: "Can Trim Proof add 0.125 in bleed to an existing Canva or Figma PDF without distorting text?",
+        answer: "Yes. Trim Proof's 1-Click Fix My Existing PDF mirrors or extends edge pixels across the outer 0.125 in bleed zone while preserving 1:1 TrimBox scale inside the finished cut area."
       }
     ]
   },
@@ -397,36 +401,42 @@ export const toolPages: ToolPage[] = [
     slug: "canva-bleed-and-crop-marks",
     title: "Canva Bleed and Crop Marks for Print",
     metaDescription:
-      "Troubleshoot Canva bleed and crop marks, then use Trim Proof when you need a fresh print-ready PDF/X proof with explicit bleed and preflight.",
-    h1: "Canva bleed and crop marks: what to check before printing",
+      "Fix missing bleed, unclipped excess bleed, RGB color shifts, and crop-mark placement on Canva PDFs—or check Canva exports free locally.",
+    h1: "Canva bleed and crop marks: inspect free or auto-repair in 1 click",
     pageType: "guide",
     answer:
-      "If a Canva PDF is missing bleed or crop marks, first confirm the file was exported with the printer's requested PDF Print, bleed, crop-mark, color, and resolution settings. Trim Proof does not claim to repair every Canva export, but it can create a fresh print-ready proof from a structured brief with explicit trim, bleed, crop marks, vector text, CMYK-oriented output, and preflight evidence.",
+      "If a Canva PDF is missing bleed or crop marks—or if Canva Free blocked CMYK PDF Print—scan your PDF free locally below, then use Trim Proof's 1-Click Fix My Existing PDF (/app?tab=fix_pdf) to add 0.125 in mirrored bleed, convert RGB vectors/photos to CMYK PDF/X-1a:2001, and toggle exterior crop marks On/Off. Note that Trim Proof does not repair every Canva export issue automatically when source images inside the PDF were exported below 300 DPI.",
     keywords: ["Canva bleed and crop marks", "Canva bleed", "Canva add bleed", "Canva crop marks", "add bleed to PDF"],
-    intent: "Use this page when a Canva design looks right on screen but the print handoff is missing bleed, crop marks, CMYK-oriented output, or proof evidence.",
-    checks: ["Printer-requested bleed amount", "PDF Print export settings", "Crop marks setting", "Color profile setting", "High-resolution artwork", "Safe-area text placement"],
-    steps: ["Read the printer's file specifications", "Check whether Canva exported bleed and crop marks", "Confirm important text sits inside the safe area", "Confirm color and resolution settings are acceptable", "Create a fresh Trim Proof proof when the file needs deterministic print geometry"],
-    relatedSlugs: ["canva-print-ready-pdf", "canva-cmyk-print-quality", "add-bleed-to-pdf-online"],
+    intent: "Use this page when a Canva PDF was rejected for missing bleed, missing BleedBox/TrimBox, unwanted interior crop marks, or unprofiled RGB color.",
+    checks: ["Printer-requested 0.125 in bleed margin", "PDF Print export settings vs PDF Standard", "Exterior crop marks On (local shops) vs Off (VistaPrint/MOO)", "Color profile conversion (SWOP / GRACoL / FOGRA39)", "High-resolution 300 DPI source imagery", "Safe-area text clearance"],
+    steps: [
+      "Read the printer's bleed and mark spec (VistaPrint/MOO want no crop marks; local shops usually want crop marks)",
+      "Drop your Canva PDF into the free browser inspector below",
+      "Verify whether TrimBox, BleedBox (+0.125 in), and embedded fonts already pass",
+      "If bleed or CMYK PDF/X-1a is missing, click 1-Click Fix This PDF to add 0.125 in bleed + CMYK PDF/X-1a",
+      "If embedded photos inside the Canva export are pixelated (< 150 DPI), rebuild crisp 4K + vector copy directly in Trim Proof Studio"
+    ],
+    relatedSlugs: ["fix-pdf-for-print", "canva-print-ready-pdf", "canva-cmyk-print-quality", "add-bleed-to-pdf-online"],
     sections: [
       {
         heading: "Why Canva files get questioned by printers",
         body:
-          "Many print problems happen at export time. The design may look right in the editor, but the delivered PDF can still miss bleed, marks, output intent, or printer-specific setup."
+          "Canva's standard export omits bleed entirely, and even Canva PDF Print uses ~0.125 in bleed only when toggled while still failing on crop marks that touch automated portal scanners or unprofiled RGB vectors."
       },
       {
-        heading: "When to rebuild the proof",
+        heading: "Two ways Trim Proof rescues a rejected Canva PDF",
         body:
-          "If the existing file cannot match the printer's requested trim, bleed, crop marks, or text safety, rebuilding the proof from a structured brief can be safer than trying to patch a screen-first export."
+          "Path 1: Keep your layout via 1-Click Fix My Existing PDF to mirror 0.125 in bleed, stamp TrimBox/BleedBox, convert RGB to CMYK PDF/X-1a:2001, and toggle crop marks cleanly. Path 2: If source images are low-DPI or copy needs tightening, rebuild in Trim Proof Studio with your .svg logo, 100% K vector QR codes, and 4K AI art."
       }
     ],
     faq: [
       {
-        question: "Can Trim Proof fix any Canva PDF?",
-        answer: "No. Trim Proof is not an all-purpose Canva repair service. It is a proof-generation workflow for creating a new checked print-ready PDF/X proof from structured inputs."
+        question: "Can Trim Proof fix Canva PDF bleed and convert to CMYK?",
+        answer: "Yes—when your Canva PDF already has sharp 300 DPI imagery, 1-Click Fix My Existing PDF adds 0.125 in mirrored bleed, TrimBox/BleedBox, CMYK PDF/X-1a:2001, and toggleable crop marks cleanly. If your Canva export has blurry 72 DPI images or locked raster text, rebuild fresh in Trim Proof Studio."
       },
       {
         question: "Do I need crop marks and bleed for every Canva print file?",
-        answer: "Not always. Some printers request crop marks and bleed, while others prefer files without marks. Follow the printer's spec sheet when available."
+        answer: "Most printers require bleed whenever color or photography touches the edge. Turn crop marks On for local offset/digital print shops, and turn crop marks Off for automated portals like VistaPrint and MOO."
       }
     ]
   },
@@ -434,45 +444,46 @@ export const toolPages: ToolPage[] = [
     slug: "canva-print-ready-pdf",
     title: "Canva Print-Ready PDF Guide",
     metaDescription:
-      "Check whether a Canva PDF is print-ready, including PDF Print export, bleed, crop marks, CMYK, PDF/X, image quality, and preflight.",
-    h1: "Canva print-ready PDF: what to check before sending to a printer",
+      "Check Canva PDF Print exports free locally and repair missing 0.125 in bleed, RGB vectors, crop marks, and PDF/X-1a conformance in 1 click.",
+    h1: "Canva print-ready PDF: inspect free & repair to ISO PDF/X-1a",
     pageType: "guide",
     answer:
-      "A Canva print-ready PDF should match the printer's requested export settings, bleed, crop marks, image quality, color workflow, safe-area placement, and PDF standard. Trim Proof does not repair every Canva export, but it can create a fresh checked PDF/X-1a proof for supported products when a screen-first Canva file cannot prove the required print geometry or preflight checks.",
+      "A Canva print-ready PDF should match the printer's bleed, crop marks, 300 DPI, CMYK color, and PDF/X-1a requirements. Trim Proof lets you inspect any Canva PDF free locally for RGB vectors, missing bleed, and placed DPI—and while Trim Proof does not repair every Canva export (such as blurry 72 DPI flattened graphics), 1-Click Fix My Existing PDF adds 0.125 in mirrored bleed, exterior crop marks, and Ghostscript CMYK PDF/X-1a:2001 directly onto clean multi-page Canva PDFs.",
     keywords: ["Canva print ready PDF", "Canva print quality", "Canva CMYK", "Canva PDF print", "Canva PDF print vs standard"],
-    intent: "Use this page when a Canva design looks finished, but the printer or client is asking whether the PDF is truly ready for commercial printing.",
-    checks: ["PDF Print versus standard PDF export", "Printer-requested bleed", "Crop marks when requested", "CMYK or printer-accepted color workflow", "Image quality and placed DPI", "Safe-area text placement", "PDF/X requirement"],
-    steps: ["Read the printer's file specifications", "Check whether Canva PDF Print matches those settings", "Confirm bleed, crop marks, safe area, color, and image quality", "Check whether the printer requested PDF/X-1a or another PDF/X level", "Create a fresh Trim Proof proof when the file needs deterministic print geometry and preflight evidence"],
-    relatedSlugs: ["canva-cmyk-print-quality", "canva-bleed-and-crop-marks", "pdf-to-cmyk-converter"],
+    intent: "Use this page when a Canva PDF looks sharp on screen, but a commercial printer flagged missing CMYK, missing PDF/X-1a, or zero bleed.",
+    checks: ["PDF Print versus Standard PDF compression", "0.125 in BleedBox and 1:1 TrimBox tags", "Exterior crop marks On/Off toggle", "CMYK OutputIntent profile (SWOP v2, GRACoL2013, FOGRA39)", "Placed raster DPI via PDF cm matrix", "Safe-area text clearance and pure 100% K micro-type", "ISO PDF/X-1a:2001 (%PDF-1.3) conformance"],
+    steps: [
+      "Drop your Canva PDF into the free browser-local inspector below for instant risk counts",
+      "Unlock the itemized 5-category scorecard (Bleed, Fonts, RGB Vectors, Placed DPI, PDF/X)",
+      "Toggle Crop Marks On for local commercial shops or Off for VistaPrint and MOO",
+      "Click 1-Click Fix This PDF to add 0.125 in mirrored bleed + CMYK PDF/X-1a:2001 automatically",
+      "Or click Open Live Studio to rebuild 1- or 2-sided designs from scratch with .svg logos and 100% K vector QR codes"
+    ],
+    relatedSlugs: ["fix-pdf-for-print", "canva-cmyk-print-quality", "canva-bleed-and-crop-marks", "pdf-to-cmyk-converter"],
     sections: [
       {
-        heading: "What to check in a Canva print PDF",
+        heading: "What fails in default Canva PDF Print exports",
         body:
-          "The important question is not whether the design looks good in Canva. Check the delivered PDF for the printer's requested bleed, crop marks, safe-area text placement, image quality, color workflow, and PDF standard."
+          "Canva Free lacks CMYK export entirely, Canva Pro converts RGB images imperfectly without ISO PDF/X-1a:2001 (%PDF-1.3) tags, and unchecking Crop marks & bleed strips TrimBox/BleedBox metadata completely."
       },
       {
-        heading: "Canva CMYK and print quality questions",
+        heading: "Fix your existing Canva PDF vs rebuild in Trim Proof Studio",
         body:
-          "Many Canva print questions are really color and output questions. If the printer requests CMYK, PDF/X, or a specific output profile, the final file needs an explicit production path rather than a generic screen-first export."
-      },
-      {
-        heading: "When to rebuild the proof",
-        body:
-          "If the existing Canva export cannot satisfy the printer's file requirements, rebuild the proof from a structured brief. Trim Proof is designed for supported starter products such as flyers, posters, brochures, business cards, postcards, and letterhead."
+          "If your Canva PDF has crisp text and high-res photography, 1-Click Fix My Existing PDF upgrades it directly into verified CMYK PDF/X-1a:2001 with 0.125 in bleed. If your Canva PDF was exported blurry or lacks 2-sided roll-fold panels, use Trim Proof Studio across all 9 print formats."
       }
     ],
     faq: [
       {
         question: "Is a Canva PDF Print export always print-ready?",
-        answer: "No. It can be enough for some printers, but print readiness depends on the printer's requested bleed, marks, color workflow, image quality, safe area, and PDF standard."
+        answer: "No. Print readiness requires verified TrimBox/BleedBox geometry, embedded fonts, >= 300 DPI images at final print scale, and (for many commercial presses) profiled CMYK PDF/X-1a:2001."
       },
       {
-        question: "Can Trim Proof convert any Canva PDF into PDF/X-1a?",
-        answer: "No. Trim Proof is not a universal Canva repair tool. It creates a fresh checked PDF/X-1a proof from structured inputs for supported print products."
+        question: "Can Trim Proof convert a Canva PDF into PDF/X-1a?",
+        answer: "Yes for PDFs with intact resolution via 1-Click Fix My Existing PDF (/app?tab=fix_pdf)—adding 0.125 in mirrored bleed, TrimBox/BleedBox, exterior crop marks, and Ghostscript CMYK PDF/X-1a:2001. Trim Proof is still not a magic upscaler for low-DPI Canva files."
       },
       {
-        question: "What if the printer asks for CMYK?",
-        answer: "Confirm the exact profile or standard the printer wants. Trim Proof keeps the color workflow explicit and links the proof to preflight checks before production export."
+        question: "What if the printer asks for SWOP, GRACoL, or FOGRA39 CMYK?",
+        answer: "Select the exact ICC profile in Trim Proof before exporting—our Ghostscript pipeline embeds the genuine CMYK OutputIntent cleanly."
       }
     ]
   },
@@ -480,64 +491,52 @@ export const toolPages: ToolPage[] = [
     slug: "canva-cmyk-print-quality",
     title: "Canva Print Quality and CMYK Guide",
     metaDescription:
-      "Troubleshoot Canva print quality, CMYK requests, PDF Print settings, bleed, crop marks, image DPI, PDF/X, and when to create a fresh checked proof.",
-    h1: "Canva print quality and CMYK: what to check before printing",
+      "Troubleshoot Canva print quality, RGB-to-CMYK conversion, 300 DPI placed pixel checks, 0.125 in bleed, and ISO PDF/X-1a:2001 preflight repair.",
+    h1: "Canva print quality and CMYK: check DPI, vectors & repair to PDF/X-1a",
     pageType: "guide",
     answer:
-      "Canva print quality problems usually come from export settings, image resolution, bleed, crop marks, safe-area placement, color workflow, or a printer asking for CMYK or PDF/X. Trim Proof does not repair every Canva PDF, but it can create a fresh checked PDF/X-1a proof for supported flyers, posters, brochures, business cards, postcards, and letterhead when the current file cannot prove those print requirements.",
+      "Canva print quality failures stem from RGB vector streams, sub-300-DPI placed images, missing 0.125 in bleed, or 4-plate black micro-copy. While Trim Proof does not repair every Canva PDF (for example, low-DPI rasterized graphics cannot recover missing camera pixels), you can audit your Canva PDF free below and use 1-Click Fix My Existing PDF to repair bleed, TrimBox/BleedBox, and Ghostscript CMYK PDF/X-1a:2001—or rebuild fresh in Trim Proof Studio across 9 commercial formats.",
     keywords: ["Canva print quality", "Canva CMYK", "Canva CMYK print", "Canva print PDF", "Canva to CMYK"],
-    intent: "Use this page when a Canva design looks finished on screen, but the printer is questioning color, image quality, PDF Print settings, or commercial-print readiness.",
+    intent: "Use this page when a Canva PDF prints blurry, desaturated, or gets rejected by an offset or web-to-print shop demanding CMYK PDF/X-1a.",
     checks: [
-      "PDF Print export instead of a screen-first download",
-      "Placed image quality and effective DPI at final size",
-      "Printer-requested bleed amount",
-      "Crop marks only when requested",
-      "Safe-area placement for text and logos",
-      "CMYK request, output profile, or accepted RGB workflow",
-      "PDF/X requirement such as PDF/X-1a",
-      "Preflight evidence before production"
+      "PDF Print export vs low-DPI web export",
+      "True placed image DPI computed from PDF cm matrix",
+      "RGB vector stream detection (rg/RG operators)",
+      "0.125 in BleedBox and 1:1 TrimBox tags",
+      "Exterior crop marks On (local shop) vs Off (VistaPrint/MOO)",
+      "CMYK OutputIntent conversion (SWOP v2, GRACoL2013, FOGRA39)",
+      "ISO PDF/X-1a:2001 (%PDF-1.3) preflight verification"
     ],
     steps: [
-      "Read the printer's PDF, color, bleed, and image requirements",
-      "Check whether the Canva export used PDF Print settings",
-      "Inspect image quality at the final printed size",
-      "Confirm whether the printer requires CMYK, PDF/X, crop marks, or a specific profile",
-      "Keep important text away from trim edges",
-      "Rebuild as a fresh Trim Proof proof when the file needs deterministic boxes, color handling, and preflight evidence"
+      "Inspect your Canva PDF free locally below to detect RGB vectors and real placed-image DPI",
+      "Review the exact TrimBox, BleedBox, and font-embedding status before exporting to a print vendor",
+      "If image DPI passes (>= 300 DPI) and only bleed/CMYK/PDF/X-1a failed, run 1-Click Fix My Existing PDF (/app?tab=fix_pdf)",
+      "Choose US Web Coated SWOP v2, GRACoL2013, or Coated FOGRA39 to match your printer's press",
+      "If placed artwork is < 150 DPI, re-export at higher quality from Canva or rebuild fresh with native 4K AI + 24 static print fonts in Trim Proof Studio"
     ],
-    relatedSlugs: ["canva-print-ready-pdf", "pdf-to-cmyk-converter", "pdf-preflight-checker"],
+    relatedSlugs: ["fix-pdf-for-print", "canva-print-ready-pdf", "pdf-to-cmyk-converter", "pdf-preflight-checker"],
     sections: [
       {
-        heading: "Why Canva print quality can fail after export",
+        heading: "Why Canva prints look dull or blurry compared to your screen",
         body:
-          "A design can look sharp in Canva while the delivered PDF is still wrong for print. Common issues include low-resolution placed images, missing bleed, text too close to the trim edge, unexpected color shifts, or export settings that do not match the printer's handoff requirements."
+          "Backlit sRGB displays exaggerate neon teals, magentas, and shadows that compress heavily on coated CMYK paper—while unprofiled conversions turn small dark copy into fuzzy 4-color black."
       },
       {
-        heading: "What to do when a printer asks for CMYK",
+        heading: "1-Click Repair vs fresh Trim Proof Studio generation",
         body:
-          "Ask which CMYK profile, PDF/X standard, or output intent the printer expects. CMYK is not one universal switch, and some printers accept Canva's PDF Print exports while others require a controlled production path with preflight evidence."
-      },
-      {
-        heading: "When to create a fresh checked proof",
-        body:
-          "If the Canva PDF cannot satisfy the printer's color, trim, bleed, marks, image, or PDF/X requirements, a fresh generated proof can be safer than patching an uncertain export. Trim Proof supports this path for flyers, posters, brochures, business cards, postcards, and letterhead."
+          "Trim Proof audits RGB vectors and placed optical DPI locally in seconds. Clean high-res Canva PDFs can be fixed in 1 click into CMYK PDF/X-1a:2001, while low-res drafts can be rebuilt cleanly with .svg logos and 100% K vector QR codes across 9 formats."
       }
     ],
     faq: [
       {
         question: "Why does my Canva design look good on screen but print badly?",
         answer:
-          "Screen previews can hide print issues such as low effective image DPI, missing bleed, edge safety problems, color conversion shifts, or export settings that do not match the printer's requirements."
-      },
-      {
-        question: "Can Canva export CMYK files?",
-        answer:
-          "Canva print-export behavior can vary by product and account context. If a printer asks for CMYK, confirm the exact accepted workflow or profile instead of assuming one export setting satisfies every printer."
+          "Monitors hide missing 0.125 in bleed, sub-300-DPI upscaling, unembedded fonts, and unprofiled RGB color gamut shifts."
       },
       {
         question: "Can Trim Proof fix a low-quality Canva PDF?",
         answer:
-          "No. Trim Proof is not a universal Canva repair service. It creates a fresh checked PDF/X-1a proof from structured inputs for supported starter products when the file needs deterministic print setup."
+          "Trim Proof does not repair low-resolution raster pixels baked into an existing export (no software can invent missing optical detail on a blurry photo). However, if your artwork resolution is sharp and you only need 0.125 in bleed, exterior crop marks, and Ghostscript CMYK PDF/X-1a:2001, 1-Click Fix My Existing PDF fixes it in seconds."
       }
     ]
   },
@@ -3470,12 +3469,12 @@ export const toolPages: ToolPage[] = [
       {
         heading: "Why a 4 x 6 postcard is rejected for USPS EDDM",
         body:
-          "One of the costliest direct-mail mistakes is printing 5,000 standard 4 x 6 postcards for an Every Door Direct Mail drop. USPS EDDM requires Marketing Mail Flats: the piece must be more than 10.5 inches long OR more than 6.125 inches high OR more than 0.25 inches thick (and no larger than 15 x 12 x 0.75 inches). A 4 x 6 postcard is great for targeted stamped/metered customer lists, while 6.5 x 9 or 8.5 x 11 cardstock flats fit EDDM."
+          "One of the costliest direct-mail mistakes is printing 5,000 standard 4 x 6 postcards for an Every Door Direct Mail drop. USPS EDDM requires Marketing Mail Flats: the piece must be more than 10.5 inches long OR more than 6.125 inches high OR more than 0.25 inches thick (and no larger than 15 x 12 x 0.75 inches). A 4 x 6 postcard is great for targeted customer lists, while Trim Proof's 9 x 6.5 in EDDM Flat (`eddm_flat`) profile covers direct carrier-route mailers."
       },
       {
         heading: "Bounded scope: what Trim Proof generates vs what your mail house verifies",
         body:
-          "Trim Proof generates checked 6 x 4 inch single-sheet postcard proofs and 8.5 x 11 flyer proofs with PDF/X-1a preflight, embedded vector copy, and 0.125 inch bleed. Trim Proof is not a printing or mailing vendor and does not certify USPS machinability, postage rates, or EDDM indicia compliance—always verify final artwork with USPS and your commercial mail printer."
+          "Trim Proof generates checked 2-sided 9 x 6.5 inch USPS EDDM flat proofs (`eddm_flat`), 6 x 4 inch postcard proofs, and 8.5 x 11 flyer proofs with ISO PDF/X-1a:2001 preflight, embedded static vector copy, 100% K vector QR codes, and 0.125 in bleed—or repairs existing PDFs via 1-Click Fix My Existing PDF. Trim Proof is not a printing or mailing vendor and does not certify USPS machinability, postage rates, or EDDM indicia compliance."
       }
     ],
     faq: [
@@ -3484,8 +3483,8 @@ export const toolPages: ToolPage[] = [
         answer: "To qualify as a USPS Marketing Mail Flat for Every Door Direct Mail (EDDM), a rectangular mailpiece must exceed at least one letter-size maximum: greater than 6.125 inches high, OR greater than 11.5 inches long (with >10.5 in length often cited alongside flat thickness/flexibility rules—6.25 x 9 in and 6.5 x 9 in are the safest standard minimum EDDM print sizes), and at least 0.009 inches thick on most flat specs. Always confirm current USPS DMM standards before printing."
       },
       {
-        question: "Does Trim Proof support 6 x 4 direct-mail postcards?",
-        answer: "Yes. Trim Proof's starter postcard profile produces a 6 x 4 inch trim (6.25 x 4.25 inch full-bleed) PDF/X-1a proof with embedded vector offer text, 300 DPI checks, and preflight validation. Free demo proofs are watermarked; clean downloads use a $12 export credit or $49/month Pro subscription."
+        question: "Does Trim Proof support 9 x 6.5 EDDM postcards as well as 6 x 4 postcards?",
+        answer: "Yes. Trim Proof natively supports both 9 x 6.5 inch 2-sided USPS EDDM Direct-Mail Flats (`eddm_flat`, 9.25 x 6.75 in full bleed) and 6 x 4 inch First-Class postcards (`postcard`, 6.25 x 4.25 in full bleed) with mailing-back overlays, 100% K vector QR codes, and ISO PDF/X-1a:2001 (%PDF-1.3) preflight."
       },
       {
         question: "Can Trim Proof guarantee USPS or mail-house acceptance?",
@@ -3547,9 +3546,9 @@ export const toolPages: ToolPage[] = [
           "A standard US #10 business envelope measures 4.125 x 9.5 inches. Because a finished 4.0 x 9.0 inch rack card slides into a #10 envelope without folding—though thick 14 pt or 16 pt cardstock requires verifying automated inserter tolerances—hospitality, healthcare, and home-service brands routinely print one run for both lobby display racks and invoice mailings."
       },
       {
-        heading: "Bounded scope: flat 4 x 9 rack cards vs Trim Proof starter formats",
+        heading: "Now natively supported: build 4 x 9 rack cards or fix existing rack card PDFs",
         body:
-          "Trim Proof does not sell physical printing and currently offers six starter PDF/X-1a generation profiles: business cards (3.5 x 2), postcards (6 x 4), flyers (8.5 x 11), posters (11 x 17), tri-fold brochures (11 x 8.5 flat / ~3.67 x 8.5 folded), and letterhead (8.5 x 11). You can audit any 4 x 9 rack card PDF immediately with the free browser inspector above, or build a rack-ready tri-fold brochure proof in Trim Proof."
+          "Trim Proof natively supports 4.0 x 9.0 inch 1- and 2-sided Rack Cards (`rack_card`, 4.25 x 9.25 in full bleed / 1275 x 2775 px at 300 DPI) alongside 8 other commercial formats—plus 1-Click Fix My Existing PDF if you already exported a 4 x 9 PDF from Canva or Figma. Trim Proof is software only and does not print or ship physical cards."
       }
     ],
     faq: [
@@ -3634,8 +3633,8 @@ export const toolPages: ToolPage[] = [
         answer: "Most commercial steel-rule dies punch a 1.25 inch or 1.50 inch diameter hole positioned roughly 0.5 to 0.75 inches below the top edge, connected to the side or top by a slit. Always use your specific printer's dieline PDF so your headline clears both the hole and slit."
       },
       {
-        question: "Does Trim Proof print door hangers or create die-cut templates?",
-        answer: "No. Trim Proof is web software for checked flat PDF/X-1a print proofs across 6 starter formats (flyers, posters, tri-fold brochures, business cards, postcards, and letterhead)—plus the free browser-based PDF Preflight Inspector on this page to audit your exported files."
+        question: "Does Trim Proof support 4.25 x 11 door hangers?",
+        answer: "Yes. Trim Proof natively supports 4.25 x 11.0 inch 1- and 2-sided Door Hangers (`door_hanger`, 4.50 x 11.25 in full bleed / 1350 x 3375 px) with safe top doorknob drop clearance alongside 8 other commercial print formats—plus 1-Click Fix My Existing PDF and the free browser inspector above. Trim Proof does not stamp custom steel-rule dies or print physical hangers."
       }
     ]
   },
@@ -3693,9 +3692,9 @@ export const toolPages: ToolPage[] = [
           "A frequent Figma-to-print mistake is creating a business card frame at 1125 x 675 'pixels' in Figma and clicking Export PDF. Because PDF treats 1 Figma unit as 1 PDF point (1/72 inch), a 1125 x 675 frame exports as a massive 15.625 x 9.375 inch poster! Keep the Figma frame at 72 units per inch (270 x 162 units for a 3.75 x 2.25 in full-bleed card) while placing high-resolution 1125 x 675 px images inside that 270 x 162 frame."
       },
       {
-        heading: "Bounded scope: auditing Figma PDFs vs generating fresh Trim Proof PDF/X-1a files",
+        heading: "Repair Figma PDFs in 1 click—or generate fresh PDF/X-1a files in Trim Proof Studio",
         body:
-          "Trim Proof does not import `.fig` files or repair arbitrary third-party Figma PDFs. Use our free in-browser PDF Preflight Inspector on this page to verify the exact inch dimensions, boxes, fonts, and RGB streams of any Figma export—or use Trim Proof's workspace to compose fresh flyers, posters, tri-fold brochures, business cards, postcards, and letterhead directly into checked CMYK PDF/X-1a packages."
+          "Trim Proof does not open raw `.fig` project files, but you can drop any exported Figma PDF into our free inspector above or run 1-Click Fix My Existing PDF (`/app?tab=fix_pdf`) to add 0.125 in mirrored bleed, stamp /TrimBox and /BleedBox, and convert RGB vectors/photos into SWOP v2, GRACoL2013, or FOGRA39 CMYK ISO PDF/X-1a:2001—or design fresh across all 9 formats directly in Trim Proof Studio."
       }
     ],
     faq: [
@@ -3785,10 +3784,563 @@ export const toolPages: ToolPage[] = [
         answer: "Drop your saved PDF into the free Instant PDF Bleed, Box, Font & PDF/X Inspector on this page—it parses the PDF font dictionaries directly in your browser and flags any unembedded font streams immediately."
       }
     ]
+  },
+  {
+    slug: "fix-pdf-for-print",
+    title: "Fix PDF for Print Online — 1-Click Bleed, Crop Marks & CMYK PDF/X-1a",
+    metaDescription:
+      "Make any Canva, Figma, Illustrator, or Word PDF print-ready in 1 click: add 0.125 in mirrored bleed, preserve 1:1 TrimBox, convert RGB to CMYK ISO PDF/X-1a:2001 (%PDF-1.3), and toggle exterior crop marks.",
+    h1: "Fix your PDF for print online in 1 click (Bleed, Crop Marks & CMYK PDF/X-1a)",
+    pageType: "tool",
+    answer:
+      "To fix an existing PDF for commercial printing without rebuilding your design, drop it into the free browser-local inspector below and click 1-Click Fix This PDF (/app?tab=fix_pdf). Trim Proof preserves 1:1 TrimBox geometry (clipping excess bleed safely), mirrors or extends 0.125 in bleed onto flat pages, converts RGB vectors and rasters into SWOP v2, GRACoL2013, or FOGRA39 CMYK ISO PDF/X-1a:2001 (%PDF-1.3) up to 24 pages, and lets you toggle exterior 0.45 pt crop marks On or Off.",
+    keywords: [
+      "make pdf print ready",
+      "fix pdf for print",
+      "rgb to cmyk converter",
+      "convert pdf to pdf x 1a",
+      "add bleed and crop marks to pdf",
+      "fix canva pdf for print"
+    ],
+    intent:
+      "Use this tool when your design is already done in Canva, Figma, Illustrator, Word, or PowerPoint, and the print portal rejected missing bleed, RGB vectors, or non-PDF/X-1a output.",
+    checks: [
+      "1:1 TrimBox preservation (never shrinks or stretches interior copy)",
+      "+0.125 in (9 pt) mirrored or edge-extended BleedBox per edge",
+      "Automatic clipping of oversized bleed (> 0.125 in) down to commercial spec",
+      "ISO 15930-1 PDF/X-1a:2001 (%PDF-1.3) with /GTS_PDFXConformance",
+      "Ghostscript CMYK ICC OutputIntent (SWOP v2, GRACoL2013, or FOGRA39)",
+      "Toggleable 0.45 pt exterior crop marks strictly outside BleedBox"
+    ],
+    steps: [
+      "Drop your existing multi-page PDF (up to 24 pages / 50 MB) into the free browser-local inspector below",
+      "Review instant risk counts across BleedBox, embedded fonts, RGB vector operators (rg/RG), placed DPI, and PDF/X",
+      "Click 1-Click Fix This PDF to pass your file directly into /app?tab=fix_pdf",
+      "Select Mirrored edge bleed vs Extended edge bleed, your CMYK ICC profile, and Crop Marks On/Off",
+      "Inspect the watermarked repaired preview & 9-check preflight report before unlocking the clean PDF/X-1a with a $12 credit or $49/mo Pro"
+    ],
+    relatedSlugs: ["pdf-preflight-checker", "add-bleed-to-pdf-online", "pdf-to-cmyk-converter", "canva-print-ready-pdf"],
+    specTable: {
+      caption: "What 1-Click Fix My Existing PDF Repairs vs Source Boundaries",
+      headers: ["Incoming PDF Issue", "What 1-Click Fix My Existing PDF Does", "Verified Output Spec"],
+      rows: [
+        ["Flat trim-only PDF (0.00 in bleed)", "Mirrors or extends outer edge content +0.125 in per side keeping TrimBox 1:1", "/BleedBox = /TrimBox + 9 pt"],
+        ["Oversized bleed (> 0.125 in)", "Preserves 1:1 TrimBox and clips excess bleed safely onto 0.125 in BleedBox", "Standard +0.125 in BleedBox"],
+        ["sRGB vectors (rg/RG) & RGB photos", "Ghostscript converts vectors and images to profiled CMYK", "SWOP v2, GRACoL2013, or FOGRA39"],
+        ["Standard %PDF-1.4/1.7 screen PDF", "Re-distills with PostScript pdfmark and PDF/X output intent", "ISO 15930-1 %PDF-1.3 (PDF/X-1a:2001)"],
+        ["Low-DPI raster (< 300 DPI) baked in", "Flags optical resolution honestly in preflight (no fake sharpening)", "Flags & preserves paid credit"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Keep 100% of your Canva, Figma, Illustrator, or Word layout",
+        body:
+          "You should never have to recreate a finished brochure, flyer, or card just because an app omitted BleedBox metadata or exported sRGB. Trim Proof wraps deterministic geometry and Ghostscript CMYK ICC conversion cleanly around your existing pages up to 24 pages."
+      },
+      {
+        heading: "Honest preflight protection before spending a credit",
+        body:
+          "Your $12 credit or monthly Pro export is never consumed if preflight fails or stays locked—plus every upload in the inspector runs 100% locally in your browser before you choose to run a server repair."
+      }
+    ],
+    faq: [
+      {
+        question: "Does 1-Click Fix My PDF work on Canva and Figma PDFs?",
+        answer: "Yes. Both Canva PDF Print / Standard PDFs and Figma PDF exports up to 24 pages can be repaired with 0.125 in mirrored bleed, 1:1 TrimBox, exterior crop marks, and Ghostscript CMYK ISO PDF/X-1a:2001."
+      },
+      {
+        question: "Will adding bleed shrink my existing design or text?",
+        answer: "No. Trim Proof keeps your finished TrimBox dimensions at 1:1 scale and fills the outer 0.125 in bleed pocket via edge-mirroring or extension."
+      },
+      {
+        question: "Should I turn Crop Marks On or Off when repairing a PDF?",
+        answer: "Turn Crop Marks On for local offset and trade print shops; turn Crop Marks Off for automated web portals like VistaPrint and MOO."
+      }
+    ]
+  },
+  {
+    slug: "qr-code-business-card-maker",
+    title: "QR Code Business Card Maker (100% K Vector QR + 2-Sided PDF/X-1a)",
+    metaDescription:
+      "Design 2-sided 3.5 x 2 in QR code business cards online with crisp 100% K vector QR codes, .svg logos, 24 static print fonts, and verified ISO PDF/X-1a:2001 exports.",
+    h1: "QR code business card maker: crisp 100% K vector QR codes on 2-sided 3.5 × 2 in cards",
+    pageType: "tool",
+    answer:
+      "A print-ready QR code business card should never use a blurry PNG QR screenshot colored with 4-plate rich black. Trim Proof renders native 100% K single-plate vector QR codes directly onto 1- or 2-sided 3.5 x 2.0 in (3.75 x 2.25 in full-bleed) PDF/X-1a:2001 business cards alongside your .svg/.png logo and 24 static print fonts—with zero signup needed to test the canvas.",
+    keywords: [
+      "qr code business card",
+      "business card with qr code",
+      "qr code business card maker",
+      "double sided qr code business card",
+      "minimum qr code size for business card"
+    ],
+    intent:
+      "Use this studio workflow when adding a crisp vCard, booking URL, Google Review link, or menu QR code onto a front-and-back 3.5 x 2 inch business card.",
+    checks: [
+      "Native 100% pure K single-plate vector QR modules (zero cyan/magenta/yellow halo bleed)",
+      "Guaranteed minimum >= 0.55–0.75 in printed QR size + clear white quiet zone",
+      "2-sided Front + Back layout (put brand/contact on Front and large QR + CTA on Back)",
+      "0.125 in BleedBox and safe-margin lock keeping QR modules clear of cutting edge",
+      "24 static TrueType embedded fonts + optional CSV team batching on Pro",
+      "ISO PDF/X-1a:2001 (%PDF-1.3) export with Crop Marks On/Off"
+    ],
+    steps: [
+      "Click Launch Studio to open the 3.5 x 2 in Business Card workspace with zero signup",
+      "Enable 2-Sided (Front + Back) and paste your target URL, booking link, or vCard payload into the Vector QR Code generator",
+      "Upload your .svg or high-res .png logo and adjust position directly on the Front or Back canvas",
+      "Claim up to 3 free watermarked 4K AI background previews on a verified account or use clean editorial paper",
+      "Verify all 9 PDF/X-1a checks and export clean files—with 14-day free QR/copy re-exports in your Vault"
+    ],
+    relatedSlugs: ["double-sided-business-card-maker", "ai-business-card-generator", "business-card-size-guide", "rich-black-cmyk-print-guide"],
+    specTable: {
+      caption: "Print-Safe Vector QR Code Sizing & Quiet Zone Reference",
+      headers: ["Print Format", "Recommended Minimum QR Size", "Quiet Zone Margin", "Ink Separation", "Scan Reliability"],
+      rows: [
+        ["Business Card Front/Back (3.5 x 2 in)", "0.60 x 0.60 in (min 0.50 in)", "4-module crisp white border", "100% pure K vector", "Instant close-range scan"],
+        ["Rack Card / Door Hanger", "0.85 x 0.85 in", ">= 0.125 in clear border", "100% pure K vector", "Hand-distance & desk scan"],
+        ["US Letter Flyer / Tri-Fold Brochure", "1.00 x 1.00 in", ">= 0.15 in clear border", "100% pure K vector", "Across-table & counter scan"],
+        ["11 x 17 Poster (Wall Distance)", "1.75 x 1.75 in", ">= 0.25 in clear border", "100% pure K vector", "3–5 ft hallway scan"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why raster RGB QR screenshots fail after commercial printing",
+        body:
+          "Dropping a 250 px black PNG screenshot onto a card triggers 4-color ink conversion and JPEG anti-aliasing halos. Even minor plate shift smudges the quiet corner squares and stops older phone cameras from focusing. Trim Proof outputs pure vector rectangles in 100% K ink."
+      },
+      {
+        heading: "Team-wide QR cards? Export batches from a single CSV",
+        body:
+          "On Trim Proof Pro ($49/mo), upload a CSV of team names, titles, phones, and individual URLs to generate verified front-and-back PDF/X-1a:2001 packages across your whole staff in seconds."
+      }
+    ],
+    faq: [
+      {
+        question: "What size should a QR code be on a 3.5 x 2 inch business card?",
+        answer: "Aim for 0.60 to 0.85 inches square (never smaller than 0.45–0.50 in for high-density URLs) with a clean light background quiet zone and zero dark textures behind the code modules."
+      },
+      {
+        question: "Should my QR code be vector 100% K instead of RGB black?",
+        answer: "Yes. Pure 100% K black uses only the black printing plate so edges stay razor sharp and contrast remains uniform across matte, uncoated, and coated stock."
+      },
+      {
+        question: "Can I update the QR link later if I made a typo?",
+        answer: "Yes—paid studio exports include a 14-day free copy, URL, phone, and QR typo re-export window inside your Export Vault."
+      }
+    ]
+  },
+  {
+    slug: "double-sided-business-card-maker",
+    title: "Double-Sided & Batch Business Card Maker (Front + Back PDF/X-1a)",
+    metaDescription:
+      "Design 2-sided 3.5 x 2 in business cards with Front + Back 2-page ISO PDF/X-1a:2001 exports, .svg logos, 100% K vector QR codes, and Pro CSV team card batching.",
+    h1: "Double-sided business card maker & CSV team batch generator (3.5 × 2 in PDF/X-1a)",
+    pageType: "tool",
+    answer:
+      "Trim Proof creates true 2-page Front + Back 3.5 x 2.0 in (3.75 x 2.25 in full-bleed) ISO PDF/X-1a:2001 (%PDF-1.3) business cards with your .svg/.png company logo, 24 static print font styles, 100% K micro-text, and vector QR codes—plus Pro CSV Team Card Batching to generate Front + Back card packages for an entire team from one master design.",
+    keywords: [
+      "double sided business cards",
+      "2 sided business cards",
+      "double sided business card maker",
+      "front and back business card pdf",
+      "batch business card generator"
+    ],
+    intent:
+      "Use this workflow when your business cards require a crisp Front brand/logo side and a structured Back side with contact details, services, or a QR code—or when onboarding a whole sales team via CSV.",
+    checks: [
+      "True 2-page PDF/X-1a:2001 output (Page 1 = Front, Page 2 = Back)",
+      "Consistent TrimBox (252 x 144 pt) and BleedBox (270 x 162 pt) on both pages",
+      "100% K pure black on < 12 pt emails, phone numbers, and titles",
+      "Sanitized .svg/.png logo placement and crisp 100% K vector QR codes",
+      "Optional Pro CSV batching substituting front & back employee fields safely",
+      "Toggleable exterior crop marks for offset shops vs VistaPrint/MOO/GotPrint"
+    ],
+    steps: [
+      "Open /app?product=business_card with zero signup and toggle 2-Sided (Front + Back) ON",
+      "Design Page 1 (Front) with your .svg logo or 4K texture and Page 2 (Back) with contact fields + vector QR",
+      "Inspect both front and back PNG renders plus all 9 preflight checks",
+      "For multiple employees, switch to Batch Team Cards on Trim Proof Pro and upload a CSV (FullName, Role, Email, Phone, QR URL)",
+      "Export checked PDF/X-1a files saved in your Export Vault with 14-day free typo re-exports"
+    ],
+    relatedSlugs: ["qr-code-business-card-maker", "ai-business-card-generator", "gotprint-and-uprinting-bleed-guide", "business-card-bleed-size"],
+    specTable: {
+      caption: "2-Sided Business Card Spec: Standard vs VistaPrint vs MOO",
+      headers: ["Specification", "Standard Commercial / Local Shop", "VistaPrint Upload Spec", "MOO Upload Spec"],
+      rows: [
+        ["Finished Trim", "3.50 x 2.00 in", "3.50 x 2.00 in", "3.50 x 2.00 in (US)"],
+        ["Full-Bleed Dimensions", "3.75 x 2.25 in (+0.125 in)", "3.61 x 2.11 in", "3.66 x 2.16 in"],
+        ["Crop Marks Setting", "Crop Marks ON (outer slug)", "Crop Marks OFF", "Crop Marks OFF"],
+        ["Page Order", "2-page PDF (Front, Back)", "Separate or 2-page per template", "2-page or split"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why agencies & growing teams love CSV front + back batching",
+        body:
+          "Instead of duplicating InDesign layers 18 times whenever a new hire joins, lock one verified Front + Back business card layout in Trim Proof Pro and batch employee rows straight from CSV—with automatic text-overflow checking on long names and emails."
+      },
+      {
+        heading: "Share client proofs before downloading final print PDFs",
+        body:
+          "On Trim Proof Pro, click Share Proof Link to send a clean Front + Back read-only preview link (/share/[token]) so stakeholders or clients can sign off before pressing print."
+      }
+    ],
+    faq: [
+      {
+        question: "Does Trim Proof export both front and back of a business card in one PDF/X-1a?",
+        answer: "Yes. When 2-Sided mode is enabled, Trim Proof outputs a 2-page ISO PDF/X-1a:2001 (%PDF-1.3) file—Page 1 for the Front and Page 2 for the Back—with identical TrimBox and BleedBox geometry and separate front/back preview thumbnails."
+      },
+      {
+        question: "How does CSV team card batching handle long names or back-side contact details?",
+        answer: "Trim Proof applies row values across both Front and Back pages, runs deterministic text-fit shrinking to avoid clipped edges, and outputs clean verified PDF/X packages."
+      }
+    ]
+  },
+  {
+    slug: "door-hanger-maker",
+    title: "Door Hanger Maker & 4.25 × 11 PDF/X-1a Studio",
+    metaDescription:
+      "Design 1- or 2-sided 4.25 x 11 inch print-ready door hangers online with +0.125 in bleed, top knob safety zones, .svg logos, vector QR codes, and ISO PDF/X-1a:2001 export.",
+    h1: "Door hanger maker: 4.25 × 11 in print-ready PDF/X-1a studio",
+    pageType: "tool",
+    answer:
+      "Trim Proof's Door Hanger Studio creates 1- and 2-sided 4.25 x 11.0 inch (4.50 x 11.25 in full-bleed / 1350 x 3375 px at 300 DPI) ISO PDF/X-1a:2001 (%PDF-1.3) proofs with automatic top doorknob die-cut clearance, +0.125 in bleed extending cleanly across the knob zone, .svg/.png logos, 100% K vector QR codes, and exterior crop marks On or Off.",
+    keywords: [
+      "door hanger maker",
+      "door hanger template",
+      "door hanger design",
+      "4.25 x 11 door hanger",
+      "print ready door hanger pdf"
+    ],
+    intent:
+      "Use this studio tool to design local service, roofing, HVAC, lawn, real-estate, or event door hangers with proper top knob clearance and CMYK PDF/X-1a compliance.",
+    checks: [
+      "4.25 x 11.0 in finished TrimBox (306 x 792 pt)",
+      "4.50 x 11.25 in full-bleed BleedBox (+0.125 in per edge / 1350 x 3375 px @ 300 DPI)",
+      "Protected top doorknob zone keeping headlines/QR clear of the die-cut punch",
+      "1- or 2-sided Front + Back printing support",
+      "24 static fonts, 100% K contact details & vector QR offer codes",
+      "ISO PDF/X-1a:2001 (%PDF-1.3) preflight verified before credit spend"
+    ],
+    steps: [
+      "Open /app?product=door_hanger directly with no signup",
+      "Keep all readable brand copy, phone numbers, and QR codes below the top knob punch clearance",
+      "Upload your .svg/.png logo and configure optional Back offer details",
+      "Inspect your PDF locally or preview native 4K background textures",
+      "Export verified CMYK PDF/X-1a and verify alignment against your print vendor's steel-rule die template"
+    ],
+    relatedSlugs: ["door-hanger-size-and-bleed-guide", "fix-pdf-for-print", "rack-card-maker", "eddm-postcard-maker"],
+    specTable: {
+      caption: "Trim Proof 4.25 × 11 Door Hanger Prepress Geometry",
+      headers: ["Parameter", "Specification", "Notes"],
+      rows: [
+        ["TrimBox", "4.25 x 11.00 in (306 x 792 pt)", "Fits standard half-sheet press imposition"],
+        ["BleedBox", "4.50 x 11.25 in (324 x 810 pt)", "Continuous bleed behind outer edges & punch zone"],
+        ["300 DPI Pixels", "1350 x 3375 px full bleed", "Enforced via pre-resize optical DPI gate"],
+        ["Top Die-Cut Clearance", "Top 2.25 in knob zone protected", "Always confirm exact punch center with printer dieline"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Keep headlines below the die-cut circle—while bleeding backgrounds across it",
+        body:
+          "Even a 1/16 in die shift leaves a white crescent if your canvas stops around the knob circle. Trim Proof fills the top canvas solidly to the bleed edge while keeping text and logos safely beneath the top punch area."
+      },
+      {
+        heading: "Need to verify an existing vendor door hanger PDF first?",
+        body:
+          "Drop your exported file into the free browser-local inspector below to confirm 4.50 x 11.25 in bleed, font embedding, and CMYK separation—or run 1-Click Fix My Existing PDF."
+      }
+    ],
+    faq: [
+      {
+        question: "What door hanger size does Trim Proof support natively?",
+        answer: "Trim Proof natively supports the commercial standard 4.25 x 11.0 inch (4.50 x 11.25 in full-bleed) door hanger format in both 1-sided and 2-sided Front + Back layouts, and can inspect/repair other sizes via Fix My Existing PDF."
+      },
+      {
+        question: "Do I still need my printer's die-cut template?",
+        answer: "Yes—doorknob punch diameter (1.25 vs 1.50 in) and slit angle vary by print shop die. Always verify your exported Trim Proof PDF against the vendor's dieline overlay before running the press."
+      }
+    ]
+  },
+  {
+    slug: "rack-card-maker",
+    title: "Rack Card Maker & 4 × 9 Print-Ready PDF/X-1a Studio",
+    metaDescription:
+      "Create 1- or 2-sided 4 x 9 inch commercial rack cards online (4.25 x 9.25 in full bleed / 1275 x 2775 px) with .svg logos, vector QR menus, 24 static print fonts, and ISO PDF/X-1a:2001.",
+    h1: "Rack card maker: 4 × 9 in print-ready PDF/X-1a studio",
+    pageType: "tool",
+    answer:
+      "Trim Proof's Rack Card Studio creates 1-sided and 2-sided 4.0 x 9.0 inch (4.25 x 9.25 in full-bleed / 1275 x 2775 px at 300 DPI) ISO PDF/X-1a:2001 (%PDF-1.3) proofs tailored for lobby display pockets and #10 business envelopes—complete with top-pocket headline positioning, .svg/.png logos, 100% K vector QR codes, and automated CMYK ICC preflight.",
+    keywords: [
+      "rack card maker",
+      "rack card design",
+      "rack card template",
+      "4 x 9 rack card maker",
+      "rack card print ready pdf"
+    ],
+    intent:
+      "Use this tool to build hospitality, dental, clinic, restaurant menu, or service rack cards with top-pocket headline visibility and verified PDF/X-1a files.",
+    checks: [
+      "4.00 x 9.00 in finished TrimBox (1200 x 2700 px @ 300 DPI)",
+      "4.25 x 9.25 in full-bleed BleedBox (1275 x 2775 px @ 300 DPI)",
+      "Top 2.25 in literature-pocket headline visibility",
+      "1- or 2-sided Front + Back service list & QR support",
+      "Pure 100% K small body typography across 24 static print fonts",
+      "CMYK ICC OutputIntent + exterior crop marks On/Off"
+    ],
+    steps: [
+      "Open /app?product=rack_card directly with zero signup",
+      "Anchor your primary headline and .svg logo inside the top 2.25 inches so rack pockets never hide your hook",
+      "Add Front hero visuals + Back pricing/locations + 100% K vector QR code",
+      "Toggle Crop Marks On or Off and pick SWOP v2, GRACoL2013, or FOGRA39 CMYK",
+      "Run 9-point preflight verification and download clean ISO PDF/X-1a:2001 from your Export Vault"
+    ],
+    relatedSlugs: ["rack-card-size-and-bleed-guide", "fix-pdf-for-print", "door-hanger-maker", "brochure-maker"],
+    specTable: {
+      caption: "Trim Proof 4 × 9 Rack Card Commercial Print Geometry",
+      headers: ["Geometry Box", "Dimensions (Inches)", "PDF Points / Pixels @ 300 DPI"],
+      rows: [
+        ["TrimBox", "4.00 x 9.00 in", "288 x 648 pt · 1200 x 2700 px"],
+        ["BleedBox (+0.125 in)", "4.25 x 9.25 in", "306 x 666 pt · 1275 x 2775 px"],
+        ["MediaBox (+0.25 in slug)", "4.75 x 9.75 in", "342 x 702 pt (crop marks outside bleed)"],
+        ["Safe Margin", "0.25 in inner clearance", "Primary hook kept in top 2.25 in pocket window"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Design for stacked lobby racks AND #10 envelope inserts",
+        body:
+          "Because 4.0 x 9.0 in cards slide cleanly into #10 mailing envelopes while sitting upright in standard counter literature holders, designing Front impact + Back scannable QR menus maximizes ROI from one print run."
+      },
+      {
+        heading: "Audit or repair an existing rack card PDF",
+        body:
+          "Already exported a 4 x 9 card in Canva? Drop it into the free inspector below to verify BleedBox and placed DPI, or run 1-Click Fix My Existing PDF."
+      }
+    ],
+    faq: [
+      {
+        question: "What pixel resolution do I need for a 4 x 9 rack card?",
+        answer: "1200 x 2700 px at finished trim, or 1275 x 2775 px including 0.125 in full bleed on all four edges at 300 DPI."
+      },
+      {
+        question: "Does Trim Proof support double-sided 4 x 9 rack cards?",
+        answer: "Yes. Enable 2-Sided Front + Back mode in /app?product=rack_card to design and export a verified 2-page PDF/X-1a:2001 file."
+      }
+    ]
+  },
+  {
+    slug: "eddm-postcard-maker",
+    title: "USPS EDDM Postcard Maker & 9 × 6.5 Print-Ready PDF/X-1a Studio",
+    metaDescription:
+      "Design 2-sided 9 x 6.5 inch USPS Every Door Direct Mail (EDDM) flats online with 9.25 x 6.75 in full bleed, indicia/mailing back guides, 100% K vector QR codes, and ISO PDF/X-1a:2001.",
+    h1: "USPS EDDM postcard maker: 9 × 6.5 in direct-mail flat PDF/X-1a studio",
+    pageType: "tool",
+    answer:
+      "Trim Proof builds 2-sided 9.0 x 6.5 inch USPS Every Door Direct Mail (EDDM) Flat proofs (9.25 x 6.75 in full-bleed / 2775 x 2025 px at 300 DPI)—giving you a Front promo layout and a structured Back panel with EDDM indicia/postal-patron clearance, 100% K vector QR tracking, .svg logos, 24 static print fonts, and ISO PDF/X-1a:2001 preflight. Always confirm final postal indicia and cardstock thickness with USPS or your mail vendor.",
+    keywords: [
+      "eddm postcard maker",
+      "usps eddm",
+      "eddm postcard template",
+      "eddm template",
+      "usps postcard template",
+      "9 x 6.5 eddm postcard"
+    ],
+    intent:
+      "Use this studio tool to build oversized 9 x 6.5 inch direct-mail EDDM flats that qualify for USPS carrier-route Marketing Mail Flat saturation rates.",
+    checks: [
+      "9.00 x 6.50 in TrimBox (exceeds 6.125 in USPS flat threshold)",
+      "9.25 x 6.75 in full-bleed BleedBox (+0.125 in / 2775 x 2025 px @ 300 DPI)",
+      "2-sided Front promo + Back mailing/indicia clearance layout",
+      "100% K pure black small disclaimers & vector tracking QR code",
+      "CMYK ICC OutputIntent (SWOP v2, GRACoL2013, FOGRA39) + PDF/X-1a:2001",
+      "Exterior crop marks On/Off toggle for local mail printers vs online uploaders"
+    ],
+    steps: [
+      "Open /app?product=eddm_flat with no signup required",
+      "Review Front offer copy and Back postal patron / EDDM indicia safe zone",
+      "Upload your .svg logo and add a crisp 100% K vector QR tracking link",
+      "Verify all 9 preflight checks and export clean ISO PDF/X-1a:2001 (%PDF-1.3)",
+      "Confirm current USPS Retail EDDM indicia wording and cardstock caliper (typically >= 0.009 in) with your print vendor before press"
+    ],
+    relatedSlugs: ["eddm-direct-mail-postcard-size-guide", "postcard-maker", "fix-pdf-for-print", "qr-code-flyer-maker"],
+    specTable: {
+      caption: "Trim Proof 9 × 6.5 USPS EDDM Flat Specification",
+      headers: ["Mailpiece Metric", "Value", "Prepress Verification"],
+      rows: [
+        ["Finished Trim", "9.00 x 6.50 in (648 x 468 pt)", "Qualifies above 6.125 in EDDM Flat height minimum"],
+        ["Full Bleed (+0.125 in)", "9.25 x 6.75 in (666 x 486 pt)", "BleedBox + TrimBox verified via pdfinfo -box"],
+        ["300 DPI Pixels", "2775 x 2025 px full bleed", "Verified pre-resize optical DPI"],
+        ["Back Panel Zones", "Protected upper-right indicia box", "Always confirm final indicia copy with USPS/mail shop"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why 9 × 6.5 inches is the sweet spot for USPS Every Door Direct Mail",
+        body:
+          "Standard 6 x 4 inch postcards are too small to qualify for EDDM Marketing Mail Flat saturation pricing. At 9.0 x 6.5 in, your mailer comfortably clears the > 6.125 in height threshold while packing oversized headlines, service maps, and trackable QR offers."
+      },
+      {
+        heading: "Postal & mail-house boundary",
+        body:
+          "Trim Proof verifies PDF boxes, resolution, fonts, and PDF/X-1a structure; USPS Domestic Mail Manual rules, facing slips, and stock stiffness remain your mail printer's and USPS acceptance clerk's responsibility."
+      }
+    ],
+    faq: [
+      {
+        question: "Does a 9 x 6.5 postcard qualify for USPS EDDM?",
+        answer: "9.0 x 6.5 inches exceeds the 6.125 inch flat-height threshold commonly used for USPS EDDM Retail Flats (provided stock thickness and indicia placement meet current USPS DMM rules—always verify with your mail shop)."
+      },
+      {
+        question: "Can Trim Proof check an existing EDDM PDF before I pay a mail printer?",
+        answer: "Yes—drop it into the free local preflight inspector below or repair missing bleed and RGB colors in 1-Click Fix My Existing PDF."
+      }
+    ]
+  },
+  {
+    slug: "qr-code-flyer-maker",
+    title: "QR Code Flyer Maker — Print-Ready 8.5 × 11 Flyers with Vector QR Codes",
+    metaDescription:
+      "Design print-ready 8.5 x 11 flyers with scannable 100% K vector QR codes, .svg logos, 24 static print fonts, +0.125 in bleed, and ISO PDF/X-1a:2001 preflight.",
+    h1: "QR code flyer maker: 8.5 × 11 print-ready PDF/X-1a flyers with vector QR codes",
+    pageType: "tool",
+    answer:
+      "Trim Proof lets you design 1-sided or 2-sided 8.5 x 11.0 inch (8.75 x 11.25 in full bleed) flyers with embedded 100% K vector QR codes, sanitized .svg/.png logos, native 4K AI backgrounds, 24 static print font styles, and verified ISO PDF/X-1a:2001 (%PDF-1.3) exports—eliminating fuzzy raster QR screenshots.",
+    keywords: [
+      "qr code flyer",
+      "flyer with qr code",
+      "qr code flyer maker",
+      "qr code print size",
+      "print ready qr flyer pdf"
+    ],
+    intent:
+      "Use this studio tool to build event, restaurant, real-estate, or retail promotional flyers where readers scan a crisp vector QR code directly from printed paper.",
+    checks: [
+      "Crisp 100% pure K vector QR paths (no fuzzy JPEG compression artifacts)",
+      "Recommended >= 1.0 x 1.0 in printed flyer QR size inside 0.25 in safe area",
+      "8.75 x 11.25 in full-bleed BleedBox (2625 x 3375 px @ 300 DPI)",
+      "Static embedded vector headlines + 100% K fine print",
+      "ISO PDF/X-1a:2001 CMYK OutputIntent + 14-day free QR URL re-exports"
+    ],
+    steps: [
+      "Open /app?product=flyer with no signup needed",
+      "Enter your flyer headline, offer details, and destination URL for the built-in vector QR generator",
+      "Upload your .svg logo and choose optional 2-sided Front + Back layout",
+      "Verify pre-resize 300 DPI, 0.125 in bleed, and PDF/X-1a status before export",
+      "Change event URLs anytime within 14 days for free inside your Export Vault"
+    ],
+    relatedSlugs: ["ai-flyer-generator", "qr-code-business-card-maker", "flyer-size-guide", "print-resolution-300-dpi-guide"],
+    specTable: {
+      caption: "Flyer Vector QR Code Print & Scan Distance Guide",
+      headers: ["Flyer Usage", "Minimum Printed QR Size", "Ink Color", "Bleed & Trim Geometry"],
+      rows: [
+        ["Handout / Counter Flyer (8.5 x 11 in)", "1.00 x 1.00 in", "100% K pure vector", "8.5 x 11 trim · 8.75 x 11.25 bleed"],
+        ["Window / Bulletin Board Flyer", "1.25–1.50 in", "100% K pure vector", "Contrast white border >= 0.15 in"],
+        ["Event Back-Side Details", "0.90 x 0.90 in", "100% K pure vector", "Verified Page 2 TrimBox & BleedBox"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why raster QR images fail on flyers",
+        body:
+          "Low-resolution PNGs downloaded from free QR websites break up when scaled up or converted to RGB->CMYK rich black. Trim Proof writes razor-sharp PDF vector modules on 100% K."
+      },
+      {
+        heading: "14-day free typo & URL re-exports",
+        body:
+          "If an event URL or Eventbrite slug changes right after downloading, open your saved export in the Vault and re-export the updated QR PDF/X-1a free within 14 days."
+      }
+    ],
+    faq: [
+      {
+        question: "How big should a QR code be on an 8.5 x 11 flyer?",
+        answer: "Keep QR codes at least 1.0 x 1.0 inch for handheld flyers and 1.25 to 1.50 inches for posted bulletin-board handouts, placed on a clean light quiet zone."
+      },
+      {
+        question: "Can I add my own logo next to a QR code on the flyer?",
+        answer: "Yes—upload sanitized .svg or high-resolution .png company logos directly in Trim Proof Studio."
+      }
+    ]
+  },
+  {
+    slug: "gotprint-and-uprinting-bleed-guide",
+    title: "GotPrint, UPrinting, MOO & VistaPrint Bleed, Crop Marks & CMYK Guide",
+    metaDescription:
+      "Compare exact bleed sizes, crop-mark rules (On vs Off), and CMYK PDF/X-1a specs for GotPrint, UPrinting, MOO, VistaPrint, and local offset print shops.",
+    h1: "GotPrint, UPrinting, MOO & VistaPrint: bleed sizes, crop marks, and PDF/X-1a upload rules",
+    pageType: "guide",
+    answer:
+      "Automated online printers enforce different bleed sizes and crop-mark preferences: UPrinting and GotPrint generally use standard +0.125 in bleed (3.75 x 2.25 in cards, 8.75 x 11.25 in flyers) with crop marks turned OFF, VistaPrint expects custom 3.61 x 2.11 in cards with crop marks OFF, MOO expects 3.66 x 2.16 in US cards with crop marks OFF, and local offset shops typically want standard +0.125 in bleed with exterior crop marks ON. Trim Proof's Crop Marks On/Off toggle and 1-Click PDF Repair support both workflows cleanly.",
+    keywords: [
+      "gotprint bleed",
+      "uprinting bleed",
+      "vistaprint business card dimensions",
+      "moo business card size",
+      "crop marks on or off for online printer",
+      "gotprint pdf/x-1a"
+    ],
+    intent:
+      "Use this vendor prepress guide before uploading your PDF/X-1a to GotPrint, UPrinting, VistaPrint, MOO, or a local commercial print shop.",
+    checks: [
+      "Match full-bleed dimensions to the exact uploader (standard +0.125 in vs VistaPrint/MOO custom)",
+      "Toggle Exterior Crop Marks OFF for online portals; ON for local offset/trade shops",
+      "Profiled CMYK ICC OutputIntent (SWOP v2 or GRACoL2013) + ISO PDF/X-1a:2001",
+      "Pure 100% K micro body typography (< 12 pt)",
+      "Pre-resize >= 300 DPI photographic floor",
+      "Verify vendor PDF previewer before hitting Approve & Order"
+    ],
+    steps: [
+      "Look up your chosen print vendor's exact template table row below",
+      "Toggle Crop Marks OFF inside Trim Proof Studio (or Fix My PDF) when uploading to GotPrint, UPrinting, VistaPrint, or MOO—or keep Crop Marks ON for local print shops",
+      "Select the printer-requested CMYK profile (SWOP v2, GRACoL2013, or FOGRA39)",
+      "Verify your PDF free below to confirm BleedBox, embedded fonts, and RGB vs CMYK streams",
+      "Compare the Trim Proof watermarked preview with your vendor's online cut-line proof before ordering physical stock"
+    ],
+    relatedSlugs: ["vistaprint-and-moo-business-card-size-bleed", "fix-pdf-for-print", "double-sided-business-card-maker", "what-is-bleed-in-printing"],
+    specTable: {
+      caption: "Online Printer & Trade Shop Business Card / Flyer Bleed Matrix (Verify Vendor Template)",
+      headers: ["Print Vendor", "US Card Upload Size", "Flyer (8.5 x 11) Upload", "Crop Marks?", "Trim Proof Setting"],
+      rows: [
+        ["GotPrint", "3.75 x 2.25 in (std +0.125 in)", "8.75 x 11.25 in", "OFF (portal imposes)", "Standard bleed + Crop Marks OFF"],
+        ["UPrinting", "3.75 x 2.25 in (std +0.125 in)", "8.75 x 11.25 in", "OFF (per portal spec)", "Standard bleed + Crop Marks OFF"],
+        ["VistaPrint", "3.61 x 2.11 in (custom)", "Varies by template", "OFF", "Crop Marks OFF + check portal cutline"],
+        ["MOO (US)", "3.66 x 2.16 in (custom)", "Custom MOO template", "OFF", "Crop Marks OFF + check portal cutline"],
+        ["Local Commercial Offset Shop", "3.75 x 2.25 in", "8.75 x 11.25 in", "ON (outer slug)", "ISO PDF/X-1a + Crop Marks ON"]
+      ]
+    },
+    sections: [
+      {
+        heading: "Why Crop Marks ON breaks VistaPrint, MOO, and GotPrint auto-imposition",
+        body:
+          "Automated web-to-print uploaders center the entire MediaBox when a file lacks strict TrimBox alignment or treats corner crop hairlines as visible printed artwork. Always switch Crop Marks OFF when exporting for automated portals—while turning them ON for traditional pressrooms."
+      },
+      {
+        heading: "Repair existing vendor exports in 1 click",
+        body:
+          "Need to strip RGB vectors or convert an 8.5 x 11 PDF into GotPrint-ready CMYK PDF/X-1a:2001 with Crop Marks OFF? Use 1-Click Fix My Existing PDF (/app?tab=fix_pdf)."
+      }
+    ],
+    faq: [
+      {
+        question: "Should I leave crop marks on or off for GotPrint and UPrinting?",
+        answer: "Turn crop marks OFF for automated online portals like GotPrint, UPrinting, VistaPrint, and MOO unless a custom rep specifically asks for marks. Trim Proof includes a 1-click Crop Marks On/Off switch."
+      },
+      {
+        question: "Does GotPrint accept ISO PDF/X-1a CMYK files?",
+        answer: "Yes—commercial printers broadly prefer clean CMYK PDFs with +0.125 in bleed, embedded fonts, and >= 300 DPI images. Always verify your uploaded file inside GotPrint's digital proof preview before paying."
+      }
+    ]
   }
 ];
 
 const PDF_INSPECTOR_SLUGS = new Set<string>([
+  "fix-pdf-for-print",
+  "gotprint-and-uprinting-bleed-guide",
+  "double-sided-business-card-maker",
+  "door-hanger-maker",
+  "rack-card-maker",
+  "eddm-postcard-maker",
   "pdf-preflight-checker",
   "what-is-bleed-in-printing",
   "add-bleed-to-pdf-online",
@@ -3819,13 +4371,25 @@ export function shouldShowPdfInspector(slug: string): boolean {
   return PDF_INSPECTOR_SLUGS.has(slug);
 }
 
-export type InferredProductSlug = "business_card" | "flyer" | "poster" | "brochure" | "postcard" | "letterhead";
+export type InferredProductSlug =
+  | "business_card"
+  | "flyer"
+  | "poster"
+  | "brochure"
+  | "postcard"
+  | "letterhead"
+  | "rack_card"
+  | "door_hanger"
+  | "eddm_flat";
 
 export function inferProductForToolSlug(slug: string): InferredProductSlug | undefined {
-  if (slug.includes("business-card") || slug.includes("vistaprint")) return "business_card";
+  if (slug.includes("rack-card")) return "rack_card";
+  if (slug.includes("door-hanger")) return "door_hanger";
+  if (slug.includes("eddm")) return "eddm_flat";
+  if (slug.includes("business-card") || slug.includes("vistaprint") || slug.includes("gotprint")) return "business_card";
   if (slug.includes("poster")) return "poster";
   if (slug.includes("brochure")) return "brochure";
-  if (slug.includes("postcard") || slug.includes("eddm")) return "postcard";
+  if (slug.includes("postcard")) return "postcard";
   if (slug.includes("letterhead")) return "letterhead";
   if (slug.includes("flyer")) return "flyer";
   return undefined;

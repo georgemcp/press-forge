@@ -29,7 +29,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     "word-and-powerpoint-to-print-ready-pdf"
   ] as const;
 
-  it("emits deterministic, non-drifting lastModified ISO timestamps across all 58 sitemap URLs", () => {
+  it("emits deterministic, non-drifting lastModified ISO timestamps across all 66 sitemap URLs", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-09T23:00:00Z"));
     const firstSnapshot = sitemap();
@@ -37,11 +37,11 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     vi.setSystemTime(new Date("2027-06-15T10:30:00Z"));
     const secondSnapshot = sitemap();
 
-    expect(firstSnapshot).toHaveLength(58);
+    expect(firstSnapshot).toHaveLength(66);
     expect(secondSnapshot).toEqual(firstSnapshot);
 
     const urls = firstSnapshot.map((entry) => entry.url);
-    expect(new Set(urls).size).toBe(58);
+    expect(new Set(urls).size).toBe(66);
 
     for (const entry of firstSnapshot) {
       expect(typeof entry.lastModified).toBe("string");
@@ -60,7 +60,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     expect(juneGuideTimestamps.updatedAt).toBe("2026-12-09T19:30:00Z");
   });
 
-  it("serves a standards-compliant RSS 2.0 + Atom WebSub feed covering all 58 indexable URLs", async () => {
+  it("serves a standards-compliant RSS 2.0 + Atom WebSub feed covering all 66 indexable URLs", async () => {
     const response = getFeedRoute();
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("application/rss+xml; charset=utf-8");
@@ -81,7 +81,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     expect(unescapedAmpersands).toBeNull();
 
     const itemBlocks = [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].map((m) => m[1]);
-    expect(itemBlocks).toHaveLength(58);
+    expect(itemBlocks).toHaveLength(66);
 
     const itemLinks = itemBlocks.map((block) => block.match(/<link>([^<]+)<\/link>/)?.[1] ?? "");
     const itemGuids = itemBlocks.map(
@@ -153,7 +153,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     expect(customRoutes[1]?.url).toBe("https://preview.trimproof.com/about");
   });
 
-  it("wires native Metadata alternates.types across all 58 indexable pages, prevents homepage canonical leak onto 404/admin, and advertises feed.xml in robots.txt + nginx gzip", () => {
+  it("wires native Metadata alternates.types across all 66 indexable pages, prevents homepage canonical leak onto 404/admin, and advertises feed.xml in robots.txt + nginx gzip", () => {
     // RootLayout must NOT set a global homepage canonical (which leaks onto 404 & noindex /admin routes) or raw <head> JSX
     const layoutSrc = readFileSync("src/app/layout.tsx", "utf8");
     const notFoundSrc = readFileSync("src/app/not-found.tsx", "utf8");
@@ -212,7 +212,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
     const marketingJsx = marketingSrc.slice(marketingSrc.indexOf("export function MarketingSite()"));
     expect(marketingJsx).not.toContain("<details");
 
-    // Verify all 58 indexable paths are linked in visible (non-<details>) homepage + chrome JSX/data
+    // Verify all 66 indexable paths are linked in visible (non-<details>) homepage + chrome JSX/data
     const chromeOutsideDetails = chromeSrc.replace(/<details[\s\S]*?<\/details>/g, "");
     const visibleCombined = `${marketingSrc}\n${chromeOutsideDetails}`;
 
@@ -225,7 +225,7 @@ describe("SEO sitemap determinism, RSS 2.0 WebSub feed & Crawl-Depth-1 discovery
       "/terms",
       ...toolPages.map((p) => `/tools/${p.slug}`)
     ];
-    expect(expectedPaths).toHaveLength(58);
+    expect(expectedPaths).toHaveLength(66);
 
     for (const routePath of expectedPaths) {
       const escaped = routePath.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

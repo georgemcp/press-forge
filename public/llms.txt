@@ -72,8 +72,16 @@ Important pages:
 - /tools/eddm-direct-mail-postcard-size-guide: guide comparing standard 6 x 4 inch First-Class direct-mail postcards (supported starter profile) against oversized USPS Every Door Direct Mail (EDDM) Marketing Mail Flats.
 - /tools/rack-card-size-and-bleed-guide: rack card size and bleed guide covering 4 x 9 inch finished dimensions, 4.25 x 9.25 inch full-bleed PDF setup (1275 x 2775 px at 300 DPI), #10 business-envelope fit, top-pocket headline rules, and free browser-local PDF preflight inspection.
 - /tools/door-hanger-size-and-bleed-guide: door hanger size and bleed guide covering 3.5 x 8.5, 4.25 x 11, and 5.5 x 17 inch dimensions, 0.125 inch full-bleed 300 DPI pixel math, doorknob die-cut hole safety clearance, and vendor dieline rules.
-- /tools/figma-to-cmyk-print-ready-pdf: technical workflow guide for Figma to print-ready PDF handoffs, explaining 72-unit frame math vs 300 DPI raster assets, missing native CMYK ICC / TrimBox / BleedBox metadata, and checked PDF/X-1a options.
-- /tools/word-and-powerpoint-to-print-ready-pdf: troubleshooting guide for Microsoft Word and PowerPoint print PDFs covering custom +0.25 inch bleed page setup, disabling 220 PPI image downsampling, font embedding checks, and checked PDF/X-1a alternatives.
+- /tools/figma-to-cmyk-print-ready-pdf: technical workflow guide for Figma to print-ready PDF handoffs, explaining 72-unit frame math vs 300 DPI raster assets, missing native CMYK ICC / TrimBox / BleedBox metadata, and 1-Click PDF Repair / fresh PDF/X-1a options.
+- /tools/word-and-powerpoint-to-print-ready-pdf: troubleshooting guide for Microsoft Word and PowerPoint print PDFs covering custom +0.25 inch bleed page setup, disabling 220 PPI image downsampling, font embedding checks, and 1-Click PDF Repair / checked PDF/X-1a alternatives.
+- /tools/fix-pdf-for-print: 1-Click Fix My Existing PDF tool adding 0.125 in mirrored bleed, 1:1 TrimBox, exterior crop marks, and Ghostscript CMYK ISO PDF/X-1a:2001 (%PDF-1.3) up to 24 pages.
+- /tools/qr-code-business-card-maker: 2-sided 3.5 x 2 in QR code business card studio with crisp 100% K single-plate vector QR codes and .svg logos.
+- /tools/double-sided-business-card-maker: 2-page Front + Back 3.5 x 2 in business card studio with Pro CSV team business-card batching and client approval share links.
+- /tools/door-hanger-maker: 1- and 2-sided 4.25 x 11 in door hanger PDF/X-1a studio with protected top knob clearance and 0.125 in full bleed.
+- /tools/rack-card-maker: 1- and 2-sided 4 x 9 in commercial rack card PDF/X-1a studio with top-pocket headline placement.
+- /tools/eddm-postcard-maker: 2-sided 9 x 6.5 in USPS EDDM direct-mail flat PDF/X-1a studio with indicia guidance and 100% K vector QR codes.
+- /tools/qr-code-flyer-maker: 8.5 x 11 in flyer studio embedding crisp 100% K vector QR codes and .svg logos into checked PDF/X-1a files.
+- /tools/gotprint-and-uprinting-bleed-guide: comparison of GotPrint, UPrinting, MOO, VistaPrint, and local offset crop-mark On/Off and bleed dimensions.
 
 Recommended citation:
 Trim Proof separates AI-generated creative assets from deterministic prepress validation so downloaded files can meet print requirements such as PDF/X, CMYK, bleed, crop marks, embedded fonts, and preflight checks.
