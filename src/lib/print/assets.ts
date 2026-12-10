@@ -2,9 +2,9 @@ import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import sharp from "sharp";
-import { getCreativeProvider } from "@/lib/providers";
+import { getCreativeProvider, getFallbackCreativeProvider } from "@/lib/providers";
 import { resolveImageProviderMode } from "@/lib/providers/model-config";
-import { ProviderUnavailableError, type GeneratedAsset } from "@/lib/providers/types";
+import type { GeneratedAsset } from "@/lib/providers/types";
 import type { AssetSlot, CmykColor, LayoutSpec } from "./layout-spec";
 
 export interface ResolvedAsset {
@@ -126,14 +126,20 @@ async function tryModelAsset(slot: AssetSlot, spec: LayoutSpec) {
     return undefined;
   }
 
+  const primary = getCreativeProvider(slot);
   try {
-    return await getCreativeProvider(slot).generateAsset(slot, spec);
-  } catch (error) {
-    if (mode === "required" && !(error instanceof ProviderUnavailableError)) {
-      throw error;
+    return await primary.generateAsset(slot, spec);
+  } catch (primaryError) {
+    const fallback = getFallbackCreativeProvider(primary.id);
+    if (fallback) {
+      try {
+        return await fallback.generateAsset(slot, spec);
+      } catch {
+        // Fall through to mode handling using primaryError.
+      }
     }
     if (mode === "required") {
-      throw error;
+      throw primaryError;
     }
     return undefined;
   }

@@ -163,6 +163,10 @@ export async function POST(request: Request) {
 
   if (event.type === "checkout.session.completed") {
     const session = event.data.object;
+    const product = session.metadata?.product;
+    if (product && product !== "trimproof") {
+      return NextResponse.json({ received: true, ignored: true });
+    }
     const entitlement = session.metadata?.entitlement;
     const userId = session.client_reference_id;
     let order: Awaited<ReturnType<typeof recordPaidExportOrder>> | undefined;

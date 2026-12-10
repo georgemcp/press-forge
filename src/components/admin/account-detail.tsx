@@ -283,23 +283,49 @@ export function AccountDetail({ data, saved, error }: { data: AdminAccountDetail
           </form>
 
           <div className="rounded-[8px] border border-border bg-surface p-4">
-            <h2 className="font-display text-xl font-bold text-surface-ink">Account records</h2>
+            <h2 className="font-display text-xl font-bold text-surface-ink">Contact &amp; account records</h2>
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[8px] border border-border bg-background p-3">
+                <p className="text-xs font-semibold uppercase text-muted">Contact name</p>
+                <p className="mt-2 text-sm font-semibold text-surface-ink">{summary?.fullName ?? "Not provided"}</p>
+              </div>
+              <div className="rounded-[8px] border border-border bg-background p-3">
+                <p className="text-xs font-semibold uppercase text-muted">Company &amp; role</p>
+                <p className="mt-2 text-sm font-semibold text-surface-ink">
+                  {[summary?.companyName, summary?.role].filter(Boolean).join(" · ") || "Not provided"}
+                </p>
+                {summary?.companyWebsite ? (
+                  <p className="mt-1 truncate text-xs text-muted">{summary.companyWebsite}</p>
+                ) : null}
+              </div>
+              <div className="rounded-[8px] border border-border bg-background p-3">
+                <p className="text-xs font-semibold uppercase text-muted">Phone</p>
+                <p className="mt-2 text-sm font-semibold text-surface-ink">{summary?.phone ?? "Not provided"}</p>
+              </div>
+              <div className="rounded-[8px] border border-border bg-background p-3">
+                <p className="text-xs font-semibold uppercase text-muted">Print profile</p>
+                <p className="mt-2 text-sm font-semibold text-surface-ink">
+                  {[
+                    summary?.primaryUseCase ? label(summary.primaryUseCase) : undefined,
+                    summary?.monthlyPrintJobs ? `${summary.monthlyPrintJobs} jobs/mo` : undefined,
+                    summary?.planInterest ? `intent: ${label(summary.planInterest)}` : undefined
+                  ]
+                    .filter(Boolean)
+                    .join(" · ") || "Not provided"}
+                </p>
+              </div>
               <div className="rounded-[8px] border border-border bg-background p-3">
                 <p className="text-xs font-semibold uppercase text-muted">Customer IDs</p>
                 <p className="mt-2 font-mono text-xs text-surface-ink">{summary?.stripeCustomerId ?? "No Stripe customer"}</p>
               </div>
               <div className="rounded-[8px] border border-border bg-background p-3">
-                <p className="text-xs font-semibold uppercase text-muted">Source</p>
-                <p className="mt-2 text-sm font-semibold text-surface-ink">{summary?.accountSource ?? "untracked"}</p>
-              </div>
-              <div className="rounded-[8px] border border-border bg-background p-3">
-                <p className="text-xs font-semibold uppercase text-muted">Signups</p>
-                <p className="mt-2 text-sm font-semibold text-surface-ink">{number(data.signups.length)}</p>
-              </div>
-              <div className="rounded-[8px] border border-border bg-background p-3">
-                <p className="text-xs font-semibold uppercase text-muted">User rows</p>
-                <p className="mt-2 text-sm font-semibold text-surface-ink">{number(data.users.length)}</p>
+                <p className="text-xs font-semibold uppercase text-muted">Source &amp; records</p>
+                <p className="mt-2 text-sm font-semibold text-surface-ink">
+                  {summary?.accountSource ?? "untracked"} · {number(data.signups.length)} signups · {number(data.users.length)} users
+                </p>
+                {summary?.signupSources?.length ? (
+                  <p className="mt-1 text-xs text-brand">{summary.signupSources.join(", ")}</p>
+                ) : null}
               </div>
             </div>
           </div>

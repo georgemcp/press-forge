@@ -69,6 +69,21 @@ async function startMockSupabaseServer() {
       return;
     }
 
+    if (u.pathname.startsWith("/rest/v1/email_signups")) {
+      res.end(JSON.stringify([{ id: "33333333-3333-4333-8333-333333333333" }]));
+      return;
+    }
+
+    if (u.pathname.startsWith("/rest/v1/account_management")) {
+      res.end(req.headers.accept?.includes("vnd.pgrst.object") ? "null" : JSON.stringify([]));
+      return;
+    }
+
+    if (u.pathname.startsWith("/rest/v1/admin_audit_events")) {
+      res.end(JSON.stringify([]));
+      return;
+    }
+
     if (u.pathname.startsWith("/rest/v1/saved_designs")) {
       res.end(
         JSON.stringify([
@@ -851,19 +866,41 @@ async function main() {
       );
       await authCtx.close();
 
-      // 4. Interactive PDF Preflight Inspector E2E check on /tools/pdf-preflight-checker
+      // 4. Interactive PDF Preflight Inspector + Sample Contact Gate E2E check on /tools/pdf-preflight-checker
       const inspectorCtx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
       const inspectorPage = await inspectorCtx.newPage();
+      const capturedSampleLeads = [];
+      inspectorPage.on("request", (req) => {
+        if (req.url() === `${baseUrl}/api/sample-lead` && req.method() === "POST") {
+          capturedSampleLeads.push(req.postDataJSON());
+        }
+      });
       await inspectorCtx.route("https://www.googletagmanager.com/**", (r) =>
         r.fulfill({ status: 200, contentType: "application/javascript", body: "/* stubbed gtag */" })
       );
       await inspectorPage.goto(`${baseUrl}/tools/pdf-preflight-checker`, { waitUntil: "load" });
       await inspectorPage.getByRole("button", { name: "Sample flat no-bleed PDF" }).click();
+      await inspectorPage.locator('[data-testid="sample-contact-gate"]').waitFor();
+      assert.equal(
+        await inspectorPage.getByText("sample-canva-style-no-bleed-flyer.pdf").count(),
+        0,
+        "Sample report must remain gated until contact info is submitted"
+      );
+      await inspectorPage.getByLabel("Full name").fill("Mara Vale");
+      await inspectorPage.getByLabel("Work email").fill("mara@northstar.test");
+      await inspectorPage.getByLabel("Company (optional)").fill("Northstar Roastery");
+      await inspectorPage.getByLabel("Phone (optional)").fill("206-555-0148");
+      await inspectorPage.getByRole("button", { name: "Unlock sample preflight report" }).click();
       await inspectorPage.getByText("sample-canva-style-no-bleed-flyer.pdf").waitFor();
       await inspectorPage.getByRole("link", { name: "Build flyer demo" }).waitFor();
       await inspectorPage.getByRole("button", { name: "Sample full-bleed PDF/X card" }).click();
       await inspectorPage.getByText("sample-checked-business-card-pdfx.pdf").waitFor();
       await inspectorPage.getByRole("link", { name: "Build business card demo" }).waitFor();
+      assert.ok(capturedSampleLeads.length >= 1, "Sample inspector must POST contact details to /api/sample-lead");
+      assert.equal(capturedSampleLeads[0].fullName, "Mara Vale");
+      assert.equal(capturedSampleLeads[0].email, "mara@northstar.test");
+      assert.equal(capturedSampleLeads[0].companyName, "Northstar Roastery");
+      assert.equal(capturedSampleLeads[0].sampleKind, "sample_no_bleed");
       const inspectorEvents = await inspectorPage.evaluate(() =>
         (window.dataLayer || []).filter((e) => e && e.event === "pdf_inspector_completed")
       );

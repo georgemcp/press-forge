@@ -16,9 +16,9 @@ const chatRequestSchema = z.object({
   })).min(1).max(20),
   context: z.object({
     brief: z.string().max(6000),
-    enhancedBrief: briefEnhancementSchema.optional(),
-    currentSpec: layoutSpecSchema.optional(),
-    designRationale: z.string().max(4000).optional(),
+    enhancedBrief: briefEnhancementSchema.nullable().optional().transform((v) => v ?? undefined),
+    currentSpec: layoutSpecSchema.nullable().optional().transform((v) => v ?? undefined),
+    designRationale: z.string().max(4000).nullable().optional().transform((v) => v ?? undefined),
     iteration: z.number().int().min(1).max(100),
     productType: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"])
   })
