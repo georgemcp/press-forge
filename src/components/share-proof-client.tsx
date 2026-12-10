@@ -16,6 +16,8 @@ interface ShareProofClientProps {
   initialSignerName?: string | null;
   initialSignerNotes?: string | null;
   initialSignedAt?: string | null;
+  previewUrl?: string;
+  backPreviewUrl?: string;
   expiresAt: string;
 }
 
@@ -28,6 +30,8 @@ export function ShareProofClient({
   initialSignerName,
   initialSignerNotes,
   initialSignedAt,
+  previewUrl,
+  backPreviewUrl,
   expiresAt
 }: ShareProofClientProps) {
   const [activeSide, setActiveSide] = useState<"front" | "back">("front");
@@ -113,7 +117,13 @@ export function ShareProofClient({
 
         <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
           <div className="overflow-hidden rounded-[8px] border border-border bg-surface">
-            <ProofPreview activeSide={activeSide} onSideChange={setActiveSide} spec={spec} />
+            <ProofPreview
+              activeSide={activeSide}
+              backPreviewUrl={backPreviewUrl}
+              onSideChange={setActiveSide}
+              previewUrl={previewUrl}
+              spec={spec}
+            />
           </div>
 
           <aside className="rounded-[8px] border border-border bg-surface p-5">

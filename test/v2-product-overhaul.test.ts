@@ -220,6 +220,23 @@ describe("P1.4 client RGB vector + placed DPI inspector & 1-click fixExistingPdf
     const fixedDoc = await PDFDocument.load(await fs.readFile(fixed.sourcePdfPath));
     expect(fixedDoc.getPage(0).getTrimBox()).toEqual({ x: 27, y: 27, width: 612, height: 792 });
     expect(fixedDoc.getPage(0).getBleedBox()).toEqual({ x: 18, y: 18, width: 630, height: 810 });
+
+    // Oversized 0.25 in native bleed around a 3.5 x 2.0 in card must clip excess bleed instead of shrinking TrimBox scale
+    const oversizedDoc = await PDFDocument.create();
+    const ovPage = oversizedDoc.addPage([288, 180]); // 4.0 x 2.5 in = 3.5 x 2.0 + 0.25 in bleed/side
+    ovPage.setTrimBox(18, 18, 252, 144);
+    ovPage.setBleedBox(0, 0, 288, 180);
+    ovPage.drawRectangle({ x: 18, y: 18, width: 252, height: 144, borderWidth: 1 });
+    const ovOutDir = await makeTempDir("trimproof-fixer-oversized-");
+    const fixedOv = await fixExistingPdf(await oversizedDoc.save(), {
+      outputDir: ovOutDir,
+      fileName: "oversized-bleed-card.pdf",
+      targetProductType: "business_card",
+      cropMarks: true
+    });
+    const ovFixedDoc = await PDFDocument.load(await fs.readFile(fixedOv.sourcePdfPath));
+    expect(ovFixedDoc.getPage(0).getTrimBox()).toEqual({ x: 27, y: 27, width: 252, height: 144 });
+    expect(ovFixedDoc.getPage(0).getBleedBox()).toEqual({ x: 18, y: 18, width: 270, height: 162 });
   });
 });
 

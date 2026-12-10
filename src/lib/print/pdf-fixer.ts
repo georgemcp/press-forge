@@ -175,19 +175,39 @@ export async function fixExistingPdf(
       color: cmyk(0, 0, 0, 0)
     });
 
+    if (!srcPage.node.Contents()) {
+      if (cropMarks) {
+        drawExteriorCropMarks(outPage, { bleed: bleedPt, trim: boxes.trim });
+      }
+      continue;
+    }
+
     if (hasNativeBleed) {
+      const srcTrim = srcPage.getTrimBox();
+      const srcMedia = srcPage.getMediaBox();
       const srcBleed = srcPage.getBleedBox();
+      const scaleX = boxes.trim.width / Math.max(1, srcTrim.width);
+      const scaleY = boxes.trim.height / Math.max(1, srcTrim.height);
+      // Clip excess bleed strictly at 0.125 in beyond source TrimBox while anchoring TrimBox 1:1 (never shrinks finished artwork)
+      const bleedSrcAllowX = bleedPt / scaleX;
+      const bleedSrcAllowY = bleedPt / scaleY;
+      const clipLeft = Math.max(srcMedia.x, srcBleed.x, srcTrim.x - bleedSrcAllowX);
+      const clipBottom = Math.max(srcMedia.y, srcBleed.y, srcTrim.y - bleedSrcAllowY);
+      const clipRight = Math.min(srcMedia.x + srcMedia.width, srcBleed.x + srcBleed.width, srcTrim.x + srcTrim.width + bleedSrcAllowX);
+      const clipTop = Math.min(srcMedia.y + srcMedia.height, srcBleed.y + srcBleed.height, srcTrim.y + srcTrim.height + bleedSrcAllowY);
+      const clipW = Math.max(1, clipRight - clipLeft);
+      const clipH = Math.max(1, clipTop - clipBottom);
       const embedded = await outDoc.embedPage(srcPage, {
-        left: srcBleed.x,
-        bottom: srcBleed.y,
-        right: srcBleed.x + srcBleed.width,
-        top: srcBleed.y + srcBleed.height
+        left: clipLeft,
+        bottom: clipBottom,
+        right: clipRight,
+        top: clipTop
       });
       outPage.drawPage(embedded, {
-        x: boxes.bleedBox.x,
-        y: boxes.bleedBox.y,
-        width: boxes.bleedBox.width,
-        height: boxes.bleedBox.height
+        x: boxes.trim.x - (srcTrim.x - clipLeft) * scaleX,
+        y: boxes.trim.y - (srcTrim.y - clipBottom) * scaleY,
+        width: clipW * scaleX,
+        height: clipH * scaleY
       });
     } else {
       const srcTrim = srcPage.getTrimBox();

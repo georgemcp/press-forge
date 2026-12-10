@@ -1,3 +1,4 @@
+import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import {
@@ -6,6 +7,7 @@ import {
   getAccountSessionCookieOptions,
   isAccountAuthConfigured
 } from "@/lib/auth/account-session";
+import { parseRecoveryCookieValue, RECOVERY_SESSION_COOKIE } from "@/lib/auth/recovery-session";
 import { createAnonSupabaseClient, createServiceSupabaseClient } from "@/lib/db/supabase";
 import {
   checkDistributedRateLimit,
@@ -43,8 +45,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Password reset is not configured." }, { status: 503 });
   }
 
+  const cookieStore = await cookies();
+  const recoverySession = parseRecoveryCookieValue(cookieStore.get(RECOVERY_SESSION_COOKIE)?.value);
   const parsed = resetSchema.safeParse(await request.json().catch(() => undefined));
-  if (!parsed.success || (!parsed.data.accessToken && !parsed.data.tokenHash && !parsed.data.code)) {
+  if (!parsed.success || (!parsed.data.accessToken && !parsed.data.tokenHash && !parsed.data.code && !recoverySession)) {
     return NextResponse.json(
       { error: "Open the password reset link from your email and enter a password of at least 12 characters." },
       { status: 400 }
@@ -77,6 +81,8 @@ export async function POST(request: Request) {
       if (!error && data.user) {
         user = data.user;
       }
+    } else if (recoverySession) {
+      user = { id: recoverySession.userId, email: recoverySession.email };
     }
 
     if (!user?.id || !user.email) {
@@ -102,6 +108,13 @@ export async function POST(request: Request) {
       createAccountSessionValue({ userId: user.id, email: user.email }),
       getAccountSessionCookieOptions()
     );
+    response.cookies.set(RECOVERY_SESSION_COOKIE, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 0
+    });
     return response;
   } catch (error) {
     console.error("Trim Proof password reset failed", { error: describeServerError(error) });

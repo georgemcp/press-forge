@@ -333,10 +333,12 @@ export function ForgotPasswordForm({ nextPath }: { nextPath: string }) {
 
 export function ResetPasswordForm({
   tokenHash,
-  code
+  code,
+  hasRecoverySession = false
 }: {
   tokenHash?: string;
   code?: string;
+  hasRecoverySession?: boolean;
 }) {
   const [accessToken, setAccessToken] = useState<string>();
   const [error, setError] = useState<string>();
@@ -387,7 +389,7 @@ export function ResetPasswordForm({
     }
   }
 
-  const missingToken = !accessToken && !tokenHash && !code;
+  const missingToken = !accessToken && !tokenHash && !code && !hasRecoverySession;
 
   return (
     <form className="grid gap-4" onSubmit={submit}>

@@ -1,9 +1,13 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import fs from "node:fs/promises";
+import path from "node:path";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getAccountSessionFromCookies } from "@/lib/auth/account-server";
 import { createServiceSupabaseClient } from "@/lib/db/supabase";
-import { layoutSpecSchema } from "@/lib/print/layout-spec";
+import { canServeProofFile } from "@/lib/print/delivery-manifest";
+import { downloadVaultFileForOwner, EXPORT_VAULT_BUCKET } from "@/lib/print/export-vault";
+import { getLayoutPages, layoutSpecSchema } from "@/lib/print/layout-spec";
 import {
   isMissingRelationError,
   listUserSharesFallback,
@@ -13,6 +17,7 @@ import {
 import { getSiteOrigin } from "@/lib/seo/site-url";
 import { describeServerError } from "@/lib/security/server-error";
 import { checkRateLimit, getRequestIp, rateLimitResponse } from "@/lib/security/request";
+import { canonicalUploadPath, isUploadUuid } from "@/lib/security/upload";
 import type { Json } from "@/types/supabase";
 
 export const runtime = "nodejs";
@@ -20,10 +25,77 @@ export const runtime = "nodejs";
 const createShareSchema = z.object({
   savedDesignId: z.string().uuid().optional().nullable(),
   vaultId: z.string().uuid().optional().nullable(),
+  previewUrl: z.string().max(400).optional(),
+  backPreviewUrl: z.string().max(400).optional(),
   clientName: z.string().trim().max(140).optional(),
   jobName: z.string().trim().max(140).optional(),
   layoutSpec: layoutSpecSchema
 });
+
+async function copyShareAssets(input: {
+  supabase: NonNullable<ReturnType<typeof createServiceSupabaseClient>>;
+  userId: string;
+  token: string;
+  layoutSpec: z.infer<typeof layoutSpecSchema>;
+  previewUrl?: string;
+  backPreviewUrl?: string;
+}) {
+  if (typeof input.supabase.storage?.from !== "function") return;
+  const uploadIds = new Set(
+    getLayoutPages(input.layoutSpec)
+      .flatMap((p) => p.assetSlots)
+      .map((s) => s.sourceUploadId)
+      .filter((id): id is string => Boolean(id && isUploadUuid(id)))
+  );
+  await Promise.all(
+    [...uploadIds].map(async (uploadId) => {
+      try {
+        const { data, error } = await input.supabase.storage
+          .from("design-assets")
+          .download(canonicalUploadPath(input.userId, uploadId));
+        if (error || !data) return;
+        const buf = Buffer.from(await data.arrayBuffer());
+        await input.supabase.storage.from(EXPORT_VAULT_BUCKET).upload(`_shares/${input.token}/upload-${uploadId}`, buf, {
+          contentType: data.type || "application/octet-stream",
+          upsert: true
+        });
+      } catch {
+        // Non-fatal share asset copy.
+      }
+    })
+  );
+
+  const copyPreviewUrl = async (rawUrl: string | undefined, targetName: "front-preview.png" | "back-preview.png") => {
+    if (!rawUrl) return;
+    const match = rawUrl.match(/^\/api\/exports\/proof\/files\/([0-9a-f-]{36})\/([A-Za-z0-9._-]+\.png)$/i);
+    if (!match) return;
+    const [, jobId, fileName] = match;
+    try {
+      let bytes: Buffer | undefined;
+      const generatedRoot = process.env.TRIMPROOF_GENERATED_DIR ?? path.join(process.cwd(), ".trimproof-generated");
+      const outputDir = path.join(generatedRoot, jobId);
+      if (await canServeProofFile(outputDir, fileName, input.userId)) {
+        bytes = await fs.readFile(path.join(outputDir, fileName)).catch(() => undefined);
+      }
+      if (!bytes) {
+        bytes = await downloadVaultFileForOwner(input.userId, jobId, fileName);
+      }
+      if (bytes) {
+        await input.supabase.storage.from(EXPORT_VAULT_BUCKET).upload(`_shares/${input.token}/${targetName}`, bytes, {
+          contentType: "image/png",
+          upsert: true
+        });
+      }
+    } catch {
+      // Non-fatal preview snapshot.
+    }
+  };
+
+  await Promise.all([
+    copyPreviewUrl(input.previewUrl, "front-preview.png"),
+    copyPreviewUrl(input.backPreviewUrl, "back-preview.png")
+  ]);
+}
 
 export async function GET(request: Request) {
   const account = await getAccountSessionFromCookies();
@@ -123,6 +195,14 @@ export async function POST(request: Request) {
   }
 
   const token = randomBytes(18).toString("base64url");
+  await copyShareAssets({
+    supabase,
+    userId: account.userId,
+    token,
+    layoutSpec: parsed.data.layoutSpec,
+    previewUrl: parsed.data.previewUrl,
+    backPreviewUrl: parsed.data.backPreviewUrl
+  });
   const { data, error } = await supabase
     .from("proof_shares")
     .insert({

@@ -640,6 +640,9 @@ export function PressForgeWorkspace({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           savedDesignId: state.currentDesignId,
+          vaultId: currentProof?.vaultId ?? state.vaultExports[0]?.id ?? null,
+          previewUrl: currentProof?.previewUrl,
+          backPreviewUrl: currentProof?.backPreviewUrl,
           clientName: state.clientName.trim() || undefined,
           jobName: state.jobName.trim() || state.designName.trim() || undefined,
           layoutSpec: state.spec

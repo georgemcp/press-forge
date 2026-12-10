@@ -41,24 +41,29 @@ const batchRequestSchema = z.object({
 
 function substituteCardRow(baseSpec: LayoutSpec, row: z.infer<typeof batchRowSchema>): LayoutSpec {
   const contactParts = [row.email, row.phone].filter((v): v is string => Boolean(v && v.trim()));
-  const nextBlocks = baseSpec.textBlocks.map((block) => {
-    if (block.id === "name" || block.role === "headline") {
-      return { ...block, content: row.name };
+  const contactLine = contactParts.join("  ·  ");
+  const substituteBlocks = (blocks: LayoutSpec["textBlocks"], includeHeadlineFallback: boolean) => {
+    const mapped = blocks.map((block) => {
+      if (block.id === "name" || block.role === "headline") {
+        return { ...block, content: row.name };
+      }
+      if ((block.id === "tagline" || block.role === "subhead") && row.title) {
+        return { ...block, content: row.title };
+      }
+      if ((block.id === "contact" || block.role === "contact") && contactParts.length > 0) {
+        return { ...block, content: contactLine };
+      }
+      return block;
+    });
+    if (!includeHeadlineFallback || mapped.some((b) => b.id === "name" || b.role === "headline")) {
+      return mapped;
     }
-    if ((block.id === "tagline" || block.role === "subhead") && row.title) {
-      return { ...block, content: row.title };
-    }
-    if ((block.id === "contact" || block.role === "contact") && contactParts.length > 0) {
-      return { ...block, content: contactParts.join("  ·  ") };
-    }
-    return block;
-  });
+    return mapped.map((b, idx) =>
+      idx === 1 ? { ...b, content: `${row.name}${row.title ? ` — ${row.title}` : ""}` } : b
+    );
+  };
 
-  // If the base template omitted a "name" block, replace subhead or insert safely
-  const hasHeadline = nextBlocks.some((b) => b.id === "name" || b.role === "headline");
-  const finalBlocks = hasHeadline
-    ? nextBlocks
-    : nextBlocks.map((b, idx) => (idx === 1 ? { ...b, content: `${row.name}${row.title ? ` — ${row.title}` : ""}` } : b));
+  const finalBlocks = substituteBlocks(baseSpec.textBlocks, true);
 
   const updateQrSlots = (slots: LayoutSpec["assetSlots"]) =>
     slots.map((s) =>
@@ -75,6 +80,7 @@ function substituteCardRow(baseSpec: LayoutSpec, row: z.infer<typeof batchRowSch
       ? {
           backPage: {
             ...baseSpec.backPage,
+            textBlocks: substituteBlocks(baseSpec.backPage.textBlocks, false),
             assetSlots: updateQrSlots(baseSpec.backPage.assetSlots)
           }
         }
@@ -93,7 +99,17 @@ async function fitRowSpec(candidate: LayoutSpec): Promise<LayoutSpec> {
         ...working,
         textBlocks: working.textBlocks.map((b) =>
           b.fontSize > 6.5 ? { ...b, fontSize: Number((b.fontSize * 0.9).toFixed(1)) } : b
-        )
+        ),
+        ...(working.backPage
+          ? {
+              backPage: {
+                ...working.backPage,
+                textBlocks: working.backPage.textBlocks.map((b) =>
+                  b.fontSize > 6.5 ? { ...b, fontSize: Number((b.fontSize * 0.9).toFixed(1)) } : b
+                )
+              }
+            }
+          : {})
       };
     }
   }

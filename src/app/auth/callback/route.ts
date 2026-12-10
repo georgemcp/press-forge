@@ -5,6 +5,7 @@ import {
   getAccountSessionCookieOptions
 } from "@/lib/auth/account-session";
 import { createAnonSupabaseClient } from "@/lib/db/supabase";
+import { createRecoveryCookieValue, getRecoveryCookieOptions, RECOVERY_SESSION_COOKIE } from "@/lib/auth/recovery-session";
 import { safeInternalPath } from "@/lib/security/navigation";
 
 export const runtime = "nodejs";
@@ -36,7 +37,7 @@ export async function GET(request: Request) {
       }
 
       if (user?.id && user.email) {
-        const dest = type === "recovery" ? "/reset-password" : nextPath;
+        const dest = type === "recovery" ? "/reset-password?recovery=1" : nextPath;
         const response = new NextResponse(null, {
           status: 303,
           headers: { Location: dest, "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" }
@@ -46,6 +47,20 @@ export async function GET(request: Request) {
           createAccountSessionValue({ userId: user.id, email: user.email }),
           getAccountSessionCookieOptions()
         );
+        if (type === "recovery") {
+          const opts = getRecoveryCookieOptions();
+          response.cookies.set(
+            RECOVERY_SESSION_COOKIE,
+            createRecoveryCookieValue({ userId: user.id, email: user.email }),
+            {
+              httpOnly: opts.httpOnly,
+              sameSite: opts.sameSite,
+              secure: opts.secure,
+              path: opts.path,
+              maxAge: opts.maxAge
+            }
+          );
+        }
         return response;
       }
     } catch {

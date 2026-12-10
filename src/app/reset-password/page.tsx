@@ -1,7 +1,9 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Box } from "lucide-react";
 import { ResetPasswordForm } from "@/components/account/account-access-form";
+import { parseRecoveryCookieValue, RECOVERY_SESSION_COOKIE } from "@/lib/auth/recovery-session";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +25,8 @@ export default async function ResetPasswordPage({
   searchParams: Promise<{ token_hash?: string; code?: string }>;
 }) {
   const params = await searchParams;
+  const cookieStore = await cookies();
+  const hasRecoverySession = Boolean(parseRecoveryCookieValue(cookieStore.get(RECOVERY_SESSION_COOKIE)?.value));
 
   return (
     <main className="grid min-h-screen place-items-center bg-background px-4 py-8 text-foreground">
@@ -37,7 +41,7 @@ export default async function ResetPasswordPage({
         <p className="mt-1 mb-5 text-sm leading-6 text-muted">
           Use at least 12 characters. You&apos;ll be signed straight into your workspace.
         </p>
-        <ResetPasswordForm code={params.code} tokenHash={params.token_hash} />
+        <ResetPasswordForm code={params.code} hasRecoverySession={hasRecoverySession} tokenHash={params.token_hash} />
       </section>
     </main>
   );
