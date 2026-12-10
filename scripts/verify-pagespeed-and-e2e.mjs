@@ -473,6 +473,9 @@ async function runLighthouseSweep(baseUrl, executablePath, authCookie) {
     { path: "/tools", preset: "desktop", indexable: true },
     { path: "/tools/pdf-preflight-checker", preset: "mobile", indexable: true },
     { path: "/tools/pdf-preflight-checker", preset: "desktop", indexable: true },
+    { path: "/tools/fix-pdf-for-print", preset: "mobile", indexable: true },
+    { path: "/tools/fix-pdf-for-print", preset: "desktop", indexable: true },
+    { path: "/tools/qr-code-business-card-maker", preset: "mobile", indexable: true },
     { path: "/tools/what-is-bleed-in-printing", preset: "mobile", indexable: true },
     { path: "/tools/what-is-bleed-in-printing", preset: "desktop", indexable: true },
     { path: "/tools/tri-fold-brochure-template", preset: "mobile", indexable: true },
@@ -636,7 +639,7 @@ async function main() {
     assert.equal(sitemapXml.status, 200);
     const sitemapBody = await sitemapXml.text();
     const locMatches = [...sitemapBody.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
-    assert.equal(locMatches.length, 58, `Expected 58 URLs in sitemap.xml, got ${locMatches.length}`);
+    assert.equal(locMatches.length, 66, `Expected 66 URLs in sitemap.xml, got ${locMatches.length}`);
 
     assert.equal(feedXml.status, 200, "feed.xml must return 200");
     assert.ok(
@@ -668,8 +671,8 @@ async function main() {
       "feed.xml must declare self atom:link"
     );
     const feedItemLinks = [...feedBody.matchAll(/<item>[\s\S]*?<link>([^<]+)<\/link>[\s\S]*?<\/item>/g)].map((m) => m[1]);
-    assert.equal(feedItemLinks.length, 58, `Expected 58 items in feed.xml, got ${feedItemLinks.length}`);
-    assert.deepEqual(new Set(feedItemLinks), new Set(locMatches), "feed.xml item links must match all 58 sitemap.xml URLs");
+    assert.equal(feedItemLinks.length, 66, `Expected 66 items in feed.xml, got ${feedItemLinks.length}`);
+    assert.deepEqual(new Set(feedItemLinks), new Set(locMatches), "feed.xml item links must match all 66 sitemap.xml URLs");
 
     // Fetch all 58 sitemap URLs and verify HTTP 200, matching canonical, RSS alternate link, and non-empty meta description in <head>
     for (const canonicalUrl of locMatches) {
@@ -767,6 +770,9 @@ async function main() {
       { path: "/terms", expectJsonLd: false },
       { path: "/app", expectJsonLd: false, staleCookie: true },
       { path: "/tools/pdf-preflight-checker", expectJsonLd: true },
+      { path: "/tools/fix-pdf-for-print", expectJsonLd: true, expectSpecTable: true },
+      { path: "/tools/qr-code-business-card-maker", expectJsonLd: true, expectSpecTable: true },
+      { path: "/tools/eddm-postcard-maker", expectJsonLd: true, expectSpecTable: true },
       { path: "/tools/what-is-bleed-in-printing", expectJsonLd: true },
       { path: "/tools/rack-card-size-and-bleed-guide", expectJsonLd: true },
       { path: "/tools/door-hanger-size-and-bleed-guide", expectJsonLd: true },
@@ -835,6 +841,7 @@ async function main() {
           }
         }
 
+        await page.waitForFunction(() => typeof window.__trimproofLoadVendorScripts === "function", { timeout: 5000 });
         await page.dispatchEvent("body", "pointerdown");
         await page.waitForTimeout(50);
         assert.equal(gtagRequests.length, 1, `${routeInfo.path} must load gtag.js once upon user interaction`);
@@ -996,6 +1003,9 @@ async function main() {
         r.fulfill({ status: 200, contentType: "application/javascript", body: "/* stubbed gtag */" })
       );
       await crawlPage.goto(`${baseUrl}/`, { waitUntil: "load" });
+      await crawlPage.getByRole("tab", { name: "Rejected Screen PDF" }).click();
+      await crawlPage.getByText("0.00 in Bleed — White Sliver Risk").waitFor();
+      await crawlPage.getByRole("tab", { name: "Trim Proof PDF/X-1a:2001" }).click();
       const visibleHomepagePaths = await crawlPage.evaluate(() => {
         const anchors = [...document.querySelectorAll("a[href]")];
         const paths = new Set(["/"]);
@@ -1018,7 +1028,7 @@ async function main() {
       assert.deepEqual(
         missingCrawlDepth1,
         [],
-        `All 58 sitemap paths must be visibly reachable at Crawl Depth = 1 from /, missing: ${missingCrawlDepth1.join(", ")}`
+        `All 66 sitemap paths must be visibly reachable at Crawl Depth = 1 from /, missing: ${missingCrawlDepth1.join(", ")}`
       );
       await crawlCtx.close();
     } finally {
@@ -1038,9 +1048,9 @@ async function main() {
       JSON.stringify(
         {
           ok: true,
-          sitemapUrlsVerified: 58,
-          rssWebSubFeedItemsVerified: 58,
-          homepageCrawlDepth1UrlsVerified: 58,
+          sitemapUrlsVerified: 66,
+          rssWebSubFeedItemsVerified: 66,
+          homepageCrawlDepth1UrlsVerified: 66,
           routesVerifiedAt320px: publicRoutes.length,
           authenticatedWorkspaceDraftAndA11yVerified: true,
           clientPdfInspectorVerified: true,

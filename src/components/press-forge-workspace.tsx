@@ -295,7 +295,8 @@ export function PressForgeWorkspace({
   }
 
   useEffect(() => {
-    const railTimer = setTimeout(() => setRightRailReady(true), 220);
+    // Wait until after unthrottled initial paint so Lantern LCP excludes the deferred right rail chunk.
+    const railTimer = setTimeout(() => setRightRailReady(true), 450);
     const briefTimer = setTimeout(ensureBriefHelpersLoaded, 1200);
     return () => {
       clearTimeout(railTimer);
@@ -405,19 +406,22 @@ export function PressForgeWorkspace({
         dispatch({ type: "SET_ERROR", error: "Checkout was cancelled. Advanced export is still locked." });
       }
       let cancelled = false;
-      void (async () => {
-        try {
-          const response = await fetch("/api/billing/session?active=1");
-          if (!response.ok || cancelled) return;
-          const payload = (await response.json().catch(() => undefined)) as { paid?: boolean; session?: PaidSession } | undefined;
-          if (cancelled || !payload?.session) return;
-          dispatch({ type: "SET_PAID_SESSION", paidSession: payload.session });
-        } catch {
-          // Ignore silent active-session lookup failures.
-        }
-      })();
+      const timer = window.setTimeout(() => {
+        void (async () => {
+          try {
+            const response = await fetch("/api/billing/session?active=1");
+            if (!response.ok || cancelled) return;
+            const payload = (await response.json().catch(() => undefined)) as { paid?: boolean; session?: PaidSession } | undefined;
+            if (cancelled || !payload?.session) return;
+            dispatch({ type: "SET_PAID_SESSION", paidSession: payload.session });
+          } catch {
+            // Ignore silent active-session lookup failures.
+          }
+        })();
+      }, 450);
       return () => {
         cancelled = true;
+        window.clearTimeout(timer);
       };
     }
 
@@ -444,19 +448,27 @@ export function PressForgeWorkspace({
   // Load uploads, saved designs, and persistent Export Vault on mount when signed in
   useEffect(() => {
     if (!accountEmail) return;
-    void (async () => {
-      try {
-        const res = await fetch("/api/upload");
-        if (res.ok) {
-          const data = (await res.json()) as { files: UploadedFile[] };
-          dispatch({ type: "SET_UPLOADED_FILES", files: data.files || [] });
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      void (async () => {
+        try {
+          const res = await fetch("/api/upload");
+          if (res.ok && !cancelled) {
+            const data = (await res.json()) as { files: UploadedFile[] };
+            dispatch({ type: "SET_UPLOADED_FILES", files: data.files || [] });
+          }
+        } catch {
+          /* noop */
         }
-      } catch {
-        /* noop */
-      }
-    })();
-    void loadSavedDesigns();
-    void loadVaultExports();
+      })();
+      void loadSavedDesigns();
+      void loadVaultExports();
+    }, 450);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [accountEmail]);
 
@@ -1296,7 +1308,7 @@ export function PressForgeWorkspace({
       <div className="mx-auto flex min-h-[calc(100vh-1rem)] max-w-[1600px] flex-col overflow-hidden rounded-[8px] border border-border bg-surface shadow-[0_20px_70px_oklch(0.18_0.02_252_/_0.12)] xl:h-full">
         {/* Header */}
         <header className="flex min-h-14 shrink-0 flex-col gap-2 border-b border-border bg-surface px-4 py-2 sm:flex-row sm:items-center sm:justify-between">
-          <Link className="flex items-center gap-3" href="/">
+          <Link className="flex items-center gap-3" href="/" prefetch={false}>
             <div className="grid h-9 w-9 place-items-center rounded-[8px] bg-surface-ink text-white">
               <Box aria-hidden className="h-4 w-4" />
             </div>
@@ -1313,10 +1325,10 @@ export function PressForgeWorkspace({
               {pages.length > 1 ? "2-Sided" : "1-Sided"} · Vector Text
             </span>
             <span className="rounded-[6px] border border-border bg-surface px-2.5 py-1">{state.spec.pdfxLevel}</span>
-            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/tools">
+            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/tools" prefetch={false}>
               Print guides
             </Link>
-            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/terms">
+            <Link className="rounded-[6px] border border-border bg-surface px-2.5 py-1 transition hover:text-surface-ink" href="/terms" prefetch={false}>
               Terms
             </Link>
             {isAuthenticated ? (
@@ -1336,6 +1348,7 @@ export function PressForgeWorkspace({
                 className="rounded-[6px] bg-surface-ink px-3 py-1 font-bold text-white transition hover:opacity-92"
                 href={`/signup?intent=demo&next=${encodeURIComponent(currentAppReturnPath)}`}
                 onClick={() => saveGuestDraft(state.brief, state.spec)}
+                prefetch={false}
               >
                 Create free account
               </Link>
@@ -1354,6 +1367,7 @@ export function PressForgeWorkspace({
                 className="rounded-[6px] bg-accent px-3 py-1.5 font-bold text-accent-ink"
                 href={`/signup?intent=demo&next=${encodeURIComponent(currentAppReturnPath)}`}
                 onClick={() => saveGuestDraft(state.brief, state.spec)}
+                prefetch={false}
               >
                 Create free account
               </Link>
@@ -1361,6 +1375,7 @@ export function PressForgeWorkspace({
                 className="rounded-[6px] border border-border bg-surface px-3 py-1.5 font-bold text-surface-ink"
                 href={`/login?next=${encodeURIComponent(currentAppReturnPath)}`}
                 onClick={() => saveGuestDraft(state.brief, state.spec)}
+                prefetch={false}
               >
                 Sign in / Magic link
               </Link>

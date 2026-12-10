@@ -8,12 +8,12 @@ import { buildIndexableAlternates, getSiteOrigin } from "@/lib/seo/site-url";
 export const metadata: Metadata = {
   title: "About Trim Proof",
   description:
-    "Trim Proof creates print-ready PDF/X proofs from plain-English briefs, with deterministic checks for bleed, crop marks, CMYK-oriented output, vector text, DPI, and preflight.",
+    "Trim Proof creates 1-sided and 2-sided print-ready PDF/X-1a:2001 proofs across 9 formats and repairs existing Canva, Figma, Illustrator, or Word PDFs in 1 click with 0.125 in bleed, CMYK ICC profiles, 24 static print fonts, and automated preflight verification.",
   alternates: buildIndexableAlternates("/about"),
   openGraph: {
     title: "About Trim Proof",
     description:
-      "AI creative upstream. Deterministic PDF/X, CMYK, bleed, crop marks, vector text, and preflight downstream.",
+      "AI creative upstream (native 4K). Deterministic ISO PDF/X-1a:2001 (%PDF-1.3), CMYK ICC profiles, 0.125 in bleed, exterior crop marks, vector text, and 1-Click PDF Repair downstream.",
     url: "/about",
     siteName: "Trim Proof",
     type: "website",
@@ -30,18 +30,31 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "About Trim Proof",
     description:
-      "Trim Proof turns plain-English print briefs into checked PDF/X proofs for supported starter products.",
+      "Trim Proof turns briefs into 1- or 2-sided ISO PDF/X-1a proofs across 9 print formats and repairs existing Canva/Figma/Word PDFs in 1 click.",
     images: ["/trim-proof-workspace-concept.png"]
   }
 };
 
 const supportedFacts = [
-  ["Supported products", "Business cards, flyers, posters, brochures, postcards, and letterhead."],
-  ["Demo path", "A free account can create a watermarked sample proof and preflight report."],
-  ["Paid export path", "$12 one-export credit or $49/month Trim Proof Pro for clean production downloads."],
-  ["Current verified export", "PDF/X-1a-oriented production export with preflight checks."],
-  ["Default bleed", "0.125 inch bleed for starter products unless the job profile changes it."],
-  ["Text handling", "Final deliverable text is built as embedded vector type, not rasterized prompt text."],
+  [
+    "Supported products (9)",
+    "Business cards, flyers, posters, 6-panel tri-fold brochures, postcards, letterhead, 4 x 9 rack cards, 4.25 x 11 door hangers, and 9 x 6.5 USPS EDDM flats (1-sided & 2-sided Front+Back)."
+  ],
+  [
+    "1-Click PDF Repair",
+    "Fix My Existing PDF accepts multi-page Canva, Figma, Illustrator, or Word PDFs (up to 24 pages), preserves 1:1 TrimBox geometry, adds 0.125 in mirrored/extended bleed, converts RGB vectors & rasters to CMYK, and outputs ISO PDF/X-1a:2001."
+  ],
+  [
+    "Demo & trial path",
+    "Test the live studio canvas without signup; verified free accounts receive 3 watermarked native-4K AI previews, .svg/.png logo upload, 100% K vector QR codes, and full preflight reports."
+  ],
+  [
+    "Paid export path",
+    "$12 one-export credit or $49/month Trim Proof Pro (15 exports/mo) with private Export Vault storage, 14-day free copy/typo re-exports, CSV team card batching, and shareable client proof links."
+  ],
+  ["Verified output standard", "ISO 15930-1 PDF/X-1a:2001 (%PDF-1.3) with /GTS_PDFXConformance and SWOP v2, GRACoL2013, or FOGRA39 ICC OutputIntent."],
+  ["Default bleed & crop marks", "0.125 in (9 pt) BleedBox outside TrimBox; 0.45 pt exterior crop marks strictly outside BleedBox in the 0.25 in slug area (toggleable On/Off)."],
+  ["Text & fonts", "24 static TrueType font faces across 6 families; micro body copy defaults to pure 100% K single-plate ink rather than 4-plate rich black."],
   [
     "Entity disambiguation",
     "Trim Proof (trimproof.com) is an independent US web software platform for print-ready PDF/X prepress workflows, unaffiliated with Trimproof Limited (Irish coated-fabrics company)."
@@ -49,40 +62,40 @@ const supportedFacts = [
 ];
 
 const boundaries = [
-  "Trim Proof is not a universal repair tool for every existing PDF.",
-  "Trim Proof is not a client approval, annotation, or review-routing suite.",
-  "Trim Proof does not guarantee acceptance by every printer because printer specifications can vary.",
-  "Trim Proof does not claim to repair every Canva export; it can create a fresh checked proof for supported products."
+  "Trim Proof is software only—not a physical print shop, folding vendor, die-cutter, or USPS mailing house.",
+  "Trim Proof does not accept raw .docx, .pptx, .fig, or .indd files or fabricate optical detail inside blurry 72 DPI rasterized exports (1-Click Fix My Existing PDF repairs exported .pdf files up to 24 pages).",
+  "Trim Proof's client share links (/share/[token]) provide lightweight read-only preview and approval sign-off rather than a full enterprise markup, version-tree, or print-ERP workflow.",
+  "Trim Proof does not guarantee acceptance by every commercial printer or postal facility because vendor upload templates, paper stock rules, and postal calipers still control the final press run."
 ];
 
 const workflow = [
-  "Describe the print job in plain English.",
-  "Choose a supported starter product and review the proof settings.",
-  "Let AI assist with creative assets while Trim Proof keeps final print geometry deterministic.",
-  "Check bleed, trim boxes, crop marks, embedded fonts, color workflow, image DPI, and PDF/X status.",
-  "Use the free demo path for a watermarked sample proof or paid export when a clean production file is ready."
+  "Start immediately in the live canvas with no signup—or upload an existing Canva/Figma/Word PDF for 1-click inspection and repair.",
+  "Select any of 9 commercial print formats (1-sided or 2-sided Front + Back), upload your .svg or .png logo, and add crisp 100% K vector QR codes.",
+  "Generate native 4K AI background artwork upstream (3 free watermarked previews on a verified account) while keeping final print geometry deterministic.",
+  "Pass all 9 automated prepress checks (TrimBox, BleedBox, MediaBox, ISO PDF/X-1a %PDF-1.3, 100% embedded fonts, pre-resize 300 DPI optical gate, and ICC CMYK conversion).",
+  "Download clean production files from your private Export Vault—protected by credit-lock on failed checks and 14-day free copy/typo re-exports."
 ];
 
 const faq = [
   {
     question: "What does Trim Proof do?",
     answer:
-      "Trim Proof turns plain-English briefs for flyers, posters, brochures, business cards, postcards, and letterhead into print-ready PDF/X proofs with bleed, crop marks, embedded vector text, CMYK-oriented output, and preflight checks."
+      "Trim Proof creates 1-sided and 2-sided print-ready ISO PDF/X-1a:2001 proofs across 9 commercial formats from plain-English briefs, and repairs existing Canva, Figma, Illustrator, or Word PDFs in 1 click with 0.125 in bleed, exterior crop marks, CMYK ICC profiles, embedded vector typography, and automated preflight verification."
   },
   {
     question: "Who is Trim Proof for?",
     answer:
-      "Trim Proof is for small teams, designers, marketers, and print buyers who need generated starter print files with visible proof checks before sending a file to a printer."
+      "Trim Proof is built for small businesses, marketing teams, agencies, designers, and local print buyers shipping flyers, brochures, posters, postcards, rack cards, door hangers, EDDM mailers, or team business-card batches without risking costly press reprints."
   },
   {
-    question: "What makes Trim Proof different from a normal AI design generator?",
+    question: "What makes Trim Proof different from Canva, Figma, or raw AI image generators?",
     answer:
-      "Most AI design generators focus on screen previews and creative assets. Trim Proof separates the creative stage from the final prepress stage so PDF boxes, vector text, bleed, crop marks, color workflow, and preflight checks can be controlled."
+      "Screen-first tools and raw AI image generators often export unprofiled sRGB colors, omit /BleedBox and /TrimBox metadata, rasterize small body copy, or use 4-plate black on 7 pt text. Trim Proof pairs upstream 4K AI visuals with deterministic code that stamps %PDF-1.3 PDF/X-1a boxes, embeds static vector fonts with 100% K body type, and verifies raw optical >= 300 DPI before download."
   },
   {
     question: "Can I use Trim Proof for free?",
     answer:
-      "A free account can create a watermarked sample proof and preflight report. Clean production PDF/X downloads use a paid export credit or Trim Proof Pro subscription."
+      "Yes. You can test the interactive workspace canvas without signing up, run unlimited free browser-local PDF preflight scans, and claim 3 free watermarked native-4K AI previews with a free account. Unwatermarked PDF/X-1a downloads and 1-Click PDF repairs use a $12 single credit or $49/month Trim Proof Pro (15 exports/month)."
   },
   {
     question: "Is Trim Proof affiliated with Trimproof Limited?",
@@ -185,15 +198,13 @@ export default function AboutPage() {
             <FileCheck2 aria-hidden className="h-7 w-7 text-brand" />
             <p className="mt-4 text-sm font-bold uppercase text-brand">About Trim Proof</p>
             <h1 className="mt-3 font-display text-4xl font-bold leading-[1.05] text-surface-ink sm:text-5xl">
-              A print-ready PDF proof engine for generated flyers, posters, brochures, cards, postcards, and letterhead.
+              Print-ready ISO PDF/X-1a studio &amp; 1-click prepress repair across 9 formats.
             </h1>
           </div>
-          <div className="rounded-[8px] border border-border bg-surface p-5">
+          <div className="paper-card rounded-[8px] p-5">
             <p className="text-xs font-bold uppercase text-brand">Direct answer</p>
             <p className="mt-3 text-lg leading-8 text-surface-ink">
-              Trim Proof turns plain-English print briefs into checked PDF/X proofs. AI can help with creative assets,
-              but the final file is controlled by deterministic prepress checks for bleed, crop marks, CMYK-oriented
-              output, vector text, image DPI, trim boxes, and preflight status.
+              Trim Proof turns plain-English briefs into checked 1- or 2-sided <code className="rounded bg-surface-strong px-1.5 py-0.5 text-sm font-semibold">PDF/X-1a:2001</code> proofs across 9 formats and repairs existing Canva, Figma, Illustrator, or Word PDFs in 1 click—enforcing 0.125 in bleed, exterior crop marks, CMYK ICC profiles, 24 static print fonts, and pre-resize 300 DPI verification.
             </p>
           </div>
         </section>

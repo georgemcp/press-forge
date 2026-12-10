@@ -42,12 +42,19 @@ const toolGroups = [
     title: "Start a print-ready PDF",
     description: "Core paths for turning a brief or PDF question into a checked production handoff.",
     slugs: [
+      "fix-pdf-for-print",
       "print-ready-pdf-generator",
       "ai-flyer-generator",
       "ai-business-card-generator",
+      "double-sided-business-card-maker",
+      "qr-code-business-card-maker",
+      "qr-code-flyer-maker",
       "poster-maker",
       "brochure-maker",
       "postcard-maker",
+      "rack-card-maker",
+      "door-hanger-maker",
+      "eddm-postcard-maker",
       "letterhead-maker",
       "free-ai-flyer-generator",
       "free-ai-business-card-generator",
@@ -114,6 +121,7 @@ const toolGroups = [
       "business-card-pixel-size",
       "business-card-bleed-size",
       "vistaprint-and-moo-business-card-size-bleed",
+      "gotprint-and-uprinting-bleed-guide",
       "postcard-size-guide",
       "eddm-direct-mail-postcard-size-guide",
       "rack-card-size-and-bleed-guide",
@@ -195,31 +203,42 @@ export default function ToolsIndexPage() {
             <h1 className="mt-4 font-display text-4xl font-bold leading-[1.06] text-surface-ink sm:text-5xl">
               Print-ready PDF tools and prepress guides
             </h1>
-            <div className="mt-6 rounded-[8px] border border-border bg-surface p-5">
+            <div className="paper-card mt-6 rounded-[8px] p-5">
               <p className="text-xs font-bold uppercase tracking-wider text-brand">Direct answer</p>
               <p className="mt-2 text-lg leading-8 text-surface-ink">
-                Trim Proof tools turn plain-English print briefs into checked PDF/X-1a proofs and document exact commercial prepress requirements: CMYK ICC output, 0.125 in bleed, exterior crop marks, embedded vector fonts, 300 DPI image math, and automated preflight verification.
+                Trim Proof creates checked 1- and 2-sided ISO <code className="rounded bg-surface-strong px-1.5 py-0.5 text-sm font-semibold">PDF/X-1a:2001</code> proofs across all 9 commercial print formats, repairs uploaded Canva/Figma/Word PDFs via 1-Click Fix My Existing PDF, and lets you inspect bleed boxes, RGB vectors, fonts, and DPI locally for free.
               </p>
             </div>
             <p className="mt-5 max-w-3xl text-base leading-7 text-muted">
-              Browse all {toolPages.length} guides and workflow tools by task below. Trim Proof generates checked proofs for flyers, posters, tri-fold brochures, business cards, postcards, and letterhead—it is not a physical print shop, universal PDF repair tool, or client approval suite.
+              Browse all {toolPages.length} guides and workflow tools below covering flyers, posters, 6-panel tri-fold brochures, 2-sided &amp; QR business cards, postcards, letterhead, 4 x 9 rack cards, 4.25 x 11 door hangers, and 9 x 6.5 USPS EDDM flats.
             </p>
           </div>
-          <aside className="rounded-[8px] border border-border bg-surface p-5">
+          <aside className="paper-card rounded-[10px] p-5">
             <FileCheck2 aria-hidden className="h-6 w-6 text-success" />
-            <h2 className="mt-4 font-display text-2xl font-bold text-surface-ink">Current public library</h2>
+            <h2 className="mt-4 font-display text-2xl font-bold text-surface-ink">All {toolPages.length} tools &amp; guides</h2>
             <p className="mt-3 text-sm leading-6 text-muted">
-              {toolPages.length} indexable tool and guide pages mapped to verified commercial print-ready PDF, bleed, CMYK, 300 DPI, embedded-font, VistaPrint/MOO, EDDM direct-mail, Canva, and PDF/X demand.
+              DataForSEO-backed print tools and prepress specifications covering ISO PDF/X-1a, CMYK ICC profiles, 300 DPI optical checks, QR codes, EDDM, GotPrint/VistaPrint/MOO, and 1-click PDF repair.
             </p>
-            <TrackedCtaLink
-              className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-sm font-bold text-white transition hover:opacity-92"
-              event="dummy_proof_started"
-              href="/signup?intent=demo&next=/app"
-              source="tools_hub_sidebar"
-            >
-              Create demo account
-              <ArrowRight aria-hidden className="h-4 w-4" />
-            </TrackedCtaLink>
+            <div className="mt-5 grid gap-2.5">
+              <TrackedCtaLink
+                className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[8px] bg-accent px-4 text-sm font-bold text-accent-ink transition hover:opacity-95"
+                event="dummy_proof_started"
+                href="/app"
+                source="tools_hub_studio"
+              >
+                Open studio (no signup)
+                <ArrowRight aria-hidden className="h-4 w-4" />
+              </TrackedCtaLink>
+              <TrackedCtaLink
+                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-[8px] bg-surface-ink px-4 text-xs font-bold text-white transition hover:opacity-92"
+                event="fix_pdf_bridge_clicked"
+                href="/app?tab=fix_pdf"
+                source="tools_hub_fix_pdf"
+              >
+                1-Click Fix My Existing PDF
+                <ArrowRight aria-hidden className="h-3.5 w-3.5" />
+              </TrackedCtaLink>
+            </div>
           </aside>
         </section>
 

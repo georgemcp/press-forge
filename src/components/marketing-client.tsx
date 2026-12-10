@@ -15,6 +15,7 @@ interface TrackedCtaLinkProps {
 }
 
 export function TrackedCtaLink({ children, className, event, href, source }: TrackedCtaLinkProps) {
+  const disablePrefetch = href.startsWith("/app") || href.startsWith("/signup") || href.startsWith("/login");
   return (
     <Link
       className={className}
@@ -22,6 +23,7 @@ export function TrackedCtaLink({ children, className, event, href, source }: Tra
       onClick={() => {
         trackEvent(event, { source });
       }}
+      prefetch={disablePrefetch ? false : undefined}
     >
       {children}
     </Link>
