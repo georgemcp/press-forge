@@ -46,6 +46,28 @@ export const layoutSpecSchema = z.object({
   styleDirection: z.string().min(1).max(2000)
 });
 
+/**
+ * Default-free partial patch schema for AI chat / incremental layout updates.
+ * Unlike `layoutSpecSchema.partial()`, parsing `{}` or `{ palette }` never
+ * injects default `assetSlots: []`, `cropMarks: true`, or `printProfile`.
+ */
+export const layoutSpecPatchSchema = z.object({
+  productType: z.enum(["business_card", "postcard", "flyer", "poster", "brochure", "letterhead"]).optional(),
+  printProfile: z.enum(["USWebCoatedSWOP", "GRACoL2013", "FOGRA39"]).optional(),
+  pdfxLevel: z.enum(["PDF/X-1a:2001", "PDF/X-4"]).optional(),
+  cropMarks: z.boolean().optional(),
+  palette: z
+    .object({
+      paper: cmykColorSchema,
+      ink: cmykColorSchema,
+      accent: cmykColorSchema
+    })
+    .optional(),
+  textBlocks: z.array(textBlockSchema).min(1).max(64).optional(),
+  assetSlots: z.array(assetSlotSchema).max(8).optional(),
+  styleDirection: z.string().min(1).max(2000).optional()
+});
+
 export type CmykColor = z.infer<typeof cmykColorSchema>;
 export type TextBlock = z.infer<typeof textBlockSchema>;
 export type AssetSlot = z.infer<typeof assetSlotSchema>;

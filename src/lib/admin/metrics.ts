@@ -274,6 +274,13 @@ export function buildAdminAccountSummaries(input: Pick<AdminMetricsInput, "order
     account.managementStatus = management.status;
     account.managementNotes = management.notes;
     account.lastContactAt = management.last_contact_at ?? undefined;
+    if (!account.fullName && management.notes) {
+      const sampleNoteMatch = management.notes.match(/Sample contact \(\d{4}-\d{2}-\d{2}\):\s*([^\n·]+)/);
+      const parsedName = sampleNoteMatch?.[1]?.trim();
+      if (parsedName && !parsedName.includes("(")) {
+        account.fullName = parsedName;
+      }
+    }
     if (!account.lastActivityAt || management.updated_at > account.lastActivityAt) {
       account.lastActivityAt = management.updated_at;
     }

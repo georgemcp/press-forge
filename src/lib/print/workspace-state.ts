@@ -150,6 +150,17 @@ export type WorkspaceAction =
       brief: string;
       enhancedBrief: BriefEnhancementResult | null;
       designRationale: string | null;
+    }
+  | {
+      type: "RESTORE_CHECKOUT_DRAFT";
+      spec: LayoutSpec;
+      brief: string;
+      enhancedBrief: BriefEnhancementResult | null;
+      designRationale: string | null;
+      currentDesignId: string | null;
+      chatMessages: ChatMessage[];
+      designVariations: DesignVariation[];
+      activeVariationId: string | null;
     };
 
 export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction): WorkspaceState {
@@ -239,6 +250,23 @@ export function workspaceReducer(state: WorkspaceState, action: WorkspaceAction)
         designRationale: action.designRationale,
         proof: undefined,
         saveMessage: "Design loaded."
+      };
+    case "RESTORE_CHECKOUT_DRAFT":
+      return {
+        ...state,
+        currentDesignId: action.currentDesignId,
+        activeVariationId: action.activeVariationId,
+        designVariations: action.designVariations,
+        chatMessages: action.chatMessages,
+        spec: action.spec,
+        productType: action.spec.productType,
+        printProfile: action.spec.printProfile,
+        pdfxLevel: action.spec.pdfxLevel,
+        cropMarks: action.spec.cropMarks,
+        brief: action.brief,
+        enhancedBrief: action.enhancedBrief,
+        designRationale: action.designRationale,
+        proof: undefined
       };
     case "SET_PROOF": return { ...state, proof: action.proof };
     case "SET_ERROR": return { ...state, error: action.error };

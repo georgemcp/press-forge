@@ -124,6 +124,7 @@ export async function POST(request: Request) {
     page_path: parsed.data.analytics?.pagePath,
     traffic_origin: parsed.data.analytics?.trafficSource
   };
+  const cleanMetadata = stringMetadata(metadata);
   const session = await stripe.checkout.sessions.create({
     mode,
     line_items: [
@@ -152,8 +153,11 @@ export async function POST(request: Request) {
             : "This checkout unlocks one Trim Proof advanced PDF/X export at trimproof.com."
       }
     },
+    ...(mode === "payment"
+      ? { payment_intent_data: { metadata: cleanMetadata } }
+      : { subscription_data: { metadata: cleanMetadata } }),
     metadata: {
-      ...stringMetadata(metadata)
+      ...cleanMetadata
     }
   });
 
